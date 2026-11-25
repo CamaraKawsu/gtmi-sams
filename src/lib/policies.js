@@ -1,0 +1,83 @@
+/**
+ * GTMI Student Rules and Regulations, Edition 2026 (Revised): the parts SAMS
+ * enforces or shows to applicants. Section numbers refer to that document.
+ * Payments follow the Official Notice: bank deposit or transfer only, no cash.
+ * Numbers live here (and in .env) so a rule change is one edit, not a hunt.
+ */
+const MIN_PAYMENT_PERCENT = Number(process.env.MIN_PAYMENT_PERCENT ?? 50); // 6.1
+const FINAL_PAYMENT_MONTHS_BEFORE_END = 1; // 6.2
+const DEFERRAL_TIERS = [ // 8.1, 8.2
+  { afterWeeks: 2, feePercent: 20 },
+  { afterWeeks: 3, feePercent: 30 },
+];
+
+/** Orientation is compulsory before the first course of: CTE, CCNA and ITE.
+ *  (CIT and DIT students have already been through GTMI.) Override with
+ *  ORIENTATION_PROGRAMMES="CTE,CCNA,ITE" in .env. 1.4 */
+const ORIENTATION_PROGRAMMES = String(process.env.ORIENTATION_PROGRAMMES || 'CTE,CCNA,ITE')
+  .split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
+const orientationRequired = (programmeCode) => ORIENTATION_PROGRAMMES.includes(String(programmeCode || '').toUpperCase());
+
+/** The uniform (and so the employed-student exemption) applies to the ICT
+ *  programmes only: CTE, CIT and DIT. Cisco students are not in uniform. 5.1, 5.2 */
+const UNIFORM_PROGRAMMES = String(process.env.UNIFORM_PROGRAMMES || 'CTE,CIT,DIT')
+  .split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
+const uniformRequired = (programmeCode) => UNIFORM_PROGRAMMES.includes(String(programmeCode || '').toUpperCase());
+
+/** Last day to clear the full fee: one calendar month before the class ends. 6.2 */
+function finalPaymentDue(endDate) {
+  if (!endDate) return null;
+  const d = new Date(endDate);
+  d.setUTCMonth(d.getUTCMonth() - FINAL_PAYMENT_MONTHS_BEFORE_END);
+  return d;
+}
+
+/** GTMI's official bank accounts (from the Official Notice). All fees are paid
+ *  into one of these, by deposit or transfer. GTMI accepts no cash. */
+const BANK_ACCOUNTS = [
+  { bank: 'Guarantee Trust Bank (GTB)', number: '201103969110' },
+  { bank: 'Trust Bank Ltd (TBL)', number: '11010724601' },
+  { bank: 'Ecobank', number: '6240041410' },
+];
+const CONTACT = {
+  phone: ['(220) 4390660', '(220) 4375326'], fax: '(220) 4390659',
+  email: 'info@gtmi.gm', website: 'www.gtmi.gm', address: 'Kanifing, The Gambia',
+};
+
+/** The two signature lines on an official transcript. GTMI prints the post titles only, no names. */
+const SIGNATORIES = {
+  left: { name: 'Course Coordinator', title: 'GTMI' },
+  right: { name: 'Registrar', title: 'GTMI' },
+};
+
+/** What the public page shows. Wording follows the official regulations. */
+const PUBLIC_RULES = {
+  beforeYouPay: [
+    { essential: true, title: 'Pay at least 50% to secure your place', ref: '6.1',
+      text: 'At least 50% of the tuition fee must be paid before classes begin. Pay by bank deposit or transfer into one of GTMI\'s official accounts, then send your bank slip to GTMI and enter its reference on your application. Your place is confirmed once GTMI verifies the payment on its bank record. A student who has not paid the 50% may not attend.' },
+    { essential: true, title: 'Never pay cash', ref: 'Official Notice',
+      text: 'GTMI does not accept cash. Do not give cash to any GTMI staff member or any individual. GTMI is not liable for cash payments made to individuals, or for payments made into accounts that are not on this page. Check the account details carefully before you pay.' },
+    { essential: true, title: 'Uniform', ref: '5.1, 5.3', appliesTo: ['CTE', 'CIT', 'DIT'],
+      text: 'Every student wears the official GTMI uniform, neatly. A student who is not in the correct dress may be refused entry to class.' },
+    { essential: true, title: 'Employed? Bring proof', ref: '5.2', appliesTo: ['CTE', 'CIT', 'DIT'],
+      text: 'Students formally employed in a Government, Parastatal or recognised formal institution do not wear the uniform. They must hand in an official letter of employment and attend in appropriate formal or professional attire. Without the letter, the uniform applies.' },
+    { title: 'Settle the full fee on time', ref: '6.2, 6.3',
+      text: 'The balance must be paid in full at least one calendar month before the course ends. A student who has not done so cannot sit the final examinations.' },
+  ],
+  beforeOrientation: [
+    { essential: true, title: 'Orientation is compulsory', ref: '1.4', appliesTo: ['CTE', 'CCNA', 'ITE'], text: 'You must attend the orientation session before your course starts. A student who misses it may not begin the course. (Required for CTE, CCNA and ITE.)' },
+    { essential: true, title: 'Attendance: at least 85%', ref: '1.1, 1.3', text: 'Attendance is taken at the start of every session. Falling below 85% without documented, acceptable justification can lead to withdrawal from the course.' },
+    { essential: true, title: 'Be on time', ref: '1.2', text: 'You will not be allowed into class more than 30 minutes after it starts.' },
+    { title: 'Assessments', ref: '2.1, 2.3', text: 'Hand work in on time. Missing a test without valid, verifiable justification (for example a certified medical condition) means you lose the marks for it, with no resit.' },
+    { title: 'Honesty', ref: '3', text: 'Cheating, plagiarism, falsifying records and impersonation are serious misconduct and can lead to cancelled results, suspension or permanent withdrawal.' },
+    { title: 'Computer laboratories', ref: '11', text: 'No food or drink in the labs. Do not tamper with or remove equipment. Theft or damage means suspension or expulsion, and you pay for the item.' },
+    { title: 'Phones and substances', ref: '4.5, 4.6', text: 'Use phones and laptops in class only for the session. No cigarettes, alcohol or other intoxicating substances on GTMI premises.' },
+    { title: 'Respect', ref: '4', text: 'Treat everyone with dignity. Harassment, bullying and discrimination are serious offences; report them to the Head of Administration.' },
+  ],
+  communicatedAtOrientation: 'The rest, including your timetable, instructors, lab procedures and contacts, will be explained at the orientation session.',
+};
+
+module.exports = {
+  BANK_ACCOUNTS, CONTACT, SIGNATORIES, MIN_PAYMENT_PERCENT, FINAL_PAYMENT_MONTHS_BEFORE_END, DEFERRAL_TIERS, ORIENTATION_PROGRAMMES,
+  orientationRequired, uniformRequired, UNIFORM_PROGRAMMES, finalPaymentDue, PUBLIC_RULES,
+};

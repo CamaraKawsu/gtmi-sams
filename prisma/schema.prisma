@@ -1,0 +1,651 @@
+// SAMS — Smart Academic Management System
+// Database schema. See the design note at the bottom of this file before changing it.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────── people and access
+
+enum Role {
+  ADMIN
+  LECTURER
+  STUDENT
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  fullName     String
+  role         Role
+  isActive     Boolean   @default(true)
+  // True while the account still has an admin-issued one-time password.
+  mustChangePassword Boolean @default(false)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  student   Student?
+  lecturer  Lecturer?
+  auditLogs AuditLog[] @relation("AuditActor")
+
+  @@index([role])
+}
+
+model Programme {
+  id        String    @id @default(uuid())
+  code      String    @unique // e.g. "DIT"
+  name      String // e.g. "Diploma in Information Technology"
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  // Fields below confirmed from GTMI's real Programme register (national
+  // EMIS submission format), not part of day-to-day operation but needed if
+  // the EMIS/MoBSE export secondary feature is built.
+  nationalName        String? // "NAT'L NAME" column — often identical to name
+  fieldOfEducation     String? // "Computing"
+  iscedLevel           String?
+  durationMonths       Int?
+  entryRequirements    String?
+  externalAwardingBody String? // "GTMI"
+
+  students      Student[]
+  courses       Course[]
+  feeStructures FeeStructure[]
+  applicants    Applicant[]
+  cohorts       Cohort[]
+  certificates Certificate[]
+}
+
+model Student {
+  id            String    @id @default(uuid())
+  matricNumber  String    @unique
+  firstName     String
+  lastName      String
+  dateOfBirth   DateTime?
+  gender        String?
+  phone         String?
+  address       String?
+  entryYear     Int
+  status        String    @default("ACTIVE") // ACTIVE | GRADUATED | WITHDRAWN | SUSPENDED
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+  // Rule 1.4: attended the compulsory orientation (CTE, CCNA, ITE). Null = not yet.
+  orientationAt DateTime?
+  // Rule 5.2: official letter of employment received, so the uniform does not apply.
+  employmentLetterAt DateTime?
+
+  userId      String?    @unique
+  user        User?      @relation(fields: [userId], references: [id])
+  programmeId String
+  programme   Programme  @relation(fields: [programmeId], references: [id])
+  // The class (intake) the student belongs to; null until placed in one.
+  cohortId    String?
+  cohort      Cohort?    @relation(fields: [cohortId], references: [id])
+
+  registrations    Registration[]
+  transcriptIssues TranscriptIssue[]
+  payments         Payment[]
+  scholarships     Scholarship[]
+  emisProfile      EmisProfile?
+  graduationRecord GraduationRecord?
+  certificates     Certificate[]
+    applicantRecord Applicant?
+
+  @@index([programmeId])
+  @@index([cohortId])
+  @@index([lastName, firstName])
+}
+model Applicant {
+  id           String    @id @default(uuid())
+  firstName    String
+  lastName     String
+  email        String
+  phone        String?
+  dateOfBirth  DateTime?
+  gender       String?
+  address      String?
+  status       String    @default("PENDING") // PENDING | ACCEPTED | REJECTED
+  appliedAt    DateTime  @default(now())
+  decidedAt    DateTime?
+  decidedBy    String?
+  // Declared on the form: formally employed (Government, Parastatal or recognised formal institution).
+  isEmployed   Boolean   @default(false)
+  // Payment the applicant says they made (bank deposit or transfer). GTMI verifies it on the bank record.
+  paymentBank   String?
+  paymentRef    String?
+  paymentAmount Decimal?  @db.Decimal(12, 2)
+  paymentDate   DateTime?
+
+  programmeId String
+  programme   Programme @relation(fields: [programmeId], references: [id])
+
+  // Set once accepted — this is what turns an application into a real
+  // Student + login account, in the approve step of admissions.js.
+  studentId String?  @unique
+  student   Student? @relation(fields: [studentId], references: [id])
+
+  @@index([programmeId])
+  @@index([status])
+}
+
+model Lecturer {
+  id        String    @id @default(uuid())
+  staffNumber String  @unique
+  title     String?   // Mr. | Mrs. | Ms. | Dr. | Prof. | Eng. etc.
+  firstName String
+  lastName  String
+  phone     String?
+  department String?
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  // Confirmed from GTMI's real Staff Register (EMIS submission format).
+  gender          String?
+  ethnicity       String?
+  nationality     String?
+  dateOfBirth     DateTime?
+  employmentType  String? // "Full Time" | "Part Time"
+  highestQual     String?
+  rank            String?
+  mainTeachingField String?
+  jobTitle        String?
+  address         String?
+  email           String?
+
+  userId String? @unique
+  user   User?   @relation(fields: [userId], references: [id])
+
+  offerings CourseOffering[]
+}
+
+// ─────────────────────────────────────────────── academic calendar
+
+// GTMI runs ROLLING ENROLMENT, not semesters. Applicants are admitted
+// throughout the year; once enough are admitted for a programme (minStudents,
+// 20 by default) a class — a Cohort — starts, and runs for the programme's
+// duration (CTE 3 months, CIT 3 months, DIT 6 months). Cohorts of the same
+// programme overlap freely and there is no academic-year calendar.
+//   FORMING   admitting students, class not yet started
+//   ACTIVE    class under way; modules are taught, registers are taken
+//   COMPLETED class finished; registration closed
+model Cohort {
+  id          String    @id @default(uuid())
+  code        String    @unique // "DIT-2026-02": programme, year of creation, running number
+  status      String    @default("FORMING") // FORMING | ACTIVE | COMPLETED
+  minStudents Int       @default(20)
+  startDate   DateTime? // set when the class starts
+  endDate     DateTime? // start + programme duration (adjustable)
+  createdAt   DateTime  @default(now())
+  deletedAt   DateTime?
+
+  programmeId String
+  programme   Programme @relation(fields: [programmeId], references: [id])
+
+  students  Student[]
+  offerings CourseOffering[]
+
+  @@index([programmeId, status])
+  certificates Certificate[]
+}
+
+// ─────────────────────────────────────────────── courses
+
+model Course {
+  id          String    @id @default(uuid())
+  code        String    @unique // "CSC301"
+  title       String
+  creditHours Int
+  level       Int // year/level the course belongs to
+  createdAt   DateTime  @default(now())
+  deletedAt   DateTime?
+
+  programmeId String
+  programme   Programme @relation(fields: [programmeId], references: [id])
+
+  offerings CourseOffering[]
+
+  @@index([programmeId])
+}
+
+// A module as taught to one cohort (class) by one instructor.
+// Everything else hangs off this, not off Course directly.
+model CourseOffering {
+  id        String    @id @default(uuid())
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  courseId   String
+  course     Course    @relation(fields: [courseId], references: [id])
+  cohortId   String
+  cohort     Cohort    @relation(fields: [cohortId], references: [id])
+  lecturerId String?
+  lecturer   Lecturer? @relation(fields: [lecturerId], references: [id])
+
+  // Which grading scheme applies. Frozen onto Result when published.
+  gradingSchemeId String
+  gradingScheme   GradingScheme @relation(fields: [gradingSchemeId], references: [id])
+
+  registrations Registration[]
+  components    AssessmentComponent[]
+  sessions      AttendanceSession[]
+  timetableSlots TimetableSlot[]
+
+  @@unique([courseId, cohortId])
+  @@index([cohortId])
+  @@index([lecturerId])
+}
+
+// One student in one offering. The hinge of the whole schema.
+model Registration {
+  id           String    @id @default(uuid())
+  registeredAt DateTime  @default(now())
+  // NORMAL | RESIT | REPEAT | AUDIT — affects whether it counts toward GPA
+  attemptType  String    @default("NORMAL")
+  deletedAt    DateTime?
+
+  studentId  String
+  student    Student        @relation(fields: [studentId], references: [id])
+  offeringId String
+  offering   CourseOffering @relation(fields: [offeringId], references: [id])
+
+  scores            Score[]
+  attendanceRecords AttendanceRecord[]
+  result            Result?
+
+  @@unique([studentId, offeringId])
+  @@index([offeringId])
+}
+
+// ─────────────────────────────────────────────── assessment
+
+// Components are DATA, not columns. A lecturer defines "Quiz 1 = 10%,
+// Assignment = 20%, Exam = 70%" per offering. Weights must sum to 100.
+model AssessmentComponent {
+  id        String    @id @default(uuid())
+  name      String // "Quiz 1", "Mid-course test", "Final Exam"
+  weight    Decimal   @db.Decimal(5, 2) // percentage of final mark
+  maxScore  Decimal   @db.Decimal(6, 2) @default(100)
+  isExam    Boolean   @default(false)
+  sortOrder Int       @default(0)
+  deletedAt DateTime?
+
+  offeringId String
+  offering   CourseOffering @relation(fields: [offeringId], references: [id])
+
+  scores Score[]
+
+  @@index([offeringId])
+}
+
+model Score {
+  id        String    @id @default(uuid())
+  rawScore  Decimal?  @db.Decimal(6, 2) // null = not yet entered (≠ zero)
+  enteredBy String
+  enteredAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  registrationId String
+  registration   Registration        @relation(fields: [registrationId], references: [id])
+  componentId    String
+  component      AssessmentComponent @relation(fields: [componentId], references: [id])
+
+  @@unique([registrationId, componentId])
+  @@index([componentId])
+}
+
+// ─────────────────────────────────────────────── grading
+
+// Versioned and effective-dated. A transcript issued in 2026 must still
+// recompute identically after the institution changes its scale in 2028.
+model GradingScheme {
+  id            String    @id @default(uuid())
+  name          String // "GTMI Undergraduate Scale v1"
+  version       Int       @default(1)
+  effectiveFrom DateTime
+  effectiveTo   DateTime?
+  // Rounding rules — answer these from the registry questionnaire.
+  roundBeforeGrade Boolean @default(true)
+  decimalPlaces    Int     @default(0)
+  passMark         Decimal @db.Decimal(5, 2) @default(40)
+  isActive      Boolean   @default(true)
+
+  bands     GradingBand[]
+  offerings CourseOffering[]
+  results   Result[]
+}
+
+model GradingBand {
+  id         String  @id @default(uuid())
+  minScore   Decimal @db.Decimal(5, 2)
+  maxScore   Decimal @db.Decimal(5, 2)
+  letter     String // GTMI: "A+", "B+", "B", "F"
+  // The word printed in the transcript's STATUS column, e.g. "DISTINCTION",
+  // "CREDIT", "PASS", "FAIL". GTMI has no GPA, so this — not gradePoint — is
+  // what actually appears on an issued transcript.
+  award      String?
+  gradePoint Decimal @db.Decimal(4, 2) // kept for a possible future GPA-based partner programme; unused by DIT/CIT/CTE
+  isPass     Boolean @default(true)
+  countsToGpa Boolean @default(true)
+
+  schemeId String
+  scheme   GradingScheme @relation(fields: [schemeId], references: [id])
+
+  @@index([schemeId])
+}
+
+// An immutable snapshot, created when results are published.
+// Never recompute a published result from live scores.
+model Result {
+  id           String    @id @default(uuid())
+  totalScore   Decimal   @db.Decimal(6, 2)
+  letterGrade  String
+  gradePoint   Decimal   @db.Decimal(4, 2)
+  creditHours  Int // copied, so a later course edit can't change history
+  countsToGpa  Boolean   @default(true)
+  publishedAt  DateTime?
+  publishedBy  String?
+  createdAt    DateTime  @default(now())
+
+  registrationId String       @unique
+  registration   Registration @relation(fields: [registrationId], references: [id])
+  // The exact scheme used, so the figure is reproducible forever.
+  gradingSchemeId String
+  gradingScheme   GradingScheme @relation(fields: [gradingSchemeId], references: [id])
+}
+
+// ─────────────────────────────────────────────── attendance
+
+model AttendanceSession {
+  id        String    @id @default(uuid())
+  date      DateTime
+  topic     String?
+  createdBy String
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  offeringId String
+  offering   CourseOffering @relation(fields: [offeringId], references: [id])
+
+  records AttendanceRecord[]
+
+  @@index([offeringId, date])
+}
+
+model AttendanceRecord {
+  id        String   @id @default(uuid())
+  status    String // PRESENT | ABSENT | LATE | EXCUSED
+  markedBy  String
+  markedAt  DateTime @default(now())
+  // Set on the device when marked offline, so re-syncing cannot duplicate.
+  clientId  String?  @unique
+
+  sessionId      String
+  session        AttendanceSession @relation(fields: [sessionId], references: [id])
+  registrationId String
+  registration   Registration      @relation(fields: [registrationId], references: [id])
+
+  @@unique([sessionId, registrationId])
+  @@index([registrationId])
+}
+
+// ─────────────────────────────────────────────── timetable
+
+model Room {
+  id       String  @id @default(uuid())
+  code     String  @unique
+  name     String
+  capacity Int
+
+  slots TimetableSlot[]
+}
+
+model TimetableSlot {
+  id        String   @id @default(uuid())
+  dayOfWeek Int // 1 = Monday
+  startTime String // "08:00" — stored as text to avoid timezone problems
+  endTime   String // "10:00"
+  createdAt DateTime @default(now())
+
+  offeringId String
+  offering   CourseOffering @relation(fields: [offeringId], references: [id])
+  roomId     String
+  room       Room           @relation(fields: [roomId], references: [id])
+
+  @@index([dayOfWeek])
+  @@index([roomId])
+}
+
+// ─────────────────────────────────────────────── finance
+//
+// Modelled on GTMI's real Fee Sheet / Payment Dashboard workbook. The
+// spreadsheet hardcodes exactly two payment slots per student ("Payment 1",
+// "Payment 2"); that is an Excel limitation, not a business rule, so this
+// schema normalises to an unlimited Payment list per student instead. Totals,
+// balance and status are then computed the same way the spreadsheet's
+// formulas do — see fee.js — rather than stored as columns that could drift
+// out of sync with the payments behind them.
+
+// A programme's price. Currently one flat fee per programme (GMD 9,500 for
+// DIT), but modelled per-offering so a future cohort at a different price
+// does not require a schema change.
+// ─────────────────────────────────────────────── fees — BONUS, NOT
+// REQUIRED FOR SUBMISSION. Section 5 of the proposal lists fee and
+// financial management as explicitly out of scope for the FYP deliverable.
+// These models are real, tested, and grounded in GTMI's own Fee Sheet, but
+// kept only as a bonus — demo them only once every Core module is finished.
+
+model FeeStructure {
+  id          String    @id @default(uuid())
+  amount      Decimal   @db.Decimal(10, 2)
+  currency    String    @default("GMD")
+  effectiveFrom DateTime
+  createdAt   DateTime  @default(now())
+
+  programmeId String
+  programme   Programme @relation(fields: [programmeId], references: [id])
+
+  payments Payment[]
+
+  @@index([programmeId])
+}
+
+model Payment {
+  id         String   @id @default(uuid())
+  amount     Decimal  @db.Decimal(10, 2)
+  receiptNo  String?
+  branch     String? // bank branch, e.g. "GTB", "TBL"
+  paidAt     DateTime
+  bankRec    String? // bank reconciliation reference
+  recordedBy String
+  createdAt  DateTime @default(now())
+  deletedAt  DateTime?
+
+  studentId      String
+  student        Student      @relation(fields: [studentId], references: [id])
+  feeStructureId String
+  feeStructure   FeeStructure @relation(fields: [feeStructureId], references: [id])
+
+  @@index([studentId])
+}
+
+// A sponsored student ("C/o GTMI", "C/o MOBSE" on the real fee sheet) has
+// their balance covered by an external body rather than by direct payment.
+// Confirmed from real data: sponsorship overrides a NOT SETTLED status even
+// when a balance remains, but does NOT override SETTLED if the student has
+// separately paid the fee in full — see fee.js computeFeeStatus() for the
+// exact precedence, taken directly from GTMI's own rule ("SETTLED if paid ≥
+// fee · SPONSORED if C/o entry · NOT SETTLED otherwise").
+model Scholarship {
+  id           String    @id @default(uuid())
+  awardingBody String // "GTMI", "MOBSE", ...
+  awardedFor   String    @default("Sponsorship")
+  awardDate    DateTime
+  awardEndDate DateTime?
+  status       String    @default("ACTIVE") // ACTIVE | ENDED | WITHDRAWN
+  createdAt    DateTime  @default(now())
+  deletedAt    DateTime?
+
+  studentId String
+  student   Student @relation(fields: [studentId], references: [id])
+
+  @@index([studentId])
+}
+
+// ─────────────────────────────────────────────── institutional / EMIS
+// compliance — BONUS, NOT REQUIRED FOR SUBMISSION.
+//
+// GTMI's admin workbook includes a Student Enrolment sheet, a Staff
+// Register, a Programme register and an Institution register in a specific
+// column layout — this is a national EMIS/MoBSE submission format, not an
+// internal convenience. It is not in the FYP proposal's module list at all,
+// and per the scope decision recorded in the project chat, it stays out of
+// the marked deliverable alongside fee management. Kept here only because it
+// was already modelled correctly; do not build routes or UI against it
+// before every Core item in Section 5 of the proposal is finished. The
+// fields below are the superset needed to reproduce those exports.
+
+model InstitutionProfile {
+  id                 String  @id @default(uuid())
+  learningCenterName String
+  schoolCode         String?
+  classification     String?
+  ownership          String?
+  localGovtArea      String?
+  address            String?
+  email              String?
+  phone              String?
+  website            String?
+  district           String?
+  poBox              String?
+  mainFundingSource  String?
+  enrolCap           Int?
+  lecRoomCap         Int?
+  lecRoomCount       Int?
+  accreditationStatus String?
+  accreditedBy       String?
+  accreditationNo    String?
+  updatedAt          DateTime @updatedAt
+}
+
+model EmisProfile {
+  id                  String    @id @default(uuid())
+  nationality          String?
+  ethnicity            String?
+  attendanceStatus     String?  // "Full Time" | "Part Time"
+  entryQualification   String?
+  admissionDate        DateTime?
+  expectedCompletion   DateTime?
+  levelOfStudy         String?  // e.g. "Postgraduate Cert/Diploma"
+  iscedLevel           String?
+  fieldOfEducation     String?
+  financialSource      String?  // "Private", "Sponsored", ...
+  localGovtArea        String?
+  emisStatus           String?  @default("Enrolled") // Enrolled | Completed | Withdrawn
+  schAwardingBody      String?
+
+  studentId String  @unique
+  student   Student @relation(fields: [studentId], references: [id])
+}
+
+model GraduationRecord {
+  id             String    @id @default(uuid())
+  completionStatus String  @default("COMPLETED")
+  completionDate DateTime
+  createdAt      DateTime  @default(now())
+
+  studentId String  @unique
+  student   Student @relation(fields: [studentId], references: [id])
+}
+
+// ─────────────────────────────────────────────── audit and transcripts
+
+// Every write to an academic record lands here. This is what answers
+// "who changed this grade, and what was it before?"
+model AuditLog {
+  id         String   @id @default(uuid())
+  entityType String // "Score", "Result", "Student"
+  entityId   String
+  action     String // CREATE | UPDATE | DELETE | PUBLISH | LOGIN
+  beforeJson Json?
+  afterJson  Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  actorId String?
+  actor   User?   @relation("AuditActor", fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@index([actorId])
+}
+
+model TranscriptIssue {
+  id         String   @id @default(uuid())
+  serial     String   @unique // printed on the document
+  verifyHash String   @unique // backs the QR verification page
+  cgpa       Decimal  @db.Decimal(4, 2)
+  issuedBy   String
+  issuedAt   DateTime @default(now())
+  isRevoked  Boolean  @default(false)
+
+  studentId String
+  student   Student @relation(fields: [studentId], references: [id])
+
+  @@index([studentId])
+}
+
+// ─────────────────────────────────────────────── design notes
+//
+// 1. Registration is the hinge. Scores, attendance and results point at a
+//    registration, never at a student directly. This is what lets the same
+//    student take the same course twice without the data colliding.
+//
+// 2. Nothing academic is ever hard-deleted. deletedAt is set instead.
+//    Always filter on `deletedAt: null` in queries.
+//
+// 3. Score.rawScore is nullable on purpose. Null means "not entered yet";
+//    zero means "the student scored zero". Conflating them silently fails
+//    students, and question B4 of the registry questionnaire decides how
+//    null is treated in the final mark.
+//
+// 4. Result stores creditHours and gradingSchemeId as copies. A course whose
+//    credit hours change in 2028 must not alter a transcript printed in 2026.
+//
+// 5. AttendanceRecord.clientId carries the UUID generated on the device when
+//    marked offline. Sync is idempotent on it, so a retried upload cannot
+//    create duplicates.
+
+/// Certificates issued by an outside awarding body (Cisco Networking Academy).
+/// Marks and exams stay in Cisco's system; Cisco sends the certificate to GTMI,
+/// which prints it and hands it to the student. This tracks that hand-over.
+model Certificate {
+  id           String    @id @default(uuid())
+  status       String    @default("AWAITING") // AWAITING | RECEIVED | HANDED_OVER
+  reference    String? // certificate number, if Cisco gives one
+  receivedAt   DateTime?
+  handedOverAt DateTime?
+  collectedBy  String? // who collected it (the student or a named representative)
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  studentId   String
+  student     Student   @relation(fields: [studentId], references: [id])
+  programmeId String
+  programme   Programme @relation(fields: [programmeId], references: [id])
+  cohortId    String?
+  cohort      Cohort?   @relation(fields: [cohortId], references: [id])
+
+  @@unique([studentId, programmeId])
+  @@index([cohortId])
+}

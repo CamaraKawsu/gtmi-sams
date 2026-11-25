@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GTMI SAMS — Student Records</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=22" />
+</head>
+<body>
+
+  <!-- ===== LOGIN SCREEN ===== -->
+  <div id="login-screen" class="login-screen">
+    <div class="login-card">
+      <div class="login-mark">GTMI SAMS</div>
+      <h1>Sign in to GTMI SAMS</h1>
+      <p class="login-sub">Enter your credentials to continue.</p>
+      <form id="login-form">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" autocomplete="username" required />
+
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required />
+
+        <button type="submit" id="login-btn">Sign in</button>
+        <p id="login-error" class="error-text" hidden></p>
+      </form>
+      <p class="login-apply-link">New applicant? <a href="apply.html">Browse programmes and apply here</a>.</p>
+    </div>
+  </div>
+
+  <!-- ===== STAFF APP SHELL (Admin / Lecturer) ===== -->
+  <div id="app-shell" class="app-shell" hidden>
+    <aside class="sidebar">
+      <div class="brand">GTMI SAMS</div>
+      <nav class="nav">
+        <button class="nav-item active" data-section="dashboard" data-roles="ADMIN,LECTURER">Dashboard</button>
+        <button class="nav-item" data-section="students" data-roles="ADMIN,LECTURER">Students</button>
+        <button class="nav-item" data-section="applications" data-roles="ADMIN">Applications</button>
+        <button class="nav-item" data-section="cohorts" data-roles="ADMIN,LECTURER">Classes</button>
+        <button class="nav-item" data-section="attendance" data-roles="ADMIN,LECTURER">Attendance</button>
+        <button class="nav-item" data-section="courses" data-roles="ADMIN,LECTURER">Courses</button>
+        <button class="nav-item" data-section="offerings" data-roles="ADMIN,LECTURER">Offerings</button>
+        <button class="nav-item" data-section="scores" data-roles="ADMIN,LECTURER">Scores</button>
+        <button class="nav-item" data-section="certificates" data-roles="ADMIN">Certificates</button>
+        <button class="nav-item" data-section="programmes" data-roles="ADMIN,LECTURER">Programmes</button>
+        <button class="nav-item" data-section="lecturers" data-roles="ADMIN,LECTURER">Instructors</button>
+        <div class="nav-divider"></div>
+        <button class="nav-item nav-bonus" data-section="fees" data-roles="ADMIN">Fees <span class="bonus-tag">bonus</span></button>
+      </nav>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div id="section-title" class="section-title">Students</div>
+        <div class="user-box">
+          <span id="user-name">—</span>
+          <span id="user-role" class="role-pill">—</span>
+          <button id="change-pw-btn" class="logout-btn">Change password</button>
+          <button id="logout-btn" class="logout-btn">Sign out</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div id="year-bar" class="year-bar" hidden></div>
+        <div id="chip-bar" class="chip-bar" hidden></div>
+
+        <div class="content-toolbar">
+          <input type="search" id="search-box" placeholder="Filter this list…" />
+          <div class="toolbar-right">
+            <div id="record-count" class="record-count"></div>
+            <button id="add-btn" class="add-btn" hidden>+ Add</button>
+          </div>
+        </div>
+
+        <div id="table-wrap" class="table-wrap">
+          <div id="loading" class="state-msg">Loading…</div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ===== STUDENT PORTAL (read-only, own record only) ===== -->
+  <div id="student-view" class="student-view" hidden>
+    <header class="student-topbar">
+      <div class="brand">GTMI SAMS</div>
+      <div class="user-box">
+        <span id="student-user-name">—</span>
+        <button id="student-change-pw-btn" class="logout-btn">Change password</button>
+        <button id="student-logout-btn" class="logout-btn">Sign out</button>
+      </div>
+    </header>
+
+    <main class="student-content">
+      <div id="student-summary" class="student-card student-summary">
+        <div class="state-msg">Loading…</div>
+      </div>
+
+      <div id="student-transcript" class="student-card">
+        <div class="state-msg">Loading…</div>
+      </div>
+
+      <div id="student-attendance" class="student-card"></div>
+    </main>
+  </div>
+
+  <!-- ===== ADD RECORD MODAL (generic — built from SECTIONS[key].fields) ===== -->
+  <div id="add-modal" class="modal-overlay" hidden>
+    <div class="modal-card">
+      <h2 id="add-modal-title">Add record</h2>
+      <form id="add-form">
+        <div id="add-modal-fields"></div>
+        <p id="add-modal-error" class="error-text" hidden></p>
+        <p id="add-modal-success" class="success-text" hidden></p>
+        <div class="modal-actions">
+          <button type="button" id="add-cancel-btn" class="btn-secondary">Cancel</button>
+          <button type="submit" id="add-save-btn" class="btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== INFO MODAL (workload, password reset result) ===== -->
+  <div id="info-modal" class="modal-overlay" hidden>
+    <div class="modal-card info-card" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
+      <h2 id="info-modal-title">Details</h2>
+      <div id="info-modal-body"></div>
+      <div class="modal-actions"><button type="button" id="info-close-btn" class="btn-primary">Close</button></div>
+    </div>
+  </div>
+
+  <!-- ===== CHANGE PASSWORD (forced at first sign-in, or chosen from the top bar) ===== -->
+  <div id="pw-modal" class="modal-overlay" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pw-title">
+      <h2 id="pw-title">Change password</h2>
+      <p id="pw-intro" class="att-note"></p>
+      <form id="pw-form">
+        <label for="pw-current">Current password</label>
+        <input type="password" id="pw-current" autocomplete="current-password" required />
+        <label for="pw-new">New password</label>
+        <input type="password" id="pw-new" autocomplete="new-password" required minlength="8" />
+        <label for="pw-confirm">Confirm new password</label>
+        <input type="password" id="pw-confirm" autocomplete="new-password" required />
+        <p class="att-note">At least 8 characters, with a letter and a number.</p>
+        <p id="pw-error" class="error-text" hidden></p>
+        <div class="modal-actions">
+          <button type="button" id="pw-cancel-btn" class="btn-secondary">Cancel</button>
+          <button type="submit" id="pw-save-btn" class="btn-primary">Save password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js?v=22"></script>
+  <script src="js/app.js?v=22"></script>
+</body>
+</html>

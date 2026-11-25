@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<!-- GTMI Official Academic Transcript (2026 design). Placeholders in double braces are filled in by src/routes/transcripts.js. Print: Ctrl+P, Save as PDF (A4). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Academic Transcript: {{studentName}}</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 8mm 12mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: 'Poppins', 'Segoe UI', Arial, sans-serif; color: #1b2438; margin: 0; font-size: 10.5px; line-height: 1.4; }
+  .sheet { max-width: 790px; margin: 0 auto; position: relative; }
+  .head { text-align: center; }
+  .head img { height: 16mm; }
+  .head .org { font-size: 15px; font-weight: 600; color: #14213D; margin-top: 2mm; }
+  .head .addr { font-size: 9.5px; color: #5b6579; }
+  .banner { background: #14213D; color: #fff; text-align: center; padding: 3.5mm 0 3mm; margin-top: 4mm; border-bottom: 1.2px solid #C9A24B; }
+  .banner h1 { margin: 0; font-weight: 400; font-size: 17px; letter-spacing: .32em; text-transform: uppercase; }
+  .banner p { margin: 1.5mm 0 0; font-size: 9.5px; color: #E6C877; }
+  h2 { font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase; font-weight: 500; color: #14213D; margin: 4mm 0 1.6mm; }
+  table { border-collapse: collapse; width: 100%; }
+  .meta { background: #EEF2F8; border: 1px solid #D8DFEC; }
+  .meta td { padding: 1.4mm 3mm; font-size: 10.5px; }
+  .meta td.l { color: #7a8498; font-size: 8px; letter-spacing: .16em; text-transform: uppercase; width: 17%; }
+  .meta td.v { width: 33%; font-weight: 500; }
+  .res th { background: #14213D; color: #fff; font-size: 8px; letter-spacing: .1em; padding: 2mm 1.6mm; text-transform: uppercase; font-weight: 500; }
+  .res td { border-bottom: 1px solid #D8DFEC; border-left: 1px solid #D8DFEC; border-right: 1px solid #D8DFEC; padding: 1.2mm 2mm; text-align: center; font-size: 10.5px; }
+  .res td.n { color: #B58A2C; font-weight: 500; width: 7mm; }
+  .res td.m { text-align: left; }
+  .res td.m b { font-weight: 500; font-size: 10.5px; display: block; }
+  .res td.m span { font-size: 8.5px; color: #6b7589; }
+  .res tr.tot td { background: #FBF3D9; font-weight: 600; border-top: 1px solid #C9A24B; }
+  .res tr.tot td.m { text-align: right; letter-spacing: .06em; font-size: 9.5px; }
+  .st-d { color: #1E7A4A; font-weight: 500; }
+  .sum { margin-top: 3mm; border: 1px solid #D8DFEC; }
+  .sum td { text-align: center; padding: 1.6mm; border-left: 1px solid #D8DFEC; }
+  .sum td:first-child { border-left: 0; }
+  .sum b { display: block; font-size: 15px; font-weight: 500; color: #14213D; }
+  .sum span { font-size: 7.5px; letter-spacing: .14em; color: #7a8498; text-transform: uppercase; }
+  .scale td, .scale th { border: 1px solid #D8DFEC; padding: 1.3mm 2mm; text-align: center; font-size: 10px; }
+  .scale th { background: #14213D; color: #fff; font-size: 8px; letter-spacing: .1em; font-weight: 500; }
+  .scale td.l { text-align: left; font-size: 8px; letter-spacing: .12em; color: #14213D; font-weight: 500; }
+  .scale .f { color: #C0392B; } .scale .d { color: #1E7A4A; }
+  .note { font-size: 8.5px; color: #6b7589; font-style: italic; margin: 1.5mm 0 0; }
+  .warn { margin-top: 3mm; border-left: 3px solid #C0392B; background: #FBF1F0; padding: 2mm 3mm; font-size: 8.5px; color: #5b6579; }
+  .warn b { color: #C0392B; letter-spacing: .06em; display: block; font-size: 9px; text-align: center; }
+  .sign { margin-top: 4mm; }
+  .sign td { width: 40%; text-align: center; vertical-align: bottom; font-size: 11px; font-weight: 500; }
+  .sign td.mid { width: 20%; }
+  .sign .line { border-top: 1px solid #14213D; padding-top: 1.5mm; margin: 0 4mm; }
+  .sign small { display: block; font-weight: 400; color: #6b7589; font-size: 8.5px; }
+  .stamp { border: 1px dashed #8a93a6; height: 17mm; color: #8a93a6; font-size: 7.5px; letter-spacing: .15em; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .foot { margin-top: 4mm; border-top: 1px solid #C9A24B; padding-top: 2mm; text-align: center; font-size: 8.5px; color: #6b7589; }
+  .foot .verify { margin-top: 1mm; }
+  @media print { .sheet { zoom: .93; } }
+  @media screen { body { background: #d9dde6; padding: 8mm 0; } .sheet { background: #fff; padding: 12mm 14mm; box-shadow: 0 2px 12px rgba(0,0,0,.2); } }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="head">
+    <img src="/img/gtmi-logo.png" alt="GTMI">
+    <div class="org">GAMBIA TELECOMMUNICATIONS &amp; MULTIMEDIA INSTITUTE (GTMI)</div>
+    <div class="addr">Kanifing Institutional Area, The Gambia<br>Tel: {{tel}} &nbsp;|&nbsp; www.gtmi.gm</div>
+  </div>
+  <div class="banner"><h1>Official Academic Transcript</h1><p>{{programmeFull}} &nbsp;•&nbsp; {{level}} &nbsp;•&nbsp; {{durationText}}</p></div>
+
+  <h2>Student Details</h2>
+  <table class="meta">
+    <tr><td class="l">First name</td><td class="v">{{firstName}}</td><td class="l">Transcript no.</td><td class="v">{{transcriptSerial}}</td></tr>
+    <tr><td class="l">Surname</td><td class="v">{{lastName}}</td><td class="l">Date issued</td><td class="v">{{issueDate}}</td></tr>
+    <tr><td class="l">Enrolment no.</td><td class="v">{{enrolmentNo}}</td><td class="l">Course start</td><td class="v">{{startDate}}</td></tr>
+    <tr><td class="l">Programme</td><td class="v">{{programmeShort}}</td><td class="l">Course end</td><td class="v">{{endDate}}</td></tr>
+  </table>
+
+  <h2>Assessment Results</h2>
+  <table class="res">
+    <thead><tr><th>#</th><th style="text-align:left">Module &amp; competencies covered</th><th>Assess<br>(60)</th><th>Exam<br>(40)</th><th>Total<br>(100)</th><th>Grade</th><th>Status</th></tr></thead>
+    <tbody>
+      {{MODULE_ROWS}}
+      <tr class="tot"><td colspan="2" class="m">PROGRAMME TOTAL / AVERAGE</td><td>{{avgAssess}}</td><td>{{avgExam}}</td><td>{{aggregateScore}}</td><td>{{aggregateLetter}}</td><td>{{overallAward}}</td></tr>
+    </tbody>
+  </table>
+
+  <table class="sum"><tr>
+    <td><b>{{modulesPassed}} / {{modulesTotal}}</b><span>Modules completed</span></td>
+    <td><b>{{contactHours}}</b><span>Contact hours</span></td>
+    <td><b>{{aggregateScore}}</b><span>Average score</span></td>
+    <td><b>{{aggregateLetter}}</b><span>Overall grade</span></td>
+    <td><b>{{overallAward}}</b><span>Classification</span></td>
+  </tr></table>
+
+  <h2>Grading System</h2>
+  <table class="scale">
+    <tr><th style="text-align:left">Classification</th><th>Fail</th><th>Pass</th><th>Credit</th><th>Distinction</th></tr>
+    <tr><td class="l">SCORE RANGE</td><td class="f">0 – 79</td><td>80 – 89</td><td>90 – 95</td><td class="d">96 – 100</td></tr>
+    <tr><td class="l">GRADE</td><td class="f">F</td><td>B</td><td>B+</td><td class="d">A+</td></tr>
+  </table>
+  <p class="note">Each module: Continuous Assessment (60) + Final Examination (40) = 100 marks. Pass mark: 80. Scores are rounded to whole numbers.<br>{{hoursNote}}</p>
+
+  <div class="warn"><b>ANY ERASURE OR ALTERATION ON THIS DOCUMENT RENDERS IT INVALID</b>
+    This is the official academic transcript of the above-named student, issued by the Gambia Telecommunications &amp; Multimedia Institute (GTMI). It is valid only when it bears an authorised signature and the official GTMI seal.</div>
+
+  <table class="sign"><tr>
+    <td><div class="line">{{signLeftName}}<small>{{signLeftTitle}}</small><small>Date: ____________________</small></div></td>
+    <td class="mid"><div class="stamp">OFFICIAL<br>SEAL / STAMP</div></td>
+    <td><div class="line">{{signRightName}}<small>{{signRightTitle}}</small><small>Date: ____________________</small></div></td>
+  </tr></table>
+
+  <div class="foot">
+    GAMBIA TELECOMMUNICATIONS &amp; MULTIMEDIA INSTITUTE (GTMI) • Kanifing Institutional Area, The Gambia • www.gtmi.gm<br>
+    Transcript No. {{transcriptSerial}} &nbsp;|&nbsp; Printed: {{issueDate}}
+    <div class="verify">Verify this transcript online: {{verifyUrl}} &nbsp;(code {{verifyCode}})</div>
+  </div>
+</div>
+</body>
+</html>

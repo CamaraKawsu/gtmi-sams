@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GTMI: Apply, Pay at the Bank, Track Your Place</title>
+<meta name="description" content="ICT programmes (Levels 1 to 3) and Cisco Networking Academy courses at the Gambia Telecommunications and Multimedia Institute. Apply online in minutes, pay at the bank, and track every step of your admission.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #14213D;
+  --paper: #FAF8F3;
+  --teal: #2F6F62;
+  --teal-dark: #24564C;
+  --amber: #B5541C;
+  --text: #3A3A3A;
+  --line: #DDD8CC;
+  --line-strong: #C7C0AF;
+  --white: #FFFFFF;
+  --font-serif: 'Source Serif 4', Georgia, serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--text); font-family: var(--font-sans); }
+img, svg { max-width: 100%; }
+a { color: var(--teal-dark); }
+
+/* ---------- Top bar ---------- */
+.topbar {
+  background: var(--ink);
+  color: var(--white);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.topbar .brand { font-family: var(--font-serif); font-weight: 700; font-size: 19px; letter-spacing: .02em; }
+.topbar .brand span { color: #9FD4C4; }
+.topbar a.staff-link {
+  color: #D8DCE8; font-size: 13.5px; text-decoration: none; border: 1px solid #3A4A6B;
+  padding: 6px 14px; border-radius: 5px;
+}
+.topbar a.staff-link:hover { border-color: var(--teal); color: var(--white); }
+
+/* ---------- Hero ---------- */
+.hero {
+  background: linear-gradient(135deg, var(--ink) 0%, #1C2E52 100%);
+  color: var(--white);
+  padding: 56px 24px 64px;
+  text-align: center;
+}
+.hero h1 {
+  font-family: var(--font-serif); font-weight: 700; font-size: clamp(28px, 4.5vw, 42px);
+  margin: 0 0 14px; line-height: 1.15;
+}
+.hero p { max-width: 640px; margin: 0 auto; font-size: 16px; color: #C9D0E0; line-height: 1.6; }
+
+/* ---------- Layout ---------- */
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+section.section { padding: 56px 0; }
+h2.section-title {
+  font-family: var(--font-serif); font-weight: 700; font-size: 26px; color: var(--ink);
+  margin: 0 0 8px; text-align: center;
+}
+p.section-sub { text-align: center; color: var(--text); max-width: 560px; margin: 0 auto 36px; font-size: 14.5px; }
+
+/* ---------- Programme cards ---------- */
+.prog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+.prog-card {
+  background: var(--white); border: 1px solid var(--line); border-radius: 8px;
+  padding: 26px; display: flex; flex-direction: column;
+}
+.prog-code {
+  display: inline-block; background: var(--teal); color: var(--white); font-size: 11.5px;
+  font-weight: 700; letter-spacing: .06em; padding: 3px 9px; border-radius: 4px; margin-bottom: 10px;
+  width: fit-content;
+}
+.prog-name { font-family: var(--font-serif); font-size: 19px; font-weight: 700; color: var(--ink); margin: 0 0 6px; }
+.prog-meta { font-size: 13px; color: #6b6b6b; margin-bottom: 6px; }
+.prog-fee { font-size: 14px; color: var(--amber); font-weight: 600; margin-bottom: 14px; }
+.prog-modules { list-style: none; margin: 0 0 20px; padding: 0; flex: 1; }
+.prog-modules li {
+  font-size: 13px; padding: 7px 0; border-top: 1px dashed var(--line); line-height: 1.5;
+}
+.prog-modules li:first-child { border-top: none; }
+.prog-modules .mod-title { color: var(--ink); font-weight: 600; }
+.prog-modules .mod-instructor { color: var(--text); font-size: 12px; display: block; margin-top: 1px; }
+.btn-apply {
+  background: var(--teal); color: var(--white); border: none; border-radius: 6px;
+  padding: 11px 18px; font-size: 14px; font-weight: 600; cursor: pointer; width: 100%;
+}
+.btn-apply:hover { background: var(--teal-dark); }
+
+.state-msg { text-align: center; padding: 40px 0; color: var(--text); font-size: 14px; }
+.state-msg.error { color: var(--amber); }
+
+/* ---------- Apply form ---------- */
+.apply-section { background: var(--white); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.apply-form { max-width: 560px; margin: 0 auto; }
+.apply-form .field { margin-bottom: 16px; }
+.apply-form label { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 5px; }
+.apply-form input, .apply-form select {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 5px;
+  font-size: 14px; font-family: inherit; background: var(--paper); color: var(--text);
+}
+.apply-form input:focus, .apply-form select:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 520px) { .field-row { grid-template-columns: 1fr; } }
+.btn-submit {
+  background: var(--teal); color: var(--white); border: none; border-radius: 6px;
+  padding: 13px 22px; font-size: 15px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 6px;
+}
+.btn-submit:hover { background: var(--teal-dark); }
+.btn-submit:disabled { opacity: .6; cursor: default; }
+.form-msg { font-size: 13.5px; margin-top: 12px; text-align: center; }
+.form-msg.error { color: var(--amber); }
+.form-msg.success { color: var(--teal-dark); }
+
+.confirm-box {
+  max-width: 560px; margin: 0 auto; background: #F3F8F6; border: 1px solid var(--teal);
+  border-radius: 8px; padding: 28px; text-align: center;
+}
+.confirm-box h3 { font-family: var(--font-serif); color: var(--teal-dark); margin: 0 0 10px; }
+.confirm-box p { font-size: 14px; line-height: 1.6; margin: 0 0 6px; }
+.confirm-box .ref { font-weight: 700; color: var(--ink); }
+
+/* ---------- Footer ---------- */
+footer { text-align: center; padding: 30px 24px; color: var(--text); font-size: 12.5px; border-top: 1px solid var(--line); }
+footer a { color: var(--teal-dark); }
+
+
+/* ---------- 2026 catalogue refresh ---------- */
+.hero { padding: 64px 24px 56px; }
+.hero .eyebrow { font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; color: #9FD4C4; margin: 0 0 14px; font-weight: 600; }
+.hero .lead { max-width: 660px; margin: 0 auto; font-size: 17px; color: #C9D0E0; line-height: 1.6; }
+.hero-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 26px 0 8px; }
+.btn-hero { background: #fff; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14.5px; padding: 12px 22px; border-radius: 8px; }
+.btn-hero:hover { background: #E8F1EE; }
+.btn-hero-ghost { background: transparent; color: #fff; border: 1px solid #5B6C92; }
+.btn-hero-ghost:hover { background: rgba(255,255,255,.08); }
+.hero-facts { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 34px; justify-content: center; margin: 28px auto 0; padding: 0; font-size: 13.5px; color: #C9D0E0; }
+.hero-facts strong { color: #fff; }
+html { scroll-behavior: smooth; }
+section.section { padding: 44px 0 8px; }
+.pathway { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 22px; align-items: stretch; }
+.prog-card { position: relative; padding: 24px; transition: box-shadow .15s, transform .15s; }
+.prog-card:hover { box-shadow: 0 8px 24px rgba(20,33,61,.09); transform: translateY(-2px); }
+.level-tag { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--amber); margin-bottom: 8px; }
+.prog-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.prog-head .prog-code { margin: 0; }
+.prog-tagline { font-size: 14px; color: var(--text); margin: 0 0 12px; line-height: 1.5; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.chip { font-size: 12px; background: #EEF3F1; color: var(--teal-dark); border-radius: 999px; padding: 3px 10px; font-weight: 600; }
+.prog-fee { margin-bottom: 12px; }
+.prog-learn { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); margin: 4px 0 6px; }
+.prog-outcomes { margin: 0 0 14px; padding-left: 18px; font-size: 13.5px; line-height: 1.55; }
+details.mods { margin: 0 0 16px; border-top: 1px solid var(--line); padding-top: 10px; flex: 1; }
+details.mods summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--teal-dark); }
+details.mods summary:focus-visible, .btn-apply:focus-visible, .btn-hero:focus-visible { outline: 3px solid #7CCBB8; outline-offset: 2px; }
+details.mods .prog-modules { margin: 8px 0 0; }
+.intake { background: #F3F8F6; border: 1px solid #D5E6E0; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 13px; }
+.intake .bar { height: 6px; background: #D5E6E0; border-radius: 4px; margin: 7px 0 0; overflow: hidden; }
+.intake .bar span { display: block; height: 100%; background: var(--teal); border-radius: 4px; }
+.intake.is-open { background: #FFF7EE; border-color: #F0D9BF; }
+.cisco-note { font-size: 13px; background: #EEF3FA; border: 1px solid #D3DFF0; border-radius: 8px; padding: 9px 12px; margin: 0 0 14px; line-height: 1.5; }
+.rules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 22px; }
+.rule-card { background: var(--white); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; }
+.rule-card h4 { font-family: var(--font-serif); font-size: 16px; color: var(--ink); margin: 0 0 6px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rule-card h4 .ref { font-family: var(--font-sans, inherit); font-size: 11px; font-weight: 600; color: #6b6b6b; white-space: nowrap; }
+.rule-card p { font-size: 13.5px; line-height: 1.55; margin: 0; }
+.rule-for { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--teal-dark); background: #E3F1EC; border-radius: 999px; padding: 2px 9px; margin-top: 9px; }
+.rules-h { font-family: var(--font-serif); font-size: 19px; color: var(--ink); margin: 34px 0 0; text-align: center; }
+.rules-note { text-align: center; font-size: 14px; margin: 20px 0 0; }
+.rule-card.key { border-left: 4px solid var(--amber); }
+.resit-table { margin: 22px auto 0; border-collapse: collapse; font-size: 13.5px; background: var(--white); }
+.resit-table th, .resit-table td { border: 1px solid var(--line); padding: 8px 14px; text-align: left; }
+.check-field .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; font-size: 13.5px; line-height: 1.5; cursor: pointer; }
+.check-field input[type=checkbox] { width: auto; margin-top: 3px; flex: none; }
+.prog-minpay { font-size: 12.5px; color: #566070; margin: -6px 0 12px; }
+.mod-topics li { border: 0 !important; padding: 2px 0 !important; display: list-item !important; }
+.mod-topics { margin: 6px 0 0; padding-left: 20px; font-size: 13px; color: var(--text); line-height: 1.5; }
+@media (min-width: 960px) { .pathway-ict .prog-card:not(:last-child)::after { content: "→"; position: absolute; right: -19px; top: 50%; font-size: 22px; color: var(--line-strong); } }
+.steps { list-style: none; counter-reset: s; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; padding: 0; margin: 28px 0 0; }
+.steps li { background: var(--white); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+.steps h3 { font-family: var(--font-serif); font-size: 17px; color: var(--ink); margin: 10px 0 4px; }
+.steps p { font-size: 13.5px; line-height: 1.55; margin: 0; }
+.step-n { display: inline-flex; width: 28px; height: 28px; border-radius: 50%; background: var(--teal); color: #fff; font-weight: 700; font-size: 14px; align-items: center; justify-content: center; }
+.apply-form .consent { font-size: 12.5px; color: #6b6b6b; margin: 4px 0 12px; line-height: 1.5; }
+main.wrap { padding-bottom: 56px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .prog-card { transition: none; } }
+
+[hidden] { display: none !important; }
+
+/* ---------- v28 public page ---------- */
+.hero .eyebrow { margin: 0 auto 14px; text-align: center; }
+section[id], .tool { scroll-margin-top: 74px; }
+.topbar { position: sticky; top: 0; z-index: 20; }
+.topbar nav { display: flex; gap: 18px; align-items: center; }
+.topbar nav a { color: #D8DCE8; text-decoration: none; font-size: 13.5px; }
+.topbar nav a:hover { color: #fff; }
+.topbar nav a.nav-cta { background: var(--teal); color: #fff; padding: 7px 14px; border-radius: 6px; font-weight: 600; }
+@media (max-width: 760px) { .topbar nav a.nav-hide { display: none; } }
+.hero h1 { max-width: 780px; margin-left: auto; margin-right: auto; }
+.strip { background: #F3F8F6; border-bottom: 1px solid #D5E6E0; }
+.strip .wrap { padding-top: 14px; padding-bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; justify-content: center; font-size: 13.5px; }
+.strip .live { color: var(--teal-dark); font-weight: 700; display: inline-flex; align-items: center; gap: 7px; }
+.strip .live::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #2FA37F; box-shadow: 0 0 0 4px rgba(47,163,127,.2); }
+.strip a { color: var(--ink); font-weight: 600; text-decoration: none; border-bottom: 1px dashed var(--teal); }
+.stats { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin: 26px 0 0; padding: 0; list-style: none; }
+.stats li { background: var(--white); border: 1px solid var(--line); border-radius: 8px; padding: 14px 22px; text-align: center; min-width: 150px; }
+.stats b { display: block; font-family: var(--font-serif); font-size: 28px; color: var(--ink); }
+.stats span { font-size: 12.5px; color: #6b6b6b; }
+.about { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 18px; margin-top: 28px; }
+.about div { background: var(--white); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+.about h3 { font-family: var(--font-serif); font-size: 17px; margin: 0 0 6px; color: var(--ink); }
+.about p { margin: 0; font-size: 13.5px; line-height: 1.6; }
+.promise { background: var(--ink); color: #fff; border-radius: 10px; padding: 26px 28px; margin-top: 28px; }
+.promise h3 { font-family: var(--font-serif); margin: 0 0 10px; font-size: 20px; }
+.promise ul { margin: 0; padding-left: 20px; line-height: 1.7; font-size: 14px; color: #D8DCE8; }
+.promise strong { color: #fff; }
+.paybox { background: var(--white); border: 2px solid var(--teal); border-radius: 10px; padding: 24px; margin-top: 8px; }
+.nocash { background: #FFF3E8; border: 1px solid #F0D0AF; color: #7A3410; border-radius: 8px; padding: 12px 16px; font-size: 14px; font-weight: 600; margin: 0 0 18px; }
+.banks { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.bank { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; background: var(--paper); }
+.bank small { display: block; font-size: 12px; color: #6b6b6b; margin-bottom: 4px; }
+.bank .num { font-family: ui-monospace, Consolas, monospace; font-size: 18px; font-weight: 700; color: var(--ink); letter-spacing: .03em; }
+.btn-copy { margin-top: 8px; font-size: 12.5px; border: 1px solid var(--line-strong); background: #fff; border-radius: 5px; padding: 4px 10px; cursor: pointer; }
+.btn-copy:hover { border-color: var(--teal); }
+.paybox ol { font-size: 14px; line-height: 1.75; padding-left: 20px; margin: 18px 0 0; }
+.tx { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px; align-items: center; margin-top: 26px; }
+@media (max-width: 760px) { .tx { grid-template-columns: 1fr; } }
+.tx img { width: 100%; height: auto; border: 1px solid var(--line-strong); border-radius: 6px; box-shadow: 0 10px 30px rgba(20,33,61,.15); background: #fff; }
+.tx ul { padding-left: 0; list-style: none; margin: 0; }
+.tx li { padding: 10px 0 10px 30px; position: relative; font-size: 14px; line-height: 1.55; border-top: 1px solid var(--line); }
+.tx li:first-child { border-top: 0; }
+.tx li::before { content: "\2713"; position: absolute; left: 0; top: 10px; width: 20px; height: 20px; border-radius: 50%; background: var(--teal); color: #fff; font-size: 12px; text-align: center; line-height: 20px; }
+.tx li b { color: var(--ink); }
+.stories { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-top: 24px; }
+.story { background: var(--white); border: 1px solid var(--line); border-radius: 8px; padding: 22px; }
+.story blockquote { margin: 0 0 12px; font-family: var(--font-serif); font-size: 16px; line-height: 1.55; color: var(--ink); }
+.story cite { font-style: normal; font-size: 13px; color: #6b6b6b; }
+.tool { background: var(--white); border: 1px solid var(--line); border-radius: 10px; padding: 24px; max-width: 640px; margin: 22px auto 0; }
+.tool form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
+.tool form.one { grid-template-columns: 1fr auto; }
+@media (max-width: 640px) { .tool form, .tool form.one { grid-template-columns: 1fr; } }
+.tool label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
+.tool input { width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 5px; font: inherit; font-size: 14px; background: var(--paper); }
+.tool button { background: var(--teal); color: #fff; border: 0; border-radius: 6px; padding: 11px 18px; font-weight: 600; cursor: pointer; font-size: 14px; }
+.tool button:disabled { opacity: .6; }
+.result { margin-top: 18px; }
+.result h4 { font-family: var(--font-serif); font-size: 18px; margin: 0 0 6px; color: var(--ink); }
+.result p { font-size: 14px; line-height: 1.6; margin: 0 0 12px; }
+.timeline { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0 0 14px; }
+.timeline li { font-size: 12.5px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-strong); color: #6b6b6b; background: var(--paper); }
+.timeline li.done { background: #E3F1EC; border-color: var(--teal); color: var(--teal-dark); font-weight: 600; }
+.timeline li.current { background: #FFF3E8; border-color: var(--amber); color: #7A3410; font-weight: 700; }
+.result.ok h4 { color: var(--teal-dark); }
+.result.bad h4 { color: var(--amber); }
+.faq details { background: var(--white); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; margin: 10px 0; }
+.faq summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.faq p { font-size: 14px; line-height: 1.65; margin: 10px 0 0; }
+.paydecl { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 0 0 16px; background: var(--paper); }
+.paydecl legend { font-size: 13px; font-weight: 700; color: var(--ink); padding: 0 6px; }
+.paydecl p { font-size: 12.5px; margin: 0 0 10px; line-height: 1.5; }
+.confirm-box .refbig { font-family: ui-monospace, Consolas, monospace; font-size: 26px; font-weight: 700; letter-spacing: .12em; color: var(--ink); background: #fff; border: 1px dashed var(--teal); border-radius: 8px; padding: 10px 16px; display: inline-block; margin: 8px 0 12px; }
+footer { background: var(--ink); color: #C9D0E0; text-align: left; padding: 36px 24px; border-top: 0; font-size: 13.5px; line-height: 1.7; }
+footer a { color: #9FD4C4; }
+footer .cols { max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; }
+footer h4 { color: #fff; margin: 0 0 6px; font-family: var(--font-serif); }
+footer .warn { max-width: 980px; margin: 22px auto 0; padding-top: 16px; border-top: 1px solid #2E3E62; font-size: 12.5px; }
+
+.naqaa { display: flex; gap: 20px; align-items: center; background: var(--white); border: 1px solid var(--line); border-left: 5px solid #C9A24B; border-radius: 10px; padding: 20px 24px; margin-top: 8px; }
+.naqaa h3 { font-family: var(--font-serif); margin: 0 0 4px; color: var(--ink); font-size: 19px; }
+.naqaa p { margin: 0; font-size: 14px; line-height: 1.65; }
+.seal { flex: none; width: 76px; height: 76px; border-radius: 50%; background: var(--ink); color: #E6C877; border: 3px double #C9A24B; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; letter-spacing: .08em; }
+.naqaa-logo { width: 112px; height: 112px; flex: none; object-fit: contain; }
+@media (max-width: 560px) { .naqaa { flex-direction: column; text-align: center; } }
+.finder { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 22px; }
+.finder a { background: var(--white); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; text-decoration: none; color: var(--text); transition: border-color .15s, transform .15s; }
+.finder a:hover { border-color: var(--teal); transform: translateY(-2px); }
+.finder b { display: block; color: var(--ink); font-size: 14.5px; margin-bottom: 4px; }
+.finder span { font-size: 13.5px; }
+.glance { width: 100%; max-width: 760px; margin: 26px auto 0; border-collapse: collapse; background: var(--white); font-size: 14px; }
+.glance caption { font-family: var(--font-serif); font-weight: 700; font-size: 18px; color: var(--ink); padding-bottom: 10px; }
+.glance th, .glance td { border: 1px solid var(--line); padding: 9px 12px; text-align: left; }
+.glance th { background: var(--ink); color: #fff; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+.glance td.amt { font-weight: 700; color: var(--ink); white-space: nowrap; }
+@media (max-width: 560px) { .glance .hide-sm { display: none; } }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.tab { border: 1px solid var(--line-strong); background: #fff; border-radius: 999px; padding: 6px 16px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text); }
+.tab.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.cisco-cert { background: #EEF2F8; border-left: 4px solid var(--teal); border-radius: 6px; padding: 12px 14px; font-size: 13.5px; line-height: 1.6; margin: 0 0 12px; }
+.why { max-width: 760px; margin: 24px auto 0; text-align: center; font-size: 14.5px; line-height: 1.65; }
+details.more-rules { margin-top: 20px; text-align: center; }
+details.more-rules summary { cursor: pointer; font-weight: 600; color: var(--teal-dark); display: inline-block; padding: 8px 18px; border: 1px solid var(--teal); border-radius: 999px; }
+details.more-rules[open] summary { margin-bottom: 8px; }
+details.more-rules .rules-grid { text-align: left; }
+
+/* ---------- v37 visual polish ---------- */
+:root { --gold: #C9A24B; --shadow-sm: 0 1px 2px rgba(20,33,61,.06), 0 4px 14px rgba(20,33,61,.06); --shadow-md: 0 2px 4px rgba(20,33,61,.08), 0 14px 32px rgba(20,33,61,.12); }
+html { scroll-behavior: smooth; }
+section[id], header[id] { scroll-margin-top: 84px; }
+.hero { position: relative; overflow: hidden; padding: 84px 24px 72px;
+  background: radial-gradient(900px 420px at 15% -10%, rgba(47,111,98,.55), transparent 60%), radial-gradient(800px 380px at 95% 10%, rgba(201,162,75,.22), transparent 60%), linear-gradient(135deg, #101B35 0%, #1C2E52 100%); }
+.hero::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size: 26px 26px; pointer-events: none; mask-image: linear-gradient(180deg, #000, transparent 85%); -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%); }
+.hero > * { position: relative; z-index: 1; }
+.hero .eyebrow { color: var(--gold); font-weight: 600; letter-spacing: .2em; }
+.hero h1 { max-width: 920px; font-size: clamp(32px, 5vw, 52px); letter-spacing: -.01em; }
+.hero .lead { font-size: 18px; color: #D6DCEB; }
+.btn-hero { padding: 14px 26px; border-radius: 10px; box-shadow: 0 8px 22px rgba(0,0,0,.25); transition: transform .15s, box-shadow .15s; }
+.btn-hero:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(0,0,0,.3); }
+.btn-hero-ghost:hover { background: rgba(255,255,255,.08); }
+.hero-facts { gap: 10px; margin-top: 30px; }
+.hero-facts li { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); border-radius: 999px; padding: 8px 16px; font-size: 14px; backdrop-filter: blur(4px); }
+.topbar { box-shadow: 0 2px 14px rgba(0,0,0,.18); }
+.topbar nav a.nav-cta { box-shadow: 0 4px 12px rgba(47,111,98,.4); }
+
+.section-title { position: relative; padding-bottom: 14px; }
+.section-title::after { content: ""; display: block; width: 56px; height: 4px; border-radius: 4px; margin: 12px auto 0; background: linear-gradient(90deg, var(--teal), var(--gold)); }
+.section-sub { font-size: 16px; line-height: 1.65; }
+
+.stats li { border-radius: 14px; box-shadow: var(--shadow-sm); border-top: 3px solid var(--teal); padding: 18px 28px; min-width: 170px; }
+.stats b { font-size: 36px; color: var(--teal-dark); }
+.about div, .rule-card, .steps li, .story, .finder a, .prog-card, .bank { border-radius: 14px; box-shadow: var(--shadow-sm); transition: transform .18s, box-shadow .18s, border-color .18s; }
+.about div:hover, .rule-card:hover, .steps li:hover, .prog-card:hover, .finder a:hover, .bank:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); border-color: var(--teal); }
+.about div { border-top: 3px solid var(--gold); }
+.about h3 { font-size: 20px; }
+.prog-card { border-top: 4px solid var(--teal); }
+.prog-fee { font-size: 20px; font-family: var(--font-serif); }
+.btn-apply { border-radius: 10px; padding: 13px; font-weight: 700; box-shadow: 0 6px 16px rgba(47,111,98,.28); transition: transform .15s, box-shadow .15s; }
+.btn-apply:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(47,111,98,.36); }
+.btn-submit { border-radius: 10px; box-shadow: 0 8px 20px rgba(47,111,98,.3); }
+.step-n { width: 36px; height: 36px; font-size: 16px; background: linear-gradient(135deg, var(--teal), var(--teal-dark)); box-shadow: 0 4px 10px rgba(47,111,98,.35); }
+.steps h3 { font-size: 19px; }
+.promise { border-radius: 16px; padding: 32px 36px; background: linear-gradient(135deg, #101B35, #1C2E52); border-left: 5px solid var(--gold); box-shadow: var(--shadow-md); }
+.promise h3 { font-size: 26px; }
+.promise ul { font-size: 15.5px; }
+.naqaa { border-radius: 16px; padding: 24px 28px; box-shadow: var(--shadow-sm); }
+.naqaa-logo { width: 120px; height: 120px; }
+.paybox { border-radius: 16px; box-shadow: var(--shadow-md); }
+.bank .num { font-size: 20px; letter-spacing: .04em; }
+.glance { border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-sm); }
+.glance tbody tr:nth-child(even) td { background: #F7F9F8; }
+.glance tbody tr:hover td { background: #EAF3F0; }
+.strip { background: linear-gradient(90deg, #EAF3F0, #F6F1E4); }
+
+/* transcript: no empty gap, tidy card beside the sample */
+.tx { align-items: start; gap: 36px; }
+.tx ul { background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 10px 24px; box-shadow: var(--shadow-sm); position: sticky; top: 96px; }
+.tx li { font-size: 15px; padding: 14px 0 14px 36px; }
+.tx li::before { top: 14px; width: 24px; height: 24px; line-height: 24px; }
+.tx img { border-radius: 10px; box-shadow: var(--shadow-md); }
+.tab { padding: 8px 20px; font-size: 14px; transition: background .15s, transform .15s; }
+.tab:hover { transform: translateY(-1px); border-color: var(--teal); }
+.tool { border-radius: 16px; box-shadow: var(--shadow-sm); }
+.faq details { border-radius: 12px; box-shadow: var(--shadow-sm); }
+.faq details[open] { border-color: var(--teal); }
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #E6C877; outline-offset: 2px; }
+@media (max-width: 760px) { .tx ul { position: static; } .hero { padding: 56px 20px 52px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">GTMI <span>| Admission</span></div>
+  <nav aria-label="Main">
+    <a class="nav-hide" href="#about">About</a>
+    <a class="nav-hide" href="#ict">Programmes</a>
+    <a class="nav-hide" href="#pay">How to pay</a>
+    <a class="nav-hide" href="#track">Track</a>
+    <a class="staff-link nav-hide" href="index.html">Sign in</a>
+    <a class="nav-cta" href="#ict">Apply now</a>
+  </nav>
+</div>
+
+<header class="hero">
+  <p class="eyebrow">Centre of Excellence for Professional Skills Development</p>
+  <h1>Apply in minutes. Pay at the bank. Know where you stand every day.</h1>
+  <p class="lead">Gambia Telecommunications and Multimedia Institute. Apply online, pay into an official GTMI bank account, and follow your place step by step until your class starts. No queues. No cash. No guessing.</p>
+  <div class="hero-cta">
+    <a class="btn-hero" href="#ict">Choose a programme</a>
+    <a class="btn-hero btn-hero-ghost" href="#track">Track my application</a>
+  </div>
+  <ul class="hero-facts" aria-label="Why GTMI">
+    <li><strong>Since 1991</strong></li>
+    <li><strong>NAQAA accredited</strong> institution, trainers and programmes</li>
+    <li><strong>Pay only at the bank</strong>, never in cash</li>
+    <li><strong>Track your place</strong> online</li>
+  </ul>
+</header>
+
+<div class="strip" id="intake-strip" hidden><div class="wrap" id="intake-strip-inner"></div></div>
+
+<main class="wrap">
+  <section class="section" id="about" aria-labelledby="about-title">
+    <h2 class="section-title" id="about-title">Over three decades of skills training</h2>
+    <p class="section-sub">Since 1991, GTMI has been building professional skills in The Gambia. Today it is a Centre of Excellence for Professional Skills Development in Kanifing.</p>
+    <div class="naqaa">
+      <img class="naqaa-logo" src="img/naqaa-logo.png" alt="NAQAA, National Accreditation and Quality Assurance Authority" width="112" height="112">
+      <div>
+        <h3>Accredited by NAQAA</h3>
+        <p>The National Accreditation and Quality Assurance Authority (NAQAA) accredits <strong>GTMI as an institution</strong>, GTMI's <strong>programmes</strong>, and licenses GTMI's <strong>trainers</strong>. Your certificate comes from an accredited institution, taught by licensed trainers, on accredited programmes.</p>
+      </div>
+    </div>
+    <ul class="stats" id="stats" hidden></ul>
+    <div class="about">
+      <div><h3><span id="years-since">35</span> years</h3><p>Established in 1991 and still training the next generation of professionals.</p></div>
+      <div><h3>A clear ICT pathway</h3><p>CTE, CIT and DIT take you from computer basics to a diploma, one step at a time.</p></div>
+      <div><h3>Cisco Networking Academy</h3><p>IT Essentials and CCNA, taught by GTMI instructors with hands-on industry experience, with your own Cisco account for online content, materials and exams.</p></div>
+      <div><h3>Standards you can see</h3><p>A published grading scale, an 85% attendance standard and rules written down up front, so nothing is a surprise.</p></div>
+    </div>
+    <div class="promise">
+      <h3>Our promise to every applicant</h3>
+      <ul>
+        <li><strong>You will always know where you are.</strong> Use your reference to see each stage of your application.</li>
+        <li><strong>You will always know why you are waiting.</strong> A class starts when about 20 students are admitted. You see how many are in and how many are still needed.</li>
+        <li><strong>Your money is safe.</strong> You pay only into official GTMI bank accounts and your bank slip is your proof. Nobody at GTMI will ask for cash.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="find" aria-labelledby="find-title">
+    <h2 class="section-title" id="find-title">Which programme is right for me?</h2>
+    <div class="finder">
+      <a href="#ict"><b>New to computers?</b><span>Start with <strong>CTE</strong>, Level 1</span></a>
+      <a href="#ict"><b>Know the basics?</b><span>Go to <strong>CIT</strong>, Level 2</span></a>
+      <a href="#ict"><b>Want a diploma and web skills?</b><span>Choose <strong>DIT</strong>, Level 3</span></a>
+      <a href="#cisco"><b>Want a career in IT support or networking?</b><span>Take <strong>Cisco ITE</strong> or <strong>CCNA</strong></span></a>
+    </div>
+    <div id="fees-glance"></div>
+  </section>
+
+  <section class="section" id="ict" aria-labelledby="ict-title">
+    <h2 class="section-title" id="ict-title">ICT Programmes</h2>
+    <p class="section-sub">Three levels, one pathway. Start at Level 1, or join the level that matches your skills. Classes may run about 2 weeks past the official duration to make up public holidays.</p>
+    <div id="ict-wrap"><div class="state-msg">Loading programmes…</div></div>
+  </section>
+
+  <section class="section" id="cisco" aria-labelledby="cisco-title">
+    <h2 class="section-title" id="cisco-title">Cisco Networking Academy</h2>
+    <p class="section-sub">GTMI and Cisco Networking Academy work in collaboration. GTMI instructors teach you in class, and your Cisco Networking Academy account gives you online access to the course content, learning materials and exams.</p>
+    <div id="cisco-wrap"><div class="state-msg">Loading programmes…</div></div>
+  </section>
+
+  <section class="section" id="pay" aria-labelledby="pay-title">
+    <h2 class="section-title" id="pay-title">How to pay</h2>
+    <p class="section-sub">All payments are made at the bank. You do not need to come to GTMI to pay, and you do not need an official GTMI receipt.</p>
+    <div class="paybox">
+      <p class="nocash">GTMI does not accept cash. Never hand money to any person. Pay only into one of these accounts at the bank.</p>
+      <div class="banks" id="banks"></div>
+      <ol>
+        <li>Apply online below and note your reference.</li>
+        <li>Pay at least <strong>50% of the fee</strong> into one of the accounts above, at the bank counter or by transfer.</li>
+        <li>Enter the bank slip or transfer reference in the application form, or send a photo of the slip to <a id="pay-email" href="mailto:info@gtmi.gm">info@gtmi.gm</a> quoting your reference.</li>
+        <li>GTMI checks it against its bank record and confirms your place. You see the result on this page.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="how" aria-labelledby="how-title">
+    <h2 class="section-title" id="how-title">How admission works</h2>
+    <ol class="steps">
+      <li><span class="step-n">1</span><h3>Choose a programme</h3><p>Pick the level or course that fits your goals.</p></li>
+      <li><span class="step-n">2</span><h3>Apply online</h3><p>Fill in the short form and keep your reference.</p></li>
+      <li><span class="step-n">3</span><h3>Pay 50% at the bank</h3><p>Your bank slip reference is the proof. GTMI verifies it and confirms your place.</p></li>
+      <li><span class="step-n">4</span><h3>Orientation, then class</h3><p>CTE, CCNA and ITE students attend orientation first. A class starts once about 20 students are admitted.</p></li>
+    </ol>
+  </section>
+
+  <section class="section" id="rules" aria-labelledby="rules-title">
+    <h2 class="section-title" id="rules-title">What to know before you start</h2>
+    <p class="section-sub">A few simple rules help every class run well. The rest is explained at orientation.</p>
+    <div id="rules-pay" class="rules-grid"></div>
+    <details class="more-rules">
+      <summary>More student rules</summary>
+      <div id="rules-more" class="rules-grid"></div>
+    </details>
+    <p class="rules-note" id="rules-note"></p>
+  </section>
+
+  <section class="section" id="transcripts" aria-labelledby="tx-title">
+    <h2 class="section-title" id="tx-title">A transcript employers can trust</h2>
+    <p class="section-sub">CTE, CIT and DIT students receive an official GTMI academic transcript in one standard layout. Choose a programme to see its sample. The names and marks shown are fictitious.</p>
+    <div class="tx">
+      <div>
+        <div class="tabs" role="tablist" aria-label="Sample transcripts">
+          <button type="button" role="tab" class="tab on" data-img="img/transcript-cte.jpg" data-alt="Sample CTE transcript">CTE</button>
+          <button type="button" role="tab" class="tab" data-img="img/transcript-cit.jpg" data-alt="Sample CIT transcript">CIT</button>
+          <button type="button" role="tab" class="tab" data-img="img/transcript-dit.jpg" data-alt="Sample DIT transcript">DIT</button>
+        </div>
+        <img id="tx-img" src="img/transcript-cte.jpg" alt="Sample CTE transcript" width="1100" height="1556" loading="lazy">
+      </div>
+      <ul>
+        <li><b>Every module, clearly.</b> Assessment, exam, total, grade and status for each module, with the skills it covers.</li>
+        <li><b>A grading scale anyone understands.</b> Fail 0 to 79, Pass 80 to 89, Credit 90 to 95, Distinction 96 to 100, printed on the page.</li>
+        <li><b>Contact hours and dates.</b> Start date, end date and the hours you studied, so an employer sees the full picture.</li>
+        <li><b>Signed and sealed.</b> Valid only with the authorised signatures and the official GTMI seal. Any alteration voids it.</li>
+        <li><b>Checkable online.</b> Each transcript has a number and a verification code that anyone can check below.</li>
+      </ul>
+    </div>
+    <p class="cisco-cert" style="max-width:760px;margin:22px auto 0"><strong>Cisco programmes (ITE and CCNA).</strong> Cisco Networking Academy issues your Certificate of Course Completion, which lists the modules, topics and skills you covered. GTMI downloads it from Cisco, prints it and hands it over to you. Your marks and exams stay in your Cisco account.</p>
+    <p class="why"><strong>Why it matters:</strong> your transcript is your proof of skills. A clear, consistent, verifiable one is trusted faster by employers, universities and other institutions.</p>
+    <div class="tool" id="verify">
+      <h3 style="margin:0 0 10px;font-family:var(--font-serif);color:var(--ink)">Verify a GTMI transcript</h3>
+      <form class="one" id="verify-form">
+        <div><label for="verify-code">Verification code (printed at the bottom of the transcript)</label><input id="verify-code" required minlength="12" maxlength="32" autocomplete="off"></div>
+        <button type="submit">Verify</button>
+      </form>
+      <div class="result" id="verify-result" aria-live="polite" hidden></div>
+    </div>
+  </section>
+
+  <section class="section" id="stories-section" aria-labelledby="stories-title" hidden>
+    <h2 class="section-title" id="stories-title">Graduate stories</h2>
+    <p class="section-sub">Real words from GTMI graduates, shared with their permission.</p>
+    <div class="stories" id="stories"></div>
+  </section>
+
+  <section class="section" id="track" aria-labelledby="track-title">
+    <h2 class="section-title" id="track-title">Track my application</h2>
+    <p class="section-sub">Enter the reference you received when you applied and the email you used. You will see exactly where you are and what happens next.</p>
+    <div class="tool">
+      <form id="track-form">
+        <div><label for="track-ref">Reference</label><input id="track-ref" required minlength="6" maxlength="36" autocomplete="off" placeholder="e.g. 3F9A12BC"></div>
+        <div><label for="track-email">Email</label><input id="track-email" type="email" required></div>
+        <button type="submit">Check</button>
+      </form>
+      <div class="result" id="track-result" aria-live="polite" hidden></div>
+    </div>
+  </section>
+
+  <section class="section" id="faq" aria-labelledby="faq-title">
+    <h2 class="section-title" id="faq-title">Questions students ask</h2>
+    <div class="faq">
+      <details><summary>Do I need to come to GTMI to pay or to bring my receipt?</summary><p>No. Pay at the bank, then enter the slip or transfer reference in the form or email a photo of the slip. GTMI checks it against the bank record. Your bank slip is your proof of payment.</p></details>
+      <details><summary>Can I pay in cash at GTMI or to a staff member?</summary><p>No. GTMI does not accept cash and nobody is authorised to collect money. Pay only into the official accounts listed on this page.</p></details>
+      <details><summary>Why has my class not started?</summary><p>A class starts once about 20 students are admitted. Use Track my application to see how many are in and how many are still needed. That number updates automatically.</p></details>
+      <details><summary>How much must I pay to secure my place?</summary><p>At least 50% of the programme fee. The exact amount is shown on each programme card. The rest follows the payment rules above.</p></details>
+      <details><summary>Do I have to wear a uniform?</summary><p>CTE, CIT and DIT students follow the uniform policy. Students formally employed in a recognised institution can be exempted with an official letter of employment.</p></details>
+    </div>
+  </section>
+</main>
+
+<section class="apply-section" id="apply-section" hidden>
+  <div class="wrap">
+    <div class="section" style="padding-top:48px;">
+      <h2 class="section-title">Apply Now</h2>
+      <p class="section-sub">Applying to <strong id="apply-programme-name">—</strong>. Fields marked * are required.</p>
+
+      <form class="apply-form" id="apply-form">
+        <input type="hidden" id="apply-programme-code" name="programmeCode">
+
+        <div class="field-row">
+          <div class="field"><label for="apply-firstName">First Name *</label><input id="apply-firstName" name="firstName" required></div>
+          <div class="field"><label for="apply-lastName">Last Name *</label><input id="apply-lastName" name="lastName" required></div>
+        </div>
+        <div class="field"><label for="apply-email">Email *</label><input id="apply-email" name="email" type="email" required></div>
+        <div class="field-row">
+          <div class="field"><label for="apply-phone">Phone</label><input id="apply-phone" name="phone"></div>
+          <div class="field"><label for="apply-dateOfBirth">Date of Birth</label><input id="apply-dateOfBirth" name="dateOfBirth" type="date"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="apply-gender">Gender</label>
+            <select id="apply-gender" name="gender"><option value="">Prefer not to say</option><option value="Female">Female</option><option value="Male">Male</option></select></div>
+          <div class="field"><label for="apply-address">Address</label><input id="apply-address" name="address"></div>
+        </div>
+
+        <fieldset class="paydecl">
+          <legend>Bank payment (optional now, required before your place is confirmed)</legend>
+          <p>Paid already? Tell us so GTMI can verify it faster. Pay only into an official GTMI account. No cash.</p>
+          <div class="field-row">
+            <div class="field"><label for="apply-paymentBank">Bank</label><select id="apply-paymentBank" name="paymentBank"><option value="">Select the bank</option></select></div>
+            <div class="field"><label for="apply-paymentRef">Slip or transfer reference</label><input id="apply-paymentRef" name="paymentRef" maxlength="60"></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="apply-paymentAmount">Amount paid (GMD)</label><input id="apply-paymentAmount" name="paymentAmount" type="number" min="0" step="0.01"></div>
+            <div class="field"><label for="apply-paymentDate">Date paid</label><input id="apply-paymentDate" name="paymentDate" type="date"></div>
+          </div>
+        </fieldset>
+
+        <div class="field check-field" id="employed-field" hidden>
+          <label class="check"><input type="checkbox" id="apply-employed"> I am formally employed in a Government, Parastatal or recognised formal institution, and will bring an official letter of employment (uniform exemption).</label>
+        </div>
+        <div class="field check-field">
+          <label class="check"><input type="checkbox" id="apply-ack" required> I have read the rules above, including paying only at the bank (no cash), the 50% payment with bank slip proof, and the attendance requirement.</label>
+        </div>
+        <p class="consent">GTMI uses these details only to process your application and contact you about admission.</p>
+        <button type="submit" class="btn-submit" id="apply-submit-btn">Submit Application</button>
+        <div class="form-msg" id="apply-form-msg" hidden></div>
+      </form>
+      <div class="confirm-box" id="apply-confirm" hidden></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="cols">
+    <div><h4>GTMI</h4>Gambia Telecommunications and Multimedia Institute<br>Centre of Excellence for Professional Skills Development<br><span id="f-address">Kanifing, The Gambia</span></div>
+    <div><h4>Contact</h4><span id="f-phone"></span><br><a id="f-email" href="mailto:info@gtmi.gm">info@gtmi.gm</a><br><span id="f-web"></span></div>
+    <div><h4>Students</h4><a href="index.html">Sign in to the student portal</a><br><a href="#track">Track my application</a><br><a href="#verify">Verify a transcript</a></div>
+  </div>
+  <div class="warn"><strong>Notice:</strong> GTMI accepts payment only at the bank, into its official accounts. GTMI does not accept cash. Do not pay money to any person.</div>
+</footer>
+
+<script src="js/apply.js?v=38"></script>
+</body>
+</html>

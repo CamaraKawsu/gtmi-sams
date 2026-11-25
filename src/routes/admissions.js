@@ -1,0 +1,155 @@
+const express = require('express');
+const { z } = require('zod');
+const argon2 = require('argon2');
+const prisma = require('../lib/prisma');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const { findOrCreateOpenCohort, registerForCohortOfferings } = require('../lib/cohorts');
+const { writeAudit } = require('../lib/audit');
+const { generateTempPassword } = require('../lib/accounts');
+const { recordEntryPayment, latestFee, minimumRequired } = require('../lib/payments');
+const { uniformRequired, MIN_PAYMENT_PERCENT } = require('../lib/policies');
+
+const router = express.Router();
+router.use(requireAuth, requireRole('ADMIN'));
+
+/** GET /api/admissions?status=PENDING — defaults to pending applications. */
+router.get('/', async (req, res, next) => {
+  try {
+    const status = req.query.status || 'PENDING';
+    const applicants = await prisma.applicant.findMany({
+      where: { status },
+      orderBy: { appliedAt: 'asc' },
+      include: { programme: { select: { code: true, name: true } } },
+    });
+    // Show the amount needed to secure a place, so the approve dialog can say it.
+    const fees = {};
+    for (const a of applicants) {
+      if (fees[a.programmeId] === undefined) {
+        const f = await latestFee(prisma, a.programmeId);
+        fees[a.programmeId] = f ? { amount: Number(f.amount), currency: f.currency, minimum: minimumRequired(f.amount), percent: MIN_PAYMENT_PERCENT } : null;
+      }
+    }
+    res.json(applicants.map((a) => ({ ...a, fee: fees[a.programmeId], uniform: uniformRequired(a.programme?.code) })));
+  } catch (err) { next(err); }
+});
+
+/** POST /api/admissions/:id/approve — creates the login account + Student
+ *  record, links them to the application, and returns everything needed
+ *  to show/print an acceptance notice immediately. */
+const approveSchema = z.object({
+  payment: z.object({
+    amount: z.number().positive('Enter the amount paid.'),
+    receiptNo: z.string().trim().min(1, 'Enter the bank deposit slip or transfer reference.'),
+    branch: z.string().trim().optional(),
+    bankRec: z.string().trim().optional(),
+    paidAt: z.string().optional(),
+  }),
+  employmentLetterReceived: z.boolean().optional(),
+});
+
+router.post('/:id/approve', async (req, res, next) => {
+  try {
+    const parsedBody = approveSchema.safeParse(req.body || {});
+    if (!parsedBody.success) {
+      return res.status(400).json({ error: parsedBody.error.issues[0]?.message || 'Record the payment: at least 50% of the fee, with the bank slip reference.' });
+    }
+    const applicant = await prisma.applicant.findFirst({
+      where: { id: req.params.id, status: 'PENDING' },
+      include: { programme: true },
+    });
+    if (!applicant) return res.status(404).json({ error: 'That application was not found or was already decided.' });
+
+    // Generated once per applicant, not a fixed shared default — a single
+    // guessable password reused across every approved account would be a
+    // real access-control weakness, not just a convenience shortcut.
+    const tempPassword = generateTempPassword();
+
+    const result = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          email: applicant.email,
+          passwordHash: await argon2.hash(tempPassword), mustChangePassword: true,
+          fullName: `${applicant.firstName} ${applicant.lastName}`,
+          role: 'STUDENT',
+        },
+      });
+      const count = await tx.student.count({ where: { programmeId: applicant.programmeId } });
+      // Matric format is PROGRAMME/MM/YY/NNN/P, from the month of admission
+      // (rolling enrolment — there is no fixed intake month).
+      const now = new Date();
+      const mm = String(now.getUTCMonth() + 1).padStart(2, '0');
+      const yy = String(now.getUTCFullYear()).slice(-2);
+      const matricNumber = `${applicant.programme.code}/${mm}/${yy}/${String(count + 1).padStart(3, '0')}/P`;
+      // Every admission lands in the programme's open (forming) class.
+      const cohort = await findOrCreateOpenCohort(tx, applicant.programme);
+
+      const student = await tx.student.create({
+        data: {
+          ...(parsedBody.data.employmentLetterReceived && uniformRequired(applicant.programme.code) && { employmentLetterAt: new Date() }),
+          matricNumber,
+          firstName: applicant.firstName,
+          lastName: applicant.lastName,
+          dateOfBirth: applicant.dateOfBirth,
+          gender: applicant.gender,
+          phone: applicant.phone,
+          address: applicant.address,
+          entryYear: new Date().getFullYear(),
+          programmeId: applicant.programmeId,
+          cohortId: cohort.id,
+          userId: user.id,
+        },
+      });
+
+      // Rule 6.1/6.4: a place is confirmed only after at least 50% of the fee is
+      // paid and shown by the official receipt. Any failure here rolls back the
+      // account and student created above.
+      await recordEntryPayment(tx, { studentId: student.id, programmeId: applicant.programmeId, payment: parsedBody.data.payment, userId: req.user.id });
+
+      const updatedApplicant = await tx.applicant.update({
+        where: { id: applicant.id },
+        data: { status: 'ACCEPTED', decidedAt: new Date(), decidedBy: req.user.id, studentId: student.id },
+      });
+
+      await writeAudit(tx, {
+        actorId: req.user.id, entityType: 'Applicant', entityId: applicant.id,
+        action: 'UPDATE', before: applicant, after: updatedApplicant, ip: req.ip,
+      });
+
+      if (cohort.status === 'ACTIVE') await registerForCohortOfferings(tx, student.id, cohort.id);
+      const size = await tx.student.count({ where: { cohortId: cohort.id, deletedAt: null } });
+      return { student, applicant: updatedApplicant, cohort: { code: cohort.code, status: cohort.status, size, minStudents: cohort.minStudents } };
+    });
+
+    res.json({
+      message: 'Application accepted. Student account created.',
+      student: result.student,
+      defaultPassword: tempPassword,
+      programme: applicant.programme,
+      cohort: result.cohort,
+    });
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    next(err);
+  }
+});
+
+/** POST /api/admissions/:id/reject */
+router.post('/:id/reject', async (req, res, next) => {
+  try {
+    const applicant = await prisma.applicant.findFirst({ where: { id: req.params.id, status: 'PENDING' } });
+    if (!applicant) return res.status(404).json({ error: 'That application was not found or was already decided.' });
+
+    const updated = await prisma.applicant.update({
+      where: { id: applicant.id },
+      data: { status: 'REJECTED', decidedAt: new Date(), decidedBy: req.user.id },
+    });
+    await writeAudit(prisma, {
+      actorId: req.user.id, entityType: 'Applicant', entityId: applicant.id,
+      action: 'UPDATE', before: applicant, after: updated, ip: req.ip,
+    });
+
+    res.json({ message: 'Application rejected.' });
+  } catch (err) { next(err); }
+});
+
+module.exports = router;

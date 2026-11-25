@@ -1,0 +1,21 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: sams-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: sams_root_pw
+      MYSQL_DATABASE: sams
+      MYSQL_USER: sams
+      MYSQL_PASSWORD: sams_pw
+    ports:
+      - "3307:3306"
+    volumes:
+      - sams_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-psams_root_pw"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  sams_data:
