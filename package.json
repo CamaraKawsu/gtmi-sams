@@ -16,8 +16,9 @@
     "smoke": "node scripts/smoke.js",
     "add:cisco": "node scripts/add-cisco.js",
     "postinstall": "prisma generate",
-    "start:prod": "prisma migrate deploy && node scripts/add-cisco.js && node src/server.js",
-    "create:admin": "node scripts/create-admin.js"
+    "start:prod": "prisma migrate deploy && node scripts/add-gtmi.js && node scripts/add-cisco.js && node src/server.js",
+    "create:admin": "node scripts/create-admin.js",
+    "add:gtmi": "node scripts/add-gtmi.js"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

@@ -138,4 +138,87 @@ async function ensureCiscoProgrammes(prisma, year = new Date().getFullYear()) {
   return made;
 }
 
-module.exports = { isExternallyAssessed, CATALOG, CISCO_PROGRAMMES, FIELD_ICT, ensureCiscoProgrammes };
+/** GTMI's own ICT pathway. Names, durations, fees and modules come from the official
+ *  CTE / CIT / DIT transcripts and the Registrar. Fees are only set when a programme
+ *  has no fee yet, so an amount an Admin has edited is never overwritten. */
+const GTMI_PROGRAMMES = [
+  { code: 'CTE', name: 'Computing and Technology Essentials', level: 1, durationMonths: 3, fee: 3500,
+    modules: [
+      'Computer Basics & Digital Foundations',
+      'Operating System Fundamentals (Microsoft Windows)',
+      'Word Processing Fundamentals — Microsoft Word',
+      'Spreadsheet Fundamentals — Microsoft Excel',
+      'Presentation Fundamentals — Microsoft PowerPoint',
+      'Database Fundamentals — Microsoft Access',
+      'Digital Workplace & Employability Skills',
+    ] },
+  { code: 'CIT', name: 'Certificate in Information Technology', level: 2, durationMonths: 3, fee: 5500,
+    modules: [
+      'Computer Systems and Networks (Intermediate)',
+      'Word Processing Application — Microsoft Word (Intermediate)',
+      'Database Application — Microsoft Access (Intermediate)',
+      'Customer Care (Beginner to Intermediate)',
+      'Spreadsheet Applications — Microsoft Excel (Intermediate)',
+      'Presentation Application — Microsoft PowerPoint (Intermediate to Advanced)',
+    ] },
+  { code: 'DIT', name: 'Diploma in Information Technology', level: 3, durationMonths: 6, fee: 9500,
+    modules: [
+      'Computer Systems and Networks (Advanced)',
+      'Advanced Spreadsheet Applications — Microsoft Excel',
+      'Advanced Database Applications — Microsoft Access',
+      'Advanced Word Processing Applications — Microsoft Word',
+      'Web Development with HTML, CSS, and JavaScript',
+    ] },
+];
+
+/** The official GTMI award scale: Assessment 60 + Exam 40, pass mark 80, .5 rounds up. */
+async function ensureGtmiGradingScheme(prisma) {
+  const existing = await prisma.gradingScheme.findFirst({ where: { name: 'GTMI Standard Award Scale' } });
+  if (existing) return existing;
+  return prisma.gradingScheme.create({
+    data: {
+      name: 'GTMI Standard Award Scale', version: 1, effectiveFrom: new Date('2020-01-01'),
+      roundBeforeGrade: true, decimalPlaces: 0, passMark: 80,
+      bands: { create: [
+        { minScore: 96, maxScore: 100, letter: 'A+', gradePoint: 4, isPass: true },
+        { minScore: 90, maxScore: 95, letter: 'B+', gradePoint: 3, isPass: true },
+        { minScore: 80, maxScore: 89, letter: 'B', gradePoint: 2, isPass: true },
+        { minScore: 0, maxScore: 79, letter: 'F', gradePoint: 0, isPass: false },
+      ] },
+    },
+  });
+}
+
+/** Create CTE, CIT and DIT with their modules, fee and an open (FORMING) class, plus the
+ *  grading scheme. Safe to run more than once; nothing existing is changed or removed. */
+async function ensureGtmiProgrammes(prisma, year = new Date().getFullYear()) {
+  const made = [];
+  await ensureGtmiGradingScheme(prisma);
+  for (const def of GTMI_PROGRAMMES) {
+    let programme = await prisma.programme.findFirst({ where: { code: def.code } });
+    if (!programme) {
+      programme = await prisma.programme.create({
+        data: { code: def.code, name: def.name, fieldOfEducation: FIELD_ICT, durationMonths: def.durationMonths },
+      });
+      made.push(def.code);
+    }
+    const anyFee = await prisma.feeStructure.findFirst({ where: { programmeId: programme.id } });
+    if (!anyFee) {
+      await prisma.feeStructure.create({ data: { programmeId: programme.id, amount: def.fee, currency: 'GMD', effectiveFrom: new Date(`${year}-01-01`) } });
+    }
+    for (let i = 0; i < def.modules.length; i++) {
+      const code = `${def.code}-M${i + 1}`;
+      if (!(await prisma.course.findFirst({ where: { code } }))) {
+        await prisma.course.create({ data: { code, title: def.modules[i], creditHours: 2, level: def.level, programmeId: programme.id } });
+      }
+    }
+    const open = await prisma.cohort.findFirst({ where: { programmeId: programme.id, status: 'FORMING', deletedAt: null } });
+    if (!open) {
+      const n = await prisma.cohort.count({ where: { programmeId: programme.id, code: { startsWith: `${def.code}-${year}-` } } });
+      await prisma.cohort.create({ data: { code: `${def.code}-${year}-${String(n + 1).padStart(2, '0')}`, programmeId: programme.id, status: 'FORMING', minStudents: 20 } });
+    }
+  }
+  return made;
+}
+
+module.exports = { isExternallyAssessed, CATALOG, CISCO_PROGRAMMES, GTMI_PROGRAMMES, FIELD_ICT, ensureCiscoProgrammes, ensureGtmiProgrammes };
