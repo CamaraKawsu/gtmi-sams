@@ -84,11 +84,12 @@ const SECTIONS = {
     addLabel: '+ Add Programme',
     editable: true,
     hide: ['nationalName', 'iscedLevel', 'entryRequirements', 'externalAwardingBody'],
-    editKeys: ['name', 'durationMonths', 'fieldOfEducation'], // the code is fixed once created
+    editKeys: ['name', 'durationMonths', 'fee', 'fieldOfEducation'], // the code is fixed once created
     fields: [
       { key: 'code',             label: 'Programme Code (e.g. DIT)', required: true },
       { key: 'name',             label: 'Programme Name', required: true },
       { key: 'durationMonths',   label: 'Duration (months)', type: 'number', required: true },
+      { key: 'fee',              label: 'Full course fee (GMD)', type: 'number', required: true },
       { key: 'fieldOfEducation', label: 'Field of Education', nullable: true },
     ],
   },
@@ -597,6 +598,7 @@ const COLUMNS = {
     { header: 'Programme', cell: (r) => `${programmeChip(r)}<span class="cell-sub-inline">${escapeHtml(r.name || '')}</span>` },
     { header: 'Field',     cell: (r) => escapeHtml(r.fieldOfEducation || '—') },
     { header: 'Duration',  cell: (r) => r.durationMonths ? `${r.durationMonths} months` : '—' },
+    { header: 'Fee',       cell: (r) => r.fee ? `${Number(r.fee).toLocaleString('en-GB')} ${escapeHtml(r.currency || 'GMD')}` : '<span class="status-badge status-unassigned">Not set</span>' },
   ],
   lecturers: [
     { header: 'Instructor', cell: (r) => personCell(lecturerName(r), r.staffNumber) },
