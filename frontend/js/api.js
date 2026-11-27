@@ -1,6 +1,9 @@
 // ===== SAMS API layer =====
 // Adjust API_BASE if your server runs on a different host/port.
-const API_BASE = 'http://localhost:4000';
+// Same address as the page (works on the live site and on localhost:4000).
+// Only when the screens are opened from a separate dev server (port 5173)
+// does it talk to the API on localhost:4000.
+const API_BASE = location.port === '5173' ? 'http://localhost:4000' : '';
 
 const Api = (() => {
   let accessToken = localStorage.getItem('sams_accessToken') || null;
