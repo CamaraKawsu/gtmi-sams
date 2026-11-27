@@ -1,7 +1,10 @@
 // Public programme catalogue and online application (apply.html).
 // Kept as an external file: the server sends a Content-Security-Policy that blocks inline scripts.
 
-const API_BASE = 'http://localhost:4000';
+// Same address as the page (works on the live site and on localhost:4000).
+// Only when the screens are opened from a separate dev server (port 5173)
+// does it talk to the API on localhost:4000.
+const API_BASE = location.port === '5173' ? 'http://localhost:4000' : '';
 const ictWrap = document.getElementById('ict-wrap');
 const ciscoWrap = document.getElementById('cisco-wrap');
 const applySection = document.getElementById('apply-section');
