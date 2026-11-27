@@ -49,12 +49,12 @@ const SECTIONS = {
   // Dedicated screen: percentage summary + take-register (see loadAttendanceSection).
   attendance: { title: 'Attendance', endpoint: '/api/attendance/summary', query: '', custom: true },
   courses:    {
-    title: 'Courses', endpoint: '/api/courses', query: 'pageSize=100',
-    addLabel: '+ Add Course',
+    title: 'Modules', endpoint: '/api/courses', query: 'pageSize=100',
+    addLabel: '+ Add Module',
     editable: true,
     hide: ['creditHours', 'createdAt', 'updatedAt'], // GTMI has no credit-hour weighting
     fields: [
-      { key: 'code',        label: 'Course Code (e.g. CIT-M7)', required: true },
+      { key: 'code',        label: 'Module Code (e.g. CIT-M7)', required: true },
       { key: 'title',       label: 'Module Title', required: true },
       { key: 'programmeId', label: 'Programme', required: true, type: 'select', optionsFrom: '/api/programmes', optionValue: 'id', optionLabel: (p) => `${p.code} — ${p.name}` },
       { key: 'level',       label: 'Level (1–10)', type: 'number', required: true },
@@ -68,7 +68,7 @@ const SECTIONS = {
     // (the server refuses cohort/scheme changes once students are registered).
     editKeys: ['cohortId', 'gradingSchemeId', 'lecturerId'],
     fields: [
-      { key: 'courseId',        label: 'Course',       required: true, type: 'select', optionsFrom: '/api/courses',                     optionValue: 'id', optionLabel: (c) => `${groupName(c.code)} — ${c.title}` },
+      { key: 'courseId',        label: 'Module',       required: true, type: 'select', optionsFrom: '/api/courses',                     optionValue: 'id', optionLabel: (c) => `${groupName(c.code)} — ${c.title}` },
       { key: 'cohortId',        label: 'Class (cohort)', required: true, type: 'select', optionsFrom: '/api/cohorts', optionFilter: (c) => c.status !== 'COMPLETED', optionValue: 'id', optionLabel: (c) => `${groupName(c.code)} — ${COHORT_STATUS[c.status]?.label || c.status}` },
       { key: 'gradingSchemeId', label: 'Grading Scheme', required: true, type: 'select', optionsFrom: '/api/grading-schemes',            optionValue: 'id', optionLabel: (g) => g.name },
       { key: 'lecturerId',      label: 'Assign Lecturer (optional — can be set later)', type: 'select', optionsFrom: '/api/lecturers',   optionValue: 'id', optionLabel: (l) => lecturerName(l), nullable: true },
@@ -1202,7 +1202,7 @@ function renderScoresShell() {
     </div>` : ''}
     <div id="scores-entry-pane">
     <div class="scores-toolbar">
-      <label class="scores-picker-label" for="scores-offering-select">Course offering</label>
+      <label class="scores-picker-label" for="scores-offering-select">Module offering</label>
       <select id="scores-offering-select">
         <option value="">Select an offering…</option>
         ${options}
@@ -1213,7 +1213,7 @@ function renderScoresShell() {
         <button id="scores-unpublish-btn" class="btn-secondary" hidden>Unpublish…</button>
       </div>
     </div>
-    <div id="scores-grid-wrap"><div class="state-msg">Choose a course offering above to enter or view scores.</div></div>
+    <div id="scores-grid-wrap"><div class="state-msg">Choose a module offering above to enter or view scores.</div></div>
     <p id="scores-msg" class="scores-msg" hidden></p>
     </div>
     <div id="scores-results-pane" hidden></div>
@@ -1231,7 +1231,7 @@ function renderScoresShell() {
     const id = e.target.value;
     if (id) loadOfferingScores(id);
     else {
-      el('scores-grid-wrap').innerHTML = '<div class="state-msg">Choose a course offering above to enter or view scores.</div>';
+      el('scores-grid-wrap').innerHTML = '<div class="state-msg">Choose a module offering above to enter or view scores.</div>';
       el('scores-save-btn').disabled = true;
       el('scores-publish-btn').disabled = true;
     }
@@ -1659,7 +1659,7 @@ async function loadAttendanceSection() {
       el('login-screen').hidden = false;
       return;
     }
-    wrap.innerHTML = `<div class="state-msg error">Could not load courses — ${escapeHtml(err.message)}.</div>`;
+    wrap.innerHTML = `<div class="state-msg error">Could not load modules — ${escapeHtml(err.message)}.</div>`;
     return;
   }
   attTab = 'summary';
@@ -1679,8 +1679,8 @@ function renderAttendanceShell() {
       <button type="button" class="att-tab ${attTab === 'register' ? 'active' : ''}" data-tab="register" role="tab">Take register</button>
     </div>
     <div class="scores-toolbar att-toolbar">
-      <label class="scores-picker-label" for="att-offering">Course</label>
-      <select id="att-offering"><option value="">All courses</option>${options}</select>
+      <label class="scores-picker-label" for="att-offering">Module</label>
+      <select id="att-offering"><option value="">All modules</option>${options}</select>
       <span id="att-summary-filters" class="att-filters">
         <input id="att-search" type="search" placeholder="Search student or matric no." aria-label="Search students" />
         <select id="att-programme" aria-label="Programme"><option value="">All programmes</option>${programmes.map((c) => `<option>${escapeHtml(c)}</option>`).join('')}</select>
@@ -1705,9 +1705,9 @@ function renderAttendanceShell() {
 
 function syncAttendanceToolbar() {
   el('att-summary-filters').hidden = attTab !== 'summary';
-  // "All courses" only makes sense for the summary; a register is for one course.
+  // "All modules" only makes sense for the summary; a register is for one course.
   el('att-offering').querySelector('option[value=""]').textContent =
-    attTab === 'summary' ? 'All courses' : 'Select a course…';
+    attTab === 'summary' ? 'All modules' : 'Select a module…';
 }
 
 function switchAttendanceTab(tab) {
@@ -1880,7 +1880,7 @@ async function loadAttendanceRoster() {
   el('record-count').textContent = '';
   const offeringId = el('att-offering').value;
   if (!offeringId) {
-    body.innerHTML = '<div class="state-msg">Choose a course above to take its register.</div>';
+    body.innerHTML = '<div class="state-msg">Choose a module above to take its register.</div>';
     return;
   }
   body.innerHTML = '<div class="state-msg">Loading class list…</div>';
@@ -1891,7 +1891,7 @@ async function loadAttendanceRoster() {
     return;
   }
   if (!attRoster.length) {
-    body.innerHTML = '<div class="state-msg">No students are registered on this course yet.</div>';
+    body.innerHTML = '<div class="state-msg">No students are registered on this module yet.</div>';
     return;
   }
 
@@ -1994,7 +1994,7 @@ async function loadStudentAttendance() {
       <h2 class="student-h2">My Attendance</h2>
       <p class="att-note">Minimum required: <strong>${m.minimumPercent}%</strong> per course. Late counts as attended; classes you were excused from (e.g. illness) are not counted against you.</p>
       <div class="table-wrap"><table>
-        <thead><tr><th>Course</th><th>Classes</th><th>Attended</th><th>Attendance</th><th>Standing</th></tr></thead>
+        <thead><tr><th>Module</th><th>Classes</th><th>Attended</th><th>Attendance</th><th>Standing</th></tr></thead>
         <tbody>${rows.map((r) => `<tr>
           <td>${escapeHtml(r.courseCode)} — ${escapeHtml(r.moduleName)}</td>
           <td>${r.sessionsMarked}</td><td>${r.present + r.late}</td>
