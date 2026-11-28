@@ -1190,6 +1190,31 @@ function renderApplicationsList(applicants) {
 
 // Rule 6.1: approving places the student in a class, so the payment is recorded here:
 // at least 50% of the fee, paid at the bank, with the bank slip / transfer reference as proof.
+// Shrink a photo to a small JPEG (max 1600px); PDFs go as they are.
+async function packReceipt(file) {
+  const MAX = 1_400_000;
+  const toB64 = (blob) => new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1]);
+    r.onerror = () => reject(new Error('The file could not be read.'));
+    r.readAsDataURL(blob);
+  });
+  if (file.type === 'application/pdf') {
+    if (file.size > MAX) throw new Error('The PDF is larger than 1.4 MB. Please use a photo instead.');
+    return { mimeType: 'application/pdf', data: await toB64(file) };
+  }
+  if (!/^image\//.test(file.type)) throw new Error('Please choose a photo (JPG or PNG) or a PDF.');
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  let q = 0.8; let blob;
+  do { blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', q)); q -= 0.15; } while (blob && blob.size > MAX && q > 0.3);
+  if (!blob || blob.size > MAX) throw new Error('The photo is too large. Please use a smaller photo.');
+  return { mimeType: 'image/jpeg', data: await toB64(blob) };
+}
+
 function openApproveDialog(btn) {
   const card = btn.closest('.app-card');
   const a = pendingApplicants.find((x) => x.id === card.dataset.id);
@@ -1206,6 +1231,7 @@ function openApproveDialog(btn) {
     <form id="approve-form" class="approve-form">
       <label>Amount paid (${escapeHtml(a.fee.currency)}) *<input type="number" step="any" id="ap-amount" required placeholder="at least ${a.fee.minimum}" value="${a.paymentAmount ? Number(a.paymentAmount) : ''}"></label>
       <label>Bank slip / transfer reference * <span class="person-sub">the proof of payment</span><input id="ap-receipt" required value="${escapeHtml(a.paymentRef || '')}"></label>
+      <label>Attach the bank receipt (photo or PDF) <span class="person-sub">${a.hasReceipt ? 'one is already attached; choosing a file replaces it' : 'the best evidence of payment'}</span><input type="file" id="ap-file" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
       <label>Bank<input id="ap-branch" value="${escapeHtml(a.paymentBank || '')}"></label>
       <label>Payment date<input type="date" id="ap-date" value="${a.paymentDate ? new Date(a.paymentDate).toISOString().slice(0, 10) : today}"></label>
       ${a.uniform ? `<label class="ap-check"><input type="checkbox" id="ap-employed"> Official letter of employment handed in (formally employed: uniform exemption)${a.isEmployed ? ' <span class="person-sub">The applicant says they are employed.</span>' : ''}</label>` : ''}
@@ -1237,6 +1263,11 @@ function openApproveDialog(btn) {
       employmentLetterReceived: Boolean(document.getElementById('ap-employed')?.checked),
     };
     try {
+      const file = document.getElementById('ap-file').files[0];
+      if (file) {
+        const packed = await packReceipt(file);
+        await Api.request(`/api/admissions/${encodeURIComponent(a.id)}/receipt`, { method: 'PUT', body: JSON.stringify(packed) });
+      }
       await decideApplication(btn, 'approve', body, true);
       el('info-modal').hidden = true;
     } catch (ex) { err.textContent = ex.message || 'Could not approve.'; err.hidden = false; }

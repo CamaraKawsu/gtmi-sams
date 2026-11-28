@@ -45,6 +45,28 @@ router.get('/:id/receipt', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+/** PUT /api/admissions/:id/receipt — the office attaches the bank receipt on the applicant's behalf
+ *  (for example a photo they sent by WhatsApp or email). */
+router.put('/:id/receipt', async (req, res, next) => {
+  try {
+    const parsed = z.object({
+      mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
+      data: z.string().min(20),
+    }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Attach a photo or PDF of the bank receipt.' });
+    const applicant = await prisma.applicant.findFirst({ where: { id: req.params.id, status: 'PENDING' }, select: { id: true } });
+    if (!applicant) return res.status(404).json({ error: 'That application was not found, or it is already decided.' });
+    const buf = Buffer.from(parsed.data.data, 'base64');
+    if (buf.length === 0 || buf.length > 1_500_000) return res.status(413).json({ error: 'The file is too large. Please use a smaller photo (under 1.5 MB).' });
+    await prisma.paymentProof.upsert({
+      where: { applicantId: applicant.id },
+      create: { applicantId: applicant.id, mimeType: parsed.data.mimeType, sizeBytes: buf.length, data: buf },
+      update: { mimeType: parsed.data.mimeType, sizeBytes: buf.length, data: buf, uploadedAt: new Date() },
+    });
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
 /** POST /api/admissions/:id/approve — creates the login account + Student
  *  record, links them to the application, and returns everything needed
  *  to show/print an acceptance notice immediately. */
