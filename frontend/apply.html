@@ -198,14 +198,16 @@ main.wrap { padding-bottom: 56px; }
 section[id], .tool { scroll-margin-top: 74px; }
 .topbar { position: sticky; top: 0; z-index: 20; }
 .topbar nav { display: flex; gap: 18px; align-items: center; }
-.topbar nav a { color: #D8DCE8; text-decoration: none; font-size: 13.5px; }
+.topbar nav a { color: #D8DCE8; text-decoration: none; font-size: 13.5px; display: inline-flex; align-items: center; min-height: 40px; }
+.skip-link { position: absolute; left: -999px; top: 8px; background: #fff; color: #12203A; padding: 10px 14px; border-radius: 6px; z-index: 100; font-weight: 600; }
+.skip-link:focus { left: 8px; }
 .topbar nav a:hover { color: #fff; }
 .topbar nav a.nav-cta { background: var(--teal); color: #fff; padding: 7px 14px; border-radius: 6px; font-weight: 600; }
 /* Phones: the menu drops to its own row and wraps, so every link (including Sign in) is visible without scrolling. */
 @media (max-width: 760px) {
   .topbar { flex-wrap: wrap; row-gap: 4px; }
   .topbar nav { width: 100%; flex-wrap: wrap; gap: 6px 16px; padding: 6px 0 4px; }
-  .topbar nav a { font-size: 14px; padding: 6px 0; }
+  .topbar nav a { font-size: 14px; min-height: 44px; }
   .topbar nav a.staff-link { border: 1px solid #4B5A7A; border-radius: 6px; padding: 6px 12px; }
   .topbar nav a.nav-cta { order: -1; }
   section[id], .tool { scroll-margin-top: 110px; }
@@ -276,7 +278,7 @@ section[id], .tool { scroll-margin-top: 74px; }
 footer { background: var(--ink); color: #C9D0E0; text-align: left; padding: 36px 24px; border-top: 0; font-size: 13.5px; line-height: 1.7; }
 footer a { color: #9FD4C4; }
 footer .cols { max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; }
-footer h4 { color: #fff; margin: 0 0 6px; font-family: var(--font-serif); }
+footer h4, footer .foot-h { display: block; font-weight: 700; color: #fff; margin: 0 0 6px; font-family: var(--font-serif); }
 footer .warn { max-width: 980px; margin: 22px auto 0; padding-top: 16px; border-top: 1px solid #2E3E62; font-size: 12.5px; }
 
 .naqaa { display: flex; gap: 20px; align-items: center; background: var(--white); border: 1px solid var(--line); border-left: 5px solid #C9A24B; border-radius: 10px; padding: 20px 24px; margin-top: 8px; }
@@ -386,7 +388,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 </head>
 <body>
 
-<div class="topbar">
+<a class="skip-link" href="#about">Skip to main content</a>
+<header class="topbar">
   <div class="brand">GTMI <span>| Admission</span></div>
   <nav aria-label="Main">
     <a class="nav-hide" href="#about">About</a>
@@ -396,9 +399,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
     <a class="staff-link nav-hide" href="index.html">Sign in</a>
     <a class="nav-cta" href="#ict">Apply now</a>
   </nav>
-</div>
+</header>
 
-<header class="hero">
+<section class="hero" aria-label="Welcome to GTMI">
   <div class="brand-banner">
     <span class="logo-wrap"><img src="img/gtmi-logo.png" alt="GTMI logo" width="270" height="140"></span>
     <h2 class="big" aria-label="GTMI">GTMI</h2>
@@ -420,7 +423,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
     <li><strong>Pay only at the bank</strong>, never in cash</li>
     <li><strong>Track your place</strong> online</li>
   </ul>
-</header>
+</section>
 
 <div class="strip" id="intake-strip" hidden><div class="wrap" id="intake-strip-inner"></div></div>
 
@@ -633,9 +636,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 
 <footer>
   <div class="cols">
-    <div><h4>GTMI</h4>Gambia Telecommunications and Multimedia Institute<br>Centre of Excellence for Professional Skills Development<br><span id="f-address">Kanifing, The Gambia</span></div>
-    <div><h4>Contact</h4><span id="f-phone"></span><br><a id="f-email" href="mailto:info@gtmi.gm">info@gtmi.gm</a><br><span id="f-web"></span></div>
-    <div><h4>Students</h4><a href="index.html">Sign in to the student portal</a><br><a href="#track">Track my application</a><br><a href="#verify">Verify a transcript</a></div>
+    <div><p class="foot-h">GTMI</p>Gambia Telecommunications and Multimedia Institute<br>Centre of Excellence for Professional Skills Development<br><span id="f-address">Kanifing, The Gambia</span></div>
+    <div><p class="foot-h">Contact</p><span id="f-phone"></span><br><a id="f-email" href="mailto:info@gtmi.gm">info@gtmi.gm</a><br><span id="f-web"></span></div>
+    <div><p class="foot-h">Students</p><a href="index.html">Sign in to the student portal</a><br><a href="#track">Track my application</a><br><a href="#verify">Verify a transcript</a></div>
   </div>
   <div class="warn"><strong>Notice:</strong> GTMI accepts payment only at the bank, into its official accounts. GTMI does not accept cash. Do not pay money to any person.</div>
 </footer>

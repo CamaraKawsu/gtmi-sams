@@ -6,13 +6,14 @@
 <title>GTMI SAMS — Student Records</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=22" />
+<link rel="stylesheet" href="css/style.css?v=23" />
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <!-- ===== LOGIN SCREEN ===== -->
   <div id="login-screen" class="login-screen">
-    <div class="login-card">
+    <main class="login-card" id="main-content">
       <div class="login-mark">GTMI SAMS</div>
       <h1>Sign in to GTMI SAMS</h1>
       <p class="login-sub">Enter your credentials to continue.</p>
@@ -27,14 +28,15 @@
         <p id="login-error" class="error-text" hidden></p>
       </form>
       <p class="login-apply-link">New applicant? <a href="apply.html">Browse programmes and apply here</a>.</p>
-    </div>
+    </main>
   </div>
 
   <!-- ===== STAFF APP SHELL (Admin / Lecturer) ===== -->
   <div id="app-shell" class="app-shell" hidden>
     <aside class="sidebar">
       <div class="brand">GTMI SAMS</div>
-      <nav class="nav">
+      <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="main-nav"><span aria-hidden="true">☰</span> Menu</button>
+      <nav class="nav" id="main-nav" aria-label="Sections">
         <button class="nav-item active" data-section="dashboard" data-roles="ADMIN,LECTURER">Dashboard</button>
         <button class="nav-item" data-section="students" data-roles="ADMIN,LECTURER">Students</button>
         <button class="nav-item" data-section="applications" data-roles="ADMIN">Applications</button>
@@ -62,7 +64,7 @@
         </div>
       </header>
 
-      <main class="content">
+      <main class="content" id="app-main">
         <div id="year-bar" class="year-bar" hidden></div>
         <div id="chip-bar" class="chip-bar" hidden></div>
 
@@ -153,7 +155,7 @@
     </div>
   </div>
 
-  <script src="js/api.js?v=22"></script>
-  <script src="js/app.js?v=22"></script>
+  <script src="js/api.js?v=23"></script>
+  <script src="js/app.js?v=23"></script>
 </body>
 </html>

@@ -675,7 +675,7 @@ function renderTable(rows) {
            <button type="button" class="row-btn row-btn-danger" data-action="delete" data-id="${id}">Delete</button>
          </td>`
       : '';
-    return `<tr>${defs.map((d) => `<td>${d.cell(row)}</td>`).join('')}${actions}</tr>`;
+    return `<tr>${defs.map((d) => `<td data-label="${escapeHtml(d.header)}">${d.cell(row)}</td>`).join('')}${actions}</tr>`;
   }).join('')}</tbody>`;
 
   wrap.innerHTML = `<table class="${COLUMNS[currentSection] ? 'table-rich' : ''}">${thead}${tbody}</table>`;
@@ -2296,3 +2296,38 @@ function renderCertificates(all, ciscoClasses) {
     } catch (err) { msg(err.message, true); }
   }));
 }
+
+
+// ----- Phone menu button -----
+(function setupNavToggle() {
+  const btn = document.getElementById('nav-toggle');
+  const side = btn && btn.closest('.sidebar');
+  if (!btn || !side) return;
+  const set = (open) => { side.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); };
+  btn.addEventListener('click', () => set(!side.classList.contains('open')));
+  side.addEventListener('click', (e) => { if (e.target.closest('.nav-item')) set(false); });
+})();
+
+// ----- Show/hide password (the eye) on every password box -----
+(function setupPasswordEyes() {
+  const eye = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const eyeOff = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5.6 19 2 12 2 12a18.7 18.7 0 0 1 5.1-5.9"/><path d="M9.9 5.2A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a18.8 18.8 0 0 1-2.2 3.2"/><path d="M14.1 14.1A3 3 0 0 1 9.9 9.9"/><path d="M2 2l20 20"/></svg>';
+  document.querySelectorAll('input[type="password"]').forEach((input) => {
+    if (input.closest('.pw-wrap')) return;
+    const wrap = document.createElement('span');
+    wrap.className = 'pw-wrap';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pw-toggle'; b.innerHTML = eye;
+    b.setAttribute('aria-label', 'Show password'); b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      b.innerHTML = show ? eyeOff : eye;
+      b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      b.setAttribute('aria-pressed', String(show));
+    });
+    wrap.appendChild(b);
+  });
+})();
