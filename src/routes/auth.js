@@ -19,7 +19,6 @@ const loginLimiter = rateLimit({
   // Counted per address AND per email, so one person guessing at one account is stopped
   // without locking a whole office that shares a network.
   keyGenerator: (req) => `${req.ip}|${String(req.body?.email || '').toLowerCase().slice(0, 120)}`,
-  validate: { keyGeneratorIpFallback: false },
   // Only FAILED attempts count: a developer or a busy front desk signing in
   // successfully many times must never be locked out, while guessing still is.
   skipSuccessfulRequests: true,
