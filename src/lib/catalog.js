@@ -38,6 +38,26 @@ const CATALOG = {
     ],
     next: null,
   },
+  GRD: {
+    track: 'ICT', level: null, levelLabel: 'Creative skills',
+    tagline: 'Design logos, posters, social media graphics and print material.',
+    outcomes: [
+      'Apply the principles of design, colour and typography',
+      'Edit images and create logos and layouts',
+      'Build a portfolio of finished design work',
+    ],
+    next: null,
+  },
+  MMD: {
+    track: 'ICT', level: null, levelLabel: 'Creative skills',
+    tagline: 'A broad creative course: design, video, audio, animation and the web.',
+    outcomes: [
+      'Combine graphics, video, audio and animation in one project',
+      'Produce content for social media, business and broadcast',
+      'Build a portfolio across several media',
+    ],
+    next: null,
+  },
   DIT: {
     track: 'ICT', level: 3, levelLabel: 'Level 3',
     tagline: 'Advanced skills, including building websites.',
@@ -190,6 +210,27 @@ const GTMI_PROGRAMMES = [
       'Final Project and Portfolio',
       'Photography Fundamentals',
       'Photo Editing and Retouching',
+    ] },
+  // Added by GTMI (Nov 2026). The module lists are a first draft for the instructors to confirm.
+  { code: 'GRD', name: 'Graphic Design', level: 1, durationMonths: 4, fee: 6000,
+    modules: [
+      'Principles of Design, Colour and Composition',
+      'Image Editing and Manipulation',
+      'Vector Graphics and Logo Design',
+      'Typography and Layout',
+      'Branding, Print and Social Media Design',
+      'Final Project and Portfolio',
+    ] },
+  { code: 'MMD', name: 'Multimedia', level: 1, durationMonths: 6, fee: 10000,
+    modules: [
+      'Introduction to Multimedia and Digital Media',
+      'Graphic Design Essentials',
+      'Video Production and Editing',
+      'Audio Production and Sound Design',
+      '2D Animation and Motion Graphics',
+      'Web and Interactive Media Basics',
+      'Photography and Visual Storytelling',
+      'Final Project and Portfolio',
     ] },
 ];
 
