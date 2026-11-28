@@ -120,7 +120,13 @@ router.post('/:id/approve', async (req, res, next) => {
       const now = new Date();
       const mm = String(now.getUTCMonth() + 1).padStart(2, '0');
       const yy = String(now.getUTCFullYear()).slice(-2);
-      const matricNumber = `${applicant.programme.code}/${mm}/${yy}/${String(count + 1).padStart(3, '0')}/P`;
+      // Skip any number that is already taken (for example after a student was removed).
+      let seq = count + 1;
+      let matricNumber = `${applicant.programme.code}/${mm}/${yy}/${String(seq).padStart(3, '0')}/P`;
+      while (await tx.student.findFirst({ where: { matricNumber }, select: { id: true } })) {
+        seq += 1;
+        matricNumber = `${applicant.programme.code}/${mm}/${yy}/${String(seq).padStart(3, '0')}/P`;
+      }
       // Every admission lands in the programme's open (forming) class.
       const cohort = await findOrCreateOpenCohort(tx, applicant.programme);
 
@@ -170,6 +176,16 @@ router.post('/:id/approve', async (req, res, next) => {
     });
   } catch (err) {
     if (err.status) return res.status(err.status).json({ error: err.message });
+    // A duplicate is the most common reason an approval fails: say so instead of a vague error.
+    if (err.code === 'P2002') {
+      const target = String(err.meta?.target || '');
+      console.error('Approve failed (duplicate):', target);
+      if (/email/i.test(target)) {
+        return res.status(409).json({ error: 'A login with this email address already exists (for example from an earlier test, or it is a staff email). Reject this application and ask the applicant to apply again with a different email, or delete the old test account first.' });
+      }
+      return res.status(409).json({ error: 'Some of this applicant\'s details already exist in the system (' + (target || 'duplicate record') + '). Please check Students for an existing record.' });
+    }
+    console.error('Approve failed:', err);
     next(err);
   }
 });

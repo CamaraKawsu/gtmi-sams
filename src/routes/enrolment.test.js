@@ -12,6 +12,7 @@ const fake = {
   user: { create: async ({ data }) => { const u = { id: U(30 + db.users.length), ...data }; db.users.push(u); return u; } },
   student: {
     count: async () => 0,
+    findFirst: async () => null,
     create: async ({ data }) => { const s = { id: U(40 + db.students.length), ...data }; db.students.push(s); return s; },
     update: async ({ where, data }) => Object.assign(db.cohortStudents.find((s) => s.id === where.id), data),
   },
