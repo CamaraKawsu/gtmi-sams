@@ -359,8 +359,9 @@ router.post('/:id/reset-password', requireRole('ADMIN'), async (req, res, next) 
     });
     if (!st || !st.user) return res.status(404).json({ error: 'That student has no login account.' });
     const temporaryPassword = generateTempPassword();
+    const temporaryHash = await argon2.hash(temporaryPassword);
     await prisma.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: st.user.id }, data: { passwordHash: await argon2.hash(temporaryPassword), mustChangePassword: true, isActive: true } });
+      await tx.user.update({ where: { id: st.user.id }, data: { passwordHash: temporaryHash, mustChangePassword: true, isActive: true } });
       await writeAudit(tx, { actorId: req.user.id, entityType: 'User', entityId: st.user.id, action: 'PASSWORD_RESET', ip: req.ip });
     });
     res.json({ email: st.user.email, temporaryPassword });

@@ -104,12 +104,14 @@ router.post('/:id/approve', async (req, res, next) => {
     // guessable password reused across every approved account would be a
     // real access-control weakness, not just a convenience shortcut.
     const tempPassword = generateTempPassword();
+    // Hash before opening the transaction: hashing is deliberately slow and must not eat its time limit.
+    const passwordHash = await argon2.hash(tempPassword);
 
     const result = await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
         data: {
           email: applicant.email,
-          passwordHash: await argon2.hash(tempPassword), mustChangePassword: true,
+          passwordHash, mustChangePassword: true,
           fullName: `${applicant.firstName} ${applicant.lastName}`,
           role: 'STUDENT',
         },

@@ -143,8 +143,9 @@ router.post('/:id/reset-password', requireRole('ADMIN'), async (req, res, next) 
     });
     if (!l || !l.user) return res.status(404).json({ error: 'That instructor has no login account.' });
     const temporaryPassword = generateTempPassword();
+    const temporaryHash = await argon2.hash(temporaryPassword);
     await prisma.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: l.user.id }, data: { passwordHash: await argon2.hash(temporaryPassword), mustChangePassword: true, isActive: true } });
+      await tx.user.update({ where: { id: l.user.id }, data: { passwordHash: temporaryHash, mustChangePassword: true, isActive: true } });
       await writeAudit(tx, { actorId: req.user.id, entityType: 'User', entityId: l.user.id, action: 'PASSWORD_RESET', ip: req.ip });
     });
     res.json({ email: l.user.email, temporaryPassword });
@@ -174,12 +175,13 @@ router.post('/', requireRole('ADMIN'), async (req, res, next) => {
     }
     const { title, staffNumber, firstName, lastName, email, department, phone } = parsed.data;
     const tempPassword = generateTempPassword();
+    const tempPasswordHash = await argon2.hash(tempPassword); // before the transaction, so it can't use up its time
 
     const lecturer = await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
         data: {
           email,
-          passwordHash: await argon2.hash(tempPassword), mustChangePassword: true,
+          passwordHash: tempPasswordHash, mustChangePassword: true,
           fullName: displayName(title, firstName, lastName),
           role: 'LECTURER',
         },
