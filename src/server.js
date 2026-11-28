@@ -49,6 +49,12 @@ app.use(/^\/api\/admissions\/[^/]+\/receipt$/, express.json({ limit: '3mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 app.set('trust proxy', 1);
+// Personal data must never be kept in a browser or proxy cache, and the site asks for no device permissions.
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  next();
+});
 
 const path = require('path');
 // Always revalidate the screens: a browser that cached an older app.js would
@@ -83,6 +89,7 @@ app.use('/api/lecturers', lecturerRoutes);
 app.use('/api/dashboard', require('./routes/dashboard'));
 app.use('/api/certificates', require('./routes/certificates'));
 app.use('/api/transcripts', transcriptRoutes);
+app.use('/api/audit', require('./routes/audit'));
 
 
 // Bonus — not required for submission

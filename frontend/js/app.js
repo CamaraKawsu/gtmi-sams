@@ -78,6 +78,7 @@ const SECTIONS = {
   // (renderScoresSection) with an offering picker, editable cells, a bulk
   // save, and a publish action, instead of a read-only table.
   certificates: { title: 'Certificates', custom: true },
+  audit: { title: 'Audit log', endpoint: '/api/audit', query: 'x=1' },
   scores:     { title: 'Scores', endpoint: '/api/scores', query: 'pageSize=100', custom: true },
   programmes: {
     title: 'Programmes', endpoint: '/api/programmes', query: 'pageSize=100',
@@ -572,7 +573,15 @@ const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'nume
 
 // Hand-designed columns for the two people tables. Every other section
 // still derives its columns from the data (see renderTable).
+const AUDIT_LABELS = { LOGIN: 'Signed in', LOGIN_FAILED: 'Failed sign-in', PASSWORD_CHANGE: 'Password changed', VIEW_RECEIPT: 'Viewed bank receipt', CREATE: 'Created', UPDATE: 'Changed', DELETE: 'Deleted', PUBLISH: 'Published', ASSIGN_INSTRUCTOR: 'Assigned instructor', NOTICE: 'Sent notice' };
 const COLUMNS = {
+  audit: [
+    { header: 'When',   cell: (r) => escapeHtml(new Date(r.when).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })) },
+    { header: 'Who',    cell: (r) => r.who ? `${escapeHtml(r.who)}<span class="person-sub">${escapeHtml(r.role || '')}</span>` : '<span class="person-sub">not signed in</span>' },
+    { header: 'Action', cell: (r) => `<span class="status-badge ${r.action === 'LOGIN_FAILED' ? 'status-unassigned' : ''}">${escapeHtml(AUDIT_LABELS[r.action] || r.action)}</span>` },
+    { header: 'Record', cell: (r) => `${escapeHtml(r.entityType)}${r.detail ? `<span class="person-sub">${escapeHtml(r.detail)}</span>` : ''}` },
+    { header: 'Address', cell: (r) => escapeHtml(r.ip || '—') },
+  ],
   students: [
     { header: 'Student',   cell: (r) => personCell(`${r.firstName} ${r.lastName}`, r.matricNumber) },
     { header: 'Programme', cell: (r) => `${programmeChip(r.programme)}<span class="cell-sub-inline">${escapeHtml(r.programme?.name || '')}</span>` },
@@ -664,7 +673,7 @@ function renderTable(rows) {
     const id = escapeHtml(String(row.id));
     const actions = showActions
       ? `<td class="row-actions">
-           ${showTranscript ? `<a class="row-btn" href="${Api.apiBase}/api/transcripts/${id}/print?token=${encodeURIComponent(Api.getAccessToken())}" target="_blank" rel="noopener">Transcript</a>` : ''}
+           ${showTranscript ? `<button type="button" class="row-btn" data-action="transcript" data-id="${id}">Transcript</button>` : ''}
            ${currentSection === 'cohorts' && row.orientation?.required && row.status !== 'COMPLETED' && currentUserRole === 'ADMIN' ? `<button type="button" class="row-btn" data-action="orientation" data-id="${id}">Orientation</button>` : ''}
            ${currentSection === 'cohorts' && row.status !== 'COMPLETED' && currentUserRole === 'ADMIN' ? `<button type="button" class="row-btn" data-action="instructor" data-id="${id}">Instructor</button><button type="button" class="row-btn" data-action="notify" data-id="${id}">Notify students</button>` : ''}
            ${currentSection === 'cohorts' && row.status === 'FORMING' ? `<button type="button" class="row-btn row-btn-primary" data-action="start" data-id="${id}">Start class</button>` : ''}
@@ -687,6 +696,14 @@ el('table-wrap').addEventListener('click', (e) => {
   if (!btn) return;
   const row = currentRows.find((r) => String(r.id) === btn.dataset.id);
   if (!row) return;
+  if (btn.dataset.action === 'transcript') {
+    // Open the tab now (so the browser allows it), then point it at the page with a 60-second pass.
+    const w = window.open('', '_blank');
+    Api.printUrl(`/api/transcripts/${encodeURIComponent(btn.dataset.id)}/print`)
+      .then((u) => { if (w) w.location = u; })
+      .catch((ex) => { if (w) w.close(); alert(ex.message === 'SESSION_EXPIRED' ? 'Please sign in again.' : (ex.message || 'Could not open the transcript.')); });
+    return;
+  }
   if (btn.dataset.action === 'edit') openEditModal(row);
   if (btn.dataset.action === 'delete') deleteRecord(row);
   if (btn.dataset.action === 'workload') showWorkload(row);
@@ -2165,8 +2182,18 @@ async function loadStudentAttendance() {
   }
 }
 
-(function boot() {
-  if (Api.isAuthed() && Api.getUser()) {
+(async function boot() {
+  // Show why the person was signed out, once.
+  try {
+    const why = sessionStorage.getItem('sams_notice');
+    if (why) {
+      sessionStorage.removeItem('sams_notice');
+      const e = el('login-error');
+      e.textContent = why; e.hidden = false;
+      e.classList.add('info-note');
+    }
+  } catch { /* ignore */ }
+  if (await Api.restore() && Api.getUser()) {
     showApp(Api.getUser());
   }
 })();

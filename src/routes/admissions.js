@@ -38,6 +38,8 @@ router.get('/:id/receipt', async (req, res, next) => {
   try {
     const p = await prisma.paymentProof.findUnique({ where: { applicantId: req.params.id } });
     if (!p) return res.status(404).json({ error: 'No bank receipt was uploaded for this application.' });
+    // Opening someone's payment document is access to personal data: leave a trace.
+    await writeAudit(null, { actorId: req.user.id, entityType: 'Applicant', entityId: req.params.id, action: 'VIEW_RECEIPT', ip: req.ip });
     res.set('Content-Type', p.mimeType);
     res.set('Content-Disposition', 'inline');
     res.set('Cache-Control', 'private, no-store');

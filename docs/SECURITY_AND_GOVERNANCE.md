@@ -1,0 +1,24 @@
+# GTMI SAMS: Security, Data Protection and Governance
+
+## Sessions
+- Access token (15 min) is held in memory only; a refresh cookie (httpOnly, SameSite=Strict, Secure in production) keeps a person signed in for `SESSION_HOURS` (default 8).
+- Reopening the tab restores the session silently while the cookie is valid; after that the user signs in again.
+- Idle timeout: 30 minutes without activity, with a 60-second "Stay signed in" warning (`frontend/js/session.js`). Works across tabs.
+- Printing/transcripts use a 60-second single-purpose print token, never the real access token in a URL.
+
+## Accounts and passwords
+- Minimum 10 characters, letter and number, not a common password, not containing the email name, no repeated single character. Live strength hint on the change form.
+- Passwords stored as bcrypt hashes. Login attempts rate-limited per email + IP; failures are audited.
+
+## Access control (governance)
+- Roles: ADMIN, INSTRUCTOR, STUDENT; server enforces role on every route.
+- Receipt images viewable by ADMIN only; each view audited (`VIEW_RECEIPT`).
+- Admin "Audit log" screen lists who did what and when.
+
+## Data protection
+- `Cache-Control: no-store` on all /api responses; Permissions-Policy header.
+- Privacy page (`privacy.html`) and consent checkbox on the application form.
+- Recommended operations: weekly TiDB export, rotate JWT secrets if leaked, set `SESSION_HOURS` per policy.
+
+## To be decided by GTMI management
+Record retention periods, who the data-protection contact is, and the forgot-password process (not yet self-service).

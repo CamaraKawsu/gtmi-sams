@@ -6,21 +6,26 @@
 const API_BASE = location.port === '5173' ? 'http://localhost:4000' : '';
 
 const Api = (() => {
-  let accessToken = localStorage.getItem('sams_accessToken') || null;
-  let currentUser = JSON.parse(localStorage.getItem('sams_user') || 'null');
+  // The access token lives only in memory: it is never written to storage where a script
+  // could read it. After a reload the secure cookie is used to get a fresh one (restore()).
+  let accessToken = null;
+  let currentUser = null;
+  try {
+    localStorage.removeItem('sams_accessToken'); // left behind by earlier versions
+    currentUser = JSON.parse(sessionStorage.getItem('sams_user') || 'null');
+    localStorage.removeItem('sams_user');
+  } catch { /* storage can be blocked; the person just signs in again */ }
 
   function setSession(token, user) {
     accessToken = token;
     currentUser = user || currentUser;
-    if (token) localStorage.setItem('sams_accessToken', token);
-    if (user) localStorage.setItem('sams_user', JSON.stringify(user));
+    try { if (user) sessionStorage.setItem('sams_user', JSON.stringify(user)); if (token) localStorage.setItem('sams_hint', '1'); } catch { /* ignore */ }
   }
 
   function clearSession() {
     accessToken = null;
     currentUser = null;
-    localStorage.removeItem('sams_accessToken');
-    localStorage.removeItem('sams_user');
+    try { sessionStorage.removeItem('sams_user'); localStorage.removeItem('sams_hint'); } catch { /* ignore */ }
   }
 
   function getUser() {
@@ -60,7 +65,7 @@ const Api = (() => {
       });
       if (!res.ok) return false;
       const data = await res.json();
-      setSession(data.accessToken);
+      setSession(data.accessToken, data.user);
       return true;
     } catch {
       return false;
@@ -109,7 +114,23 @@ const Api = (() => {
     setSession(token, { ...currentUser, mustChangePassword: false });
   }
 
+  // After a reload: ask the server (using the secure cookie) for a fresh token and who this is.
+  async function restore() {
+    if (accessToken) return true;
+    let hint = null;
+    try { hint = localStorage.getItem('sams_hint'); } catch { /* ignore */ }
+    if (!hint) return false; // nobody was signed in here: no need to ask the server
+    return tryRefresh();
+  }
+
+  // A 60-second pass for opening a printable page in a new tab; the real token never goes in a web address.
+  async function printUrl(path) {
+    const { token } = await request('/api/auth/print-token', { method: 'POST', body: '{}' });
+    return `${API_BASE}${path}?token=${encodeURIComponent(token)}`;
+  }
+
   return {
+    restore, printUrl,
     applyPasswordChanged, login, logout, request, getUser, isAuthed: () => !!accessToken,
     getAccessToken: () => accessToken,
     apiBase: API_BASE,

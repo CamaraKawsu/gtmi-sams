@@ -36,10 +36,18 @@ function generateTempPassword() {
  * characters, at least one letter and one digit, and not the one they had.
  * Returns an error message, or null when the password is acceptable.
  */
-function passwordProblem(next, current) {
-  if (typeof next !== 'string' || next.length < 8) return 'Use at least 8 characters.';
+// Passwords that are guessed first. Matching ignores case and ignores digits added at the end.
+const COMMON_PASSWORDS = ['password', 'passw0rd', 'qwerty', 'qwertyuiop', 'letmein', 'welcome', 'admin', 'administrator', 'iloveyou', 'monkey', 'dragon', 'football', 'abc', 'abcdef', 'gambia', 'banjul', 'serrekunda', 'kanifing', 'gtmi', 'student', 'changeme', 'default', 'login', 'master'];
+
+function passwordProblem(next, current, email) {
+  if (typeof next !== 'string' || next.length < 10) return 'Use at least 10 characters.';
   if (!/[A-Za-z]/.test(next) || !/\d/.test(next)) return 'Include at least one letter and one number.';
   if (next === current) return 'Choose a password different from the one you were given.';
+  const base = next.toLowerCase().replace(/[\d\W_]+$/g, '');
+  if (COMMON_PASSWORDS.includes(base)) return 'That password is too common. Choose something harder to guess.';
+  const local = String(email || '').split('@')[0].toLowerCase();
+  if (local.length >= 4 && next.toLowerCase().includes(local)) return 'Do not use your email name inside your password.';
+  if (/^(.)\1+$/.test(next)) return 'Do not repeat one character.';
   return null;
 }
 

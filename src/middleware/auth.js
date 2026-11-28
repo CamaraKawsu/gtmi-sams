@@ -10,11 +10,20 @@ const jwt = require('jsonwebtoken');
  */
 function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
-  const token = (header.startsWith('Bearer ') ? header.slice(7) : null) || req.query.token || null;
+  const bearer = header.startsWith('Bearer ') ? header.slice(7) : null;
+  const token = bearer || req.query.token || null;
   if (!token) return res.status(401).json({ error: 'Sign in to continue.' });
 
   try {
     req.user = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
+    // A token in the web address (browser history, logs) is only accepted when it is the
+    // 60-second print pass; a real sign-in token must come in the Authorization header.
+    if (!bearer && req.user.scp !== 'print') {
+      return res.status(401).json({ error: 'Your session has expired. Sign in again.' });
+    }
+    if (bearer && req.user.scp === 'print') {
+      return res.status(401).json({ error: 'Sign in to continue.' });
+    }
     // An account still on its one-time password may do exactly one thing:
     // choose a new password. Enforced here, on the server, so it cannot be
     // skipped by calling the API directly.

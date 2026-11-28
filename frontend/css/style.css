@@ -961,3 +961,14 @@ html, body { max-width: 100%; overflow-x: hidden; }
 }
 .ap-replace { font-size: .88rem; color: #566070; }
 .ap-replace summary { cursor: pointer; padding: 6px 0; }
+
+/* ===== Session safety, password hint, notices ===== */
+.idle-overlay { position: fixed; inset: 0; background: rgba(18,32,58,.72); display: grid; place-items: center; z-index: 1000; padding: 16px; }
+.idle-box { background: #fff; max-width: 420px; width: 100%; border-radius: 14px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+.idle-box h2 { margin: 0 0 8px; font-family: var(--font-serif); }
+.idle-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.idle-actions button { min-height: 44px; }
+.pw-hint { font-size: .85rem; color: #566070; margin: 6px 0 0; }
+.pw-hint.pw-good { color: #1D6B4F; font-weight: 600; }
+.pw-hint.pw-bad { color: #9A4A12; }
+.error-text.info-note { color: #12203A; background: #EAF2FB; border: 1px solid #BBD3EE; padding: 8px 12px; border-radius: 8px; }

@@ -6,7 +6,7 @@
 <title>GTMI SAMS — Student Records</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=23" />
+<link rel="stylesheet" href="css/style.css?v=24" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -48,6 +48,7 @@
         <button class="nav-item" data-section="certificates" data-roles="ADMIN">Certificates</button>
         <button class="nav-item" data-section="programmes" data-roles="ADMIN,LECTURER">Programmes</button>
         <button class="nav-item" data-section="lecturers" data-roles="ADMIN,LECTURER">Instructors</button>
+        <button class="nav-item" data-section="audit" data-roles="ADMIN">Audit log</button>
         <div class="nav-divider"></div>
         <button class="nav-item nav-bonus" data-section="fees" data-roles="ADMIN">Fees <span class="bonus-tag">bonus</span></button>
       </nav>
@@ -142,7 +143,8 @@
         <label for="pw-current">Current password</label>
         <input type="password" id="pw-current" autocomplete="current-password" required />
         <label for="pw-new">New password</label>
-        <input type="password" id="pw-new" autocomplete="new-password" required minlength="8" />
+        <input type="password" id="pw-new" autocomplete="new-password" required minlength="10" aria-describedby="pw-hint" />
+        <p id="pw-hint" class="pw-hint">At least 10 characters, with a letter and a number. A short phrase of several words works well.</p>
         <label for="pw-confirm">Confirm new password</label>
         <input type="password" id="pw-confirm" autocomplete="new-password" required />
         <p class="att-note">At least 8 characters, with a letter and a number.</p>
@@ -155,7 +157,8 @@
     </div>
   </div>
 
-  <script src="js/api.js?v=23"></script>
-  <script src="js/app.js?v=23"></script>
+  <script src="js/api.js?v=24"></script>
+  <script src="js/app.js?v=24"></script>
+  <script src="js/session.js?v=24"></script>
 </body>
 </html>
