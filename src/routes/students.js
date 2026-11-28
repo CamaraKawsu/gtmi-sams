@@ -108,6 +108,20 @@ router.get('/me', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+/** GET /api/students/me/notices — notices the office sent to the student's class. */
+router.get('/me/notices', async (req, res, next) => {
+  try {
+    if (req.user.role !== 'STUDENT') return res.status(403).json({ error: 'This endpoint is for student accounts only.' });
+    const me = await prisma.student.findFirst({ where: { userId: req.user.id, deletedAt: null }, select: { cohortId: true } });
+    if (!me || !me.cohortId) return res.json([]);
+    const rows = await prisma.notice.findMany({
+      where: { cohortId: me.cohortId }, orderBy: { createdAt: 'desc' }, take: 10,
+      select: { id: true, kind: true, subject: true, body: true, eventAt: true, venue: true, createdAt: true },
+    });
+    res.json(rows);
+  } catch (err) { next(err); }
+});
+
 /** GET /api/students/me/attendance — the logged-in student's own attendance
  *  percentage per module. Registered before GET /:id for the same reason as /me. */
 router.get('/me/attendance', async (req, res, next) => {

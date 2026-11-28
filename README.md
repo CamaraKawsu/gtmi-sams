@@ -412,3 +412,6 @@ SAMS enforces these rules from the official document (section numbers in bracket
 
 ## v39: going live
 See `docs/DEPLOY.md` for the free deployment (Render + TiDB Cloud). New in v39: `Dockerfile`, `render.yaml`, `.env.production.example`, `npm run create:admin` (first real administrator, no demo accounts), a production start-up check that refuses placeholder JWT secrets, and `/api/health?db=1`.
+
+## v41
+`npm run add:gtmi` creates CTE, CIT and DIT (modules, fees, open class, grading scale) on a new database. It runs automatically at start-up on the live site and is safe to repeat.

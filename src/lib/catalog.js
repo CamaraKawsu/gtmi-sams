@@ -28,6 +28,16 @@ const CATALOG = {
     ],
     next: 'DIT',
   },
+  VED: {
+    track: 'ICT', level: null, levelLabel: 'Creative skills',
+    tagline: 'Learn to edit video, sound and graphics for social media, business and broadcast.',
+    outcomes: [
+      'Plan, edit and export a complete video project',
+      'Clean and mix audio, add titles and correct colour',
+      'Build a portfolio of finished work',
+    ],
+    next: null,
+  },
   DIT: {
     track: 'ICT', level: 3, levelLabel: 'Level 3',
     tagline: 'Advanced skills, including building websites.',
@@ -168,6 +178,16 @@ const GTMI_PROGRAMMES = [
       'Advanced Database Applications — Microsoft Access',
       'Advanced Word Processing Applications — Microsoft Word',
       'Web Development with HTML, CSS, and JavaScript',
+    ] },
+  // Added by GTMI (Nov 2026): 4 months, 6,000 GMD, orientation required, no uniform.
+  { code: 'VED', name: 'Video Editing', level: 1, durationMonths: 4, fee: 6000,
+    modules: [
+      'Introduction to Video Production',
+      'Editing Fundamentals',
+      'Audio Editing and Sound Design',
+      'Titles, Graphics and Colour',
+      'Social Media and Mobile Editing',
+      'Final Project and Portfolio',
     ] },
 ];
 

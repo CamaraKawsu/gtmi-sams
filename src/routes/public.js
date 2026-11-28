@@ -119,6 +119,40 @@ router.post('/apply', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+const RECEIPT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+const MAX_RECEIPT_BYTES = 1_500_000;
+const receiptLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many uploads. Please wait a few minutes and try again.' } });
+
+/** POST /api/public/receipt — the applicant attaches the bank receipt (photo or PDF) after applying.
+ *  The reference and the email used on the form prove it is their application. */
+router.post('/receipt', receiptLimiter, async (req, res, next) => {
+  try {
+    const parsed = z.object({
+      referenceId: z.string().uuid(),
+      email: z.string().trim().email(),
+      mimeType: z.enum(RECEIPT_TYPES),
+      data: z.string().min(20),
+    }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Attach a photo or PDF of the bank receipt.' });
+    const { referenceId, email, mimeType, data } = parsed.data;
+
+    const applicant = await prisma.applicant.findFirst({ where: { id: referenceId, status: 'PENDING' }, select: { id: true, email: true } });
+    if (!applicant || applicant.email.toLowerCase() !== email.toLowerCase()) {
+      return res.status(404).json({ error: 'We could not match that application.' });
+    }
+    const buf = Buffer.from(data, 'base64');
+    if (buf.length === 0 || buf.length > MAX_RECEIPT_BYTES) {
+      return res.status(413).json({ error: 'The file is too large. Please use a smaller photo (under 1.5 MB).' });
+    }
+    await prisma.paymentProof.upsert({
+      where: { applicantId: applicant.id },
+      create: { applicantId: applicant.id, mimeType, sizeBytes: buf.length, data: buf },
+      update: { mimeType, sizeBytes: buf.length, data: buf, uploadedAt: new Date() },
+    });
+    res.status(201).json({ ok: true });
+  } catch (err) { next(err); }
+});
+
 /** GET /api/public/stats — real totals for the "why GTMI" strip (only counts, no personal data). */
 router.get('/stats', async (req, res, next) => {
   try {

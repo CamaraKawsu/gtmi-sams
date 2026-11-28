@@ -115,6 +115,31 @@ function renderCatalog(programmes) {
   });
 }
 
+/** Turn the chosen photo into a small JPEG (max 1600px) so it uploads quickly on mobile data; PDFs go as they are. */
+async function packReceipt(file) {
+  const MAX = 1_400_000;
+  const toB64 = (blob) => new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1]);
+    r.onerror = () => reject(new Error('The file could not be read.'));
+    r.readAsDataURL(blob);
+  });
+  if (file.type === 'application/pdf') {
+    if (file.size > MAX) throw new Error('The PDF is larger than 1.4 MB. Please send a photo instead.');
+    return { mimeType: 'application/pdf', data: await toB64(file) };
+  }
+  if (!/^image\//.test(file.type)) throw new Error('Please choose a photo (JPG or PNG) or a PDF.');
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  let q = 0.8; let blob;
+  do { blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', q)); q -= 0.15; } while (blob && blob.size > MAX && q > 0.3);
+  if (!blob || blob.size > MAX) throw new Error('The photo is too large. Please take a smaller photo.');
+  return { mimeType: 'image/jpeg', data: await toB64(blob) };
+}
+
 applyForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   applyMsg.hidden = true;
@@ -129,6 +154,8 @@ applyForm.addEventListener('submit', async (e) => {
   if (payload.dateOfBirth) payload.dateOfBirth = new Date(payload.dateOfBirth).toISOString();
   if (payload.paymentAmount) payload.paymentAmount = Number(payload.paymentAmount);
   delete payload.ack;
+  const receiptFile = document.getElementById('apply-receipt').files[0] || null;
+  delete payload.receiptFile;
 
   try {
     const res = await fetch(`${API_BASE}/api/public/apply`, {
@@ -139,14 +166,32 @@ applyForm.addEventListener('submit', async (e) => {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Could not submit your application.');
 
+    // Attach the bank receipt, if one was chosen. The application is already saved, so a failure here is only a warning.
+    let receiptNote = '';
+    if (receiptFile) {
+      try {
+        const packed = await packReceipt(receiptFile);
+        const rr = await fetch(`${API_BASE}/api/public/receipt`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ referenceId: data.referenceId, email: payload.email, ...packed }),
+        });
+        const rd = await rr.json().catch(() => ({}));
+        if (!rr.ok) throw new Error(rd.error || 'The receipt could not be uploaded.');
+        receiptNote = '<p class="ok-note">Your bank receipt was attached.</p>';
+      } catch (re) {
+        receiptNote = `<p class="warn-note"><strong>Your application is saved, but the receipt was not attached:</strong> ${escapeHtml(re.message)} Please send the receipt to <strong>info@gtmi.gm</strong> quoting your reference.</p>`;
+      }
+    }
+
     applyForm.hidden = true;
     applyConfirm.hidden = false;
-    const hasPay = Boolean(payload.paymentRef);
+    const hasPay = Boolean(payload.paymentRef) || Boolean(receiptFile);
     applyConfirm.innerHTML = `
       <h3>Application received</h3>
       <p>Thank you, ${escapeHtml(payload.firstName)}. Your application to <span class="ref">${escapeHtml(document.getElementById('apply-programme-name').textContent)}</span> is in.</p>
       <p>Your reference. <strong>Save it</strong>, you need it to track your place:</p>
       <div class="refbig">${escapeHtml(data.reference || '')}</div>
+      ${receiptNote}
       <p>${hasPay ? 'GTMI will check your bank payment against its bank record and confirm your place.' : 'Next: pay at least 50% of the fee into an official GTMI bank account, then send the bank slip reference or a photo of the slip to <strong>info@gtmi.gm</strong> quoting your reference. Never pay cash.'}</p>
       <p><a href="#track" id="goto-track">Track my application</a></p>
     `;

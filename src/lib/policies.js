@@ -13,8 +13,8 @@ const DEFERRAL_TIERS = [ // 8.1, 8.2
 
 /** Orientation is compulsory before the first course of: CTE, CCNA and ITE.
  *  (CIT and DIT students have already been through GTMI.) Override with
- *  ORIENTATION_PROGRAMMES="CTE,CCNA,ITE" in .env. 1.4 */
-const ORIENTATION_PROGRAMMES = String(process.env.ORIENTATION_PROGRAMMES || 'CTE,CCNA,ITE')
+ *  ORIENTATION_PROGRAMMES="CTE,CCNA,ITE,VED" in .env. 1.4 */
+const ORIENTATION_PROGRAMMES = String(process.env.ORIENTATION_PROGRAMMES || 'CTE,CCNA,ITE,VED')
   .split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
 const orientationRequired = (programmeCode) => ORIENTATION_PROGRAMMES.includes(String(programmeCode || '').toUpperCase());
 

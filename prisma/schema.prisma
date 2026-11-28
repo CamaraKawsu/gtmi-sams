@@ -133,8 +133,41 @@ model Applicant {
   studentId String?  @unique
   student   Student? @relation(fields: [studentId], references: [id])
 
+  // Photo or PDF of the bank deposit slip / transfer receipt (evidence for Rule 6.1).
+  proof PaymentProof?
+
   @@index([programmeId])
   @@index([status])
+}
+
+/// The bank receipt an applicant uploads. Stored in the database (small, compressed images or PDFs)
+/// because the web host's disk is temporary.
+model PaymentProof {
+  id          String    @id @default(uuid())
+  applicantId String    @unique
+  applicant   Applicant @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+  mimeType    String
+  sizeBytes   Int
+  data        Bytes     @db.LongBlob
+  uploadedAt  DateTime  @default(now())
+}
+
+/// A message sent to a class (orientation, class start, general). Students see it in their portal.
+model Notice {
+  id          String   @id @default(uuid())
+  cohortId    String
+  cohort      Cohort   @relation(fields: [cohortId], references: [id])
+  kind        String   // ORIENTATION | CLASS_START | GENERAL
+  subject     String
+  body        String   @db.Text
+  eventAt     DateTime?
+  venue       String?
+  sentBy      String?
+  emailsSent  Int      @default(0)
+  emailsFailed Int     @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([cohortId, createdAt])
 }
 
 model Lecturer {
@@ -192,6 +225,7 @@ model Cohort {
 
   students  Student[]
   offerings CourseOffering[]
+  notices   Notice[]
 
   @@index([programmeId, status])
   certificates Certificate[]

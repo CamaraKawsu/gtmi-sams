@@ -20,7 +20,7 @@ const createSchema = z.object({
   courseId: z.string().uuid(),
   cohortId: z.string().uuid(),
   lecturerId: z.string().uuid().optional(),
-  gradingSchemeId: z.string().uuid(),
+  gradingSchemeId: z.string().uuid().optional(), // defaults to the GTMI scale
   // Defaults to GTMI's real split: Assessment (60) + Exam (40). Pass your
   // own components to override for a course that doesn't follow it.
   components: z.array(componentSchema).default([
@@ -121,13 +121,22 @@ router.post('/', requireRole('ADMIN'), async (req, res, next) => {
       return res.status(400).json({ error: 'That module belongs to a different programme from the cohort.' });
     }
 
+    // The GTMI Standard Award Scale (A+/B+/B/F, pass mark 80) unless another is chosen.
+    let gradingSchemeId = parsed.data.gradingSchemeId;
+    if (!gradingSchemeId) {
+      const scheme = (await prisma.gradingScheme.findFirst({ where: { name: 'GTMI Standard Award Scale' } }))
+        || (await prisma.gradingScheme.findFirst({ where: { effectiveTo: null }, orderBy: { effectiveFrom: 'desc' } }));
+      if (!scheme) return res.status(409).json({ error: 'No grading scale exists yet.' });
+      gradingSchemeId = scheme.id;
+    }
+
     const offering = await prisma.$transaction(async (tx) => {
       const created = await tx.courseOffering.create({
         data: {
           courseId: parsed.data.courseId,
           cohortId: parsed.data.cohortId,
           lecturerId: parsed.data.lecturerId,
-          gradingSchemeId: parsed.data.gradingSchemeId,
+          gradingSchemeId,
           components: { create: parsed.data.components },
         },
         include: { components: true },

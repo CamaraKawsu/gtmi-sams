@@ -8,6 +8,8 @@ const {
 } = require('../lib/cohorts');
 
 const { orientationRequired } = require('../lib/policies');
+const { KINDS, defaultMessage, whatsappLink, phoneDigits } = require('../lib/notices');
+const mailer = require('../lib/mailer');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -28,6 +30,9 @@ const shape = (c) => ({
   startDate: c.startDate,
   endDate: c.endDate,
   modules: c._count?.offerings ?? 0,
+  // Everyone teaching modules of this class (usually one person for the whole class).
+  instructors: [...new Set((c.offerings || []).map((o) => o.lecturer && `${o.lecturer.firstName} ${o.lecturer.lastName}`).filter(Boolean))],
+  unassignedModules: (c.offerings || []).filter((o) => !o.lecturerId).length,
   // Rule 1.4: compulsory orientation before the course starts (CTE, CCNA, ITE).
   orientation: orientationRequired(c.programme?.code)
     ? { required: true, attended: (c.students || []).filter((s) => s.orientationAt).length, total: (c.students || []).length }
@@ -50,6 +55,7 @@ router.get('/', requireRole('ADMIN', 'LECTURER'), async (req, res, next) => {
         programme: { select: { code: true, name: true, durationMonths: true } },
         _count: { select: { students: { where: { deletedAt: null } }, offerings: { where: { deletedAt: null } } } },
         students: { where: { deletedAt: null }, select: { orientationAt: true } },
+        offerings: { where: { deletedAt: null }, select: { lecturerId: true, lecturer: { select: { firstName: true, lastName: true } } } },
       },
     });
     res.json(rows.map(shape));
@@ -172,6 +178,12 @@ router.post('/:id/start', requireRole('ADMIN'), async (req, res, next) => {
       }
     }
 
+    // Optional: one instructor takes every module of the class.
+    const lecturerId = req.body?.lecturerId || null;
+    if (lecturerId && !(await prisma.lecturer.findFirst({ where: { id: lecturerId, deletedAt: null }, select: { id: true } }))) {
+      return res.status(400).json({ error: 'That instructor was not found.' });
+    }
+
     const start = req.body?.startDate ? new Date(req.body.startDate) : new Date();
     if (Number.isNaN(start.getTime())) return res.status(400).json({ error: 'The start date is not valid.' });
     const end = cohort.programme.durationMonths ? addMonths(start, cohort.programme.durationMonths) : null;
@@ -192,6 +204,7 @@ router.post('/:id/start', requireRole('ADMIN'), async (req, res, next) => {
         await tx.courseOffering.create({
           data: {
             courseId: c.id, cohortId: cohort.id, gradingSchemeId: scheme.id,
+            ...(lecturerId && { lecturerId }),
             components: {
               create: [
                 { name: 'Assessment', weight: 60, maxScore: 60, sortOrder: 1 },
@@ -272,6 +285,107 @@ router.put('/:id/orientation', requireRole('ADMIN'), async (req, res, next) => {
       }
     });
     res.json({ marked, cleared, attended: c.students.filter((st) => ids.has(st.id)).length, total: c.students.length });
+  } catch (err) { next(err); }
+});
+
+/** PUT /api/cohorts/:id/instructor — one instructor takes every module of the class
+ *  (send lecturerId: null to clear). Marks are still entered module by module. */
+router.put('/:id/instructor', requireRole('ADMIN'), async (req, res, next) => {
+  try {
+    const parsed = z.object({ lecturerId: z.string().uuid().nullable() }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Choose an instructor.' });
+    const cohort = await prisma.cohort.findFirst({ where: { id: req.params.id, deletedAt: null }, select: { id: true, code: true, status: true } });
+    if (!cohort) return res.status(404).json({ error: 'That class was not found.' });
+    if (cohort.status === 'COMPLETED') return res.status(409).json({ error: 'This class has finished.' });
+    const { lecturerId } = parsed.data;
+    if (lecturerId && !(await prisma.lecturer.findFirst({ where: { id: lecturerId, deletedAt: null }, select: { id: true } }))) {
+      return res.status(400).json({ error: 'That instructor was not found.' });
+    }
+    const out = await prisma.$transaction(async (tx) => {
+      const r = await tx.courseOffering.updateMany({ where: { cohortId: cohort.id, deletedAt: null }, data: { lecturerId } });
+      await writeAudit(tx, { actorId: req.user.id, entityType: 'Cohort', entityId: cohort.id, action: 'ASSIGN_INSTRUCTOR', after: { lecturerId, modules: r.count }, ip: req.ip });
+      return r;
+    });
+    res.json({ modules: out.count, lecturerId });
+  } catch (err) { next(err); }
+});
+
+const noticeSchema = z.object({
+  kind: z.enum(KINDS),
+  subject: z.string().trim().min(3).max(150),
+  body: z.string().trim().min(10).max(3000),
+  eventDate: z.string().optional().refine((v) => v === undefined || v === '' || !Number.isNaN(new Date(v).getTime()), 'The date is not valid.'),
+  eventTime: z.string().trim().max(20).optional(),
+  venue: z.string().trim().max(150).optional(),
+  sendEmail: z.boolean().default(true),
+});
+
+/** GET /api/cohorts/:id/notice-defaults?kind=&date=&time=&venue= — suggested wording and who will be told. */
+router.get('/:id/notice-defaults', requireRole('ADMIN'), async (req, res, next) => {
+  try {
+    const c = await prisma.cohort.findFirst({
+      where: { id: req.params.id, deletedAt: null },
+      include: { programme: { select: { name: true } }, students: { where: { deletedAt: null }, select: { phone: true, user: { select: { email: true } } } } },
+    });
+    if (!c) return res.status(404).json({ error: 'That class was not found.' });
+    const kind = KINDS.includes(req.query.kind) ? req.query.kind : 'ORIENTATION';
+    const msg = defaultMessage(kind, { classCode: c.code, programmeName: c.programme.name, date: req.query.date, time: req.query.time, venue: req.query.venue });
+    res.json({
+      ...msg,
+      students: c.students.length,
+      withEmail: c.students.filter((s) => s.user?.email).length,
+      withPhone: c.students.filter((s) => phoneDigits(s.phone)).length,
+      emailConfigured: mailer.configured(),
+    });
+  } catch (err) { next(err); }
+});
+
+/** POST /api/cohorts/:id/notices — record the notice (students see it in their portal),
+ *  email every student who has an address, and return WhatsApp links for the rest. */
+router.post('/:id/notices', requireRole('ADMIN'), async (req, res, next) => {
+  try {
+    const parsed = noticeSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
+    const d = parsed.data;
+    const c = await prisma.cohort.findFirst({
+      where: { id: req.params.id, deletedAt: null },
+      include: { students: { where: { deletedAt: null }, orderBy: { lastName: 'asc' }, select: { firstName: true, lastName: true, phone: true, user: { select: { email: true } } } } },
+    });
+    if (!c) return res.status(404).json({ error: 'That class was not found.' });
+    if (c.students.length === 0) return res.status(409).json({ error: 'No students have been admitted to this class yet.' });
+
+    const notice = await prisma.notice.create({
+      data: {
+        cohortId: c.id, kind: d.kind, subject: d.subject, body: d.body,
+        eventAt: d.eventDate ? new Date(d.eventDate) : null, venue: d.venue || null, sentBy: req.user.id,
+      },
+    });
+
+    let sent = 0; let failed = 0;
+    const people = [];
+    for (const st of c.students) {
+      const email = st.user?.email || null;
+      let emailed = false;
+      if (d.sendEmail && email && mailer.configured()) {
+        try { emailed = await mailer.sendMail({ to: email, subject: d.subject, text: d.body }); } catch { emailed = false; }
+        if (emailed) sent += 1; else failed += 1;
+      }
+      people.push({
+        name: `${st.firstName} ${st.lastName}`, email, phone: st.phone || null, emailed,
+        whatsapp: whatsappLink(st.phone, d.body),
+      });
+    }
+    await prisma.notice.update({ where: { id: notice.id }, data: { emailsSent: sent, emailsFailed: failed } });
+    await writeAudit(prisma, { actorId: req.user.id, entityType: 'Cohort', entityId: c.id, action: 'NOTICE', after: { kind: d.kind, sent, failed }, ip: req.ip });
+    res.status(201).json({ id: notice.id, emailConfigured: mailer.configured(), sent, failed, total: c.students.length, people });
+  } catch (err) { next(err); }
+});
+
+/** GET /api/cohorts/:id/notices — what has already been sent to this class. */
+router.get('/:id/notices', requireRole('ADMIN'), async (req, res, next) => {
+  try {
+    const rows = await prisma.notice.findMany({ where: { cohortId: req.params.id }, orderBy: { createdAt: 'desc' }, take: 20 });
+    res.json(rows);
   } catch (err) { next(err); }
 });
 

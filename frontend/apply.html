@@ -360,6 +360,7 @@ section[id], header[id] { scroll-margin-top: 84px; }
 a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #E6C877; outline-offset: 2px; }
 @media (max-width: 760px) { .tx ul { position: static; } .hero { padding: 56px 20px 52px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+.ok-note{background:#E8F5EF;border:1px solid #BFE0D1;padding:8px 12px;border-radius:8px}.warn-note{background:#FFF7EE;border:1px solid #F0D9BF;padding:8px 12px;border-radius:8px}
 </style>
 </head>
 <body>
@@ -578,6 +579,11 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
           <div class="field-row">
             <div class="field"><label for="apply-paymentAmount">Amount paid (GMD)</label><input id="apply-paymentAmount" name="paymentAmount" type="number" min="0" step="0.01"></div>
             <div class="field"><label for="apply-paymentDate">Date paid</label><input id="apply-paymentDate" name="paymentDate" type="date"></div>
+          </div>
+          <div class="field">
+            <label for="apply-receipt">Photo or PDF of the bank receipt <span class="opt">(best proof of payment)</span></label>
+            <input id="apply-receipt" name="receiptFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+            <p class="field-hint" style="margin:4px 0 0;font-size:.85rem;color:#566070">Take a clear photo of the bank deposit slip or transfer receipt. Large photos are made smaller automatically.</p>
           </div>
         </fieldset>
 

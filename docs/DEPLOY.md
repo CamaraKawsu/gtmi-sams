@@ -79,3 +79,23 @@ SAMS is built for MySQL 8. TiDB is MySQL-compatible but not identical, and I cou
 - [ ] Admin password is long and not used anywhere else
 - [ ] No `@sams.local` demo accounts exist on the live site
 - [ ] `/api/health?db=1` shows `db: true`
+
+## Email notices to students (optional)
+
+The **Notify students** button on a class saves a notice (students see it when they sign in), gives WhatsApp
+and call links, and sends email when an email service is connected. Without one, everything except the emails works.
+
+Free option: **Brevo** (300 emails a day).
+1. Create a Brevo account, verify your sender email, then open **SMTP & API** and copy the SMTP login and key.
+2. In Render, open the service, then **Environment**, and add:
+   - `SMTP_HOST` = `smtp-relay.brevo.com`
+   - `SMTP_PORT` = `587`
+   - `SMTP_USER` = your SMTP login
+   - `SMTP_PASS` = your SMTP key
+   - `MAIL_FROM` = `GTMI <your verified sender email>`
+3. Save. Render redeploys. Open **Classes**, choose **Notify students**, and the email box becomes available.
+
+## Bank receipts
+
+Applicants can attach a photo or PDF of the bank receipt. It is stored in the database (photos are shrunk to
+under 1.5 MB first). The admin sees it with **View the bank receipt** in the approval dialog.

@@ -257,6 +257,19 @@ el('student-logout-btn').addEventListener('click', async () => {
   location.reload();
 });
 
+async function loadStudentNotices() {
+  const box = el('student-notices');
+  if (!box) return;
+  try {
+    const rows = await Api.request('/api/students/me/notices');
+    if (!rows.length) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = `<h2>Notices from GTMI</h2>${rows.map((n) => `<div class="notice-item"><strong>${escapeHtml(n.subject)}</strong>
+      <span class="person-sub">${escapeHtml(new Date(n.createdAt).toLocaleDateString('en-GB'))}</span>
+      <p style="white-space:pre-line;margin:6px 0 0">${escapeHtml(n.body)}</p></div>`).join('')}`;
+  } catch { box.hidden = true; }
+}
+
 async function loadStudentPortal(user) {
   el('student-user-name').textContent = user?.fullName || user?.email || 'Signed in';
   const summaryEl = el('student-summary');
@@ -273,6 +286,7 @@ async function loadStudentPortal(user) {
 
     const transcript = await Api.request(`/api/students/${me.id}/transcript`);
     renderStudentTranscript(transcriptEl, transcript);
+    loadStudentNotices();
     loadStudentAttendance(); // separate card; a failure here must not hide the transcript
   } catch (err) {
     if (err.message === 'SESSION_EXPIRED') {
@@ -579,6 +593,9 @@ const COLUMNS = {
       } },
     { header: 'Dates',     cell: (r) => r.startDate ? `<div class="person"><span>${escapeHtml(fmtDate(r.startDate))}</span><span class="person-sub">to ${escapeHtml(fmtDate(r.endDate) || '—')}</span>${r.wrapUpEnd && r.status === 'ACTIVE' ? `<span class="person-sub">wrap-up until ${escapeHtml(fmtDate(r.wrapUpEnd))}</span>` : ''}</div>` : '<span class="person-sub">Not started yet</span>' },
     { header: 'Modules',   cell: (r) => `<span class="count-pill ${r.modules ? '' : 'count-zero'}">${r.modules}</span>` },
+    { header: 'Instructor', cell: (r) => !r.modules ? '<span class="person-sub">Set when the class starts</span>'
+        : r.instructors?.length ? `${escapeHtml(r.instructors.join(', '))}${r.unassignedModules ? `<span class="person-sub">${r.unassignedModules} module${r.unassignedModules === 1 ? '' : 's'} unassigned</span>` : ''}`
+        : '<span class="status-badge status-unassigned">Unassigned</span>' },
   ],
   courses: [
     { header: 'Module',    cell: (r) => moduleCell(r.code, r.title) },
@@ -649,6 +666,7 @@ function renderTable(rows) {
       ? `<td class="row-actions">
            ${showTranscript ? `<a class="row-btn" href="${Api.apiBase}/api/transcripts/${id}/print?token=${encodeURIComponent(Api.getAccessToken())}" target="_blank" rel="noopener">Transcript</a>` : ''}
            ${currentSection === 'cohorts' && row.orientation?.required && row.status !== 'COMPLETED' && currentUserRole === 'ADMIN' ? `<button type="button" class="row-btn" data-action="orientation" data-id="${id}">Orientation</button>` : ''}
+           ${currentSection === 'cohorts' && row.status !== 'COMPLETED' && currentUserRole === 'ADMIN' ? `<button type="button" class="row-btn" data-action="instructor" data-id="${id}">Instructor</button><button type="button" class="row-btn" data-action="notify" data-id="${id}">Notify students</button>` : ''}
            ${currentSection === 'cohorts' && row.status === 'FORMING' ? `<button type="button" class="row-btn row-btn-primary" data-action="start" data-id="${id}">Start class</button>` : ''}
            ${currentSection === 'cohorts' && row.status === 'ACTIVE' ? `<button type="button" class="row-btn" data-action="complete" data-id="${id}">Complete</button>` : ''}
            ${currentSection === 'lecturers' ? `<button type="button" class="row-btn" data-action="workload" data-id="${id}">Workload</button>` : ''}
@@ -675,6 +693,8 @@ el('table-wrap').addEventListener('click', (e) => {
   if (btn.dataset.action === 'reset') resetPassword(row);
   if (btn.dataset.action === 'start') startCohort(row);
   if (btn.dataset.action === 'orientation') openOrientation(row);
+  if (btn.dataset.action === 'instructor') openClassInstructor(row);
+  if (btn.dataset.action === 'notify') openNotify(row);
   if (btn.dataset.action === 'complete') completeCohort(row);
 });
 
@@ -695,7 +715,7 @@ async function startCohort(row, force = false) {
     openInfoModal('Class started', `
       <p><strong>${escapeHtml(groupName(r.cohort.code))}</strong> is now running.</p>
       <p class="reset-line"><span class="person-sub">Students registered</span><br><strong>${r.students}</strong></p>
-      <p class="reset-line"><span class="person-sub">Modules set up</span><br><strong>${r.modulesCreated}</strong> new — assign instructors under <em>Offerings</em>.</p>
+      <p class="reset-line"><span class="person-sub">Modules set up</span><br><strong>${r.modulesCreated}</strong> new — use the <em>Instructor</em> button on this class to put one instructor in charge of all of them.</p>
       <p class="reset-line"><span class="person-sub">Dates</span><br><strong>${escapeHtml(fmtDate(r.cohort.startDate))}</strong> to <strong>${escapeHtml(fmtDate(r.cohort.endDate) || '—')}</strong></p>`);
   } catch (err) {
     if (err.data?.needsForce || /Start anyway/.test(err.message || '')) {
@@ -735,6 +755,94 @@ async function openOrientation(row) {
       } catch (err) { const m = document.getElementById('ori-err'); m.textContent = err.message || 'Could not save.'; m.hidden = false; }
     });
   } catch (err) { alert(err.message || 'Could not load orientation.'); }
+}
+
+// One instructor takes every module of a class. Marks are still entered module by module.
+async function openClassInstructor(row) {
+  try {
+    const list = normalizeList(await Api.request('/api/lecturers?pageSize=100'));
+    openInfoModal(`Instructor: ${groupName(row.code)}`, `
+      <p>The instructor you choose is put in charge of <strong>all ${row.modules || 'the'} modules</strong> of this class and will see them under Attendance and Scores. Each module is still scored separately.</p>
+      ${row.modules ? '' : '<p class="person-sub">This class has no modules yet. They are created when the class starts. You can choose the instructor again afterwards.</p>'}
+      <form id="ci-form" class="approve-form">
+        <label>Instructor
+          <select id="ci-select"><option value="">Select an instructor…</option>${list.map((l) => `<option value="${escapeHtml(String(l.id))}">${escapeHtml(lecturerName(l))}</option>`).join('')}</select>
+        </label>
+        <p class="error-text" id="ci-err" hidden></p>
+        <button class="btn-primary" type="submit" ${row.modules ? '' : 'disabled'}>Assign to all modules</button>
+      </form>`);
+    document.getElementById('ci-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('ci-select').value;
+      const err = document.getElementById('ci-err');
+      if (!id) { err.textContent = 'Choose an instructor.'; err.hidden = false; return; }
+      try {
+        await Api.request(`/api/cohorts/${row.id}/instructor`, { method: 'PUT', body: JSON.stringify({ lecturerId: id }) });
+        el('info-modal').hidden = true;
+        await loadSection(currentSection);
+      } catch (ex) { err.textContent = ex.message || 'Could not assign.'; err.hidden = false; }
+    });
+  } catch (err) { alert(err.message || 'Could not load instructors.'); }
+}
+
+// Tell a class about orientation or the start date: email, a notice in the student portal, WhatsApp links.
+async function openNotify(row) {
+  const today = new Date().toISOString().slice(0, 10);
+  openInfoModal(`Notify students: ${groupName(row.code)}`, `
+    <form id="nt-form" class="approve-form">
+      <label>What is it about?
+        <select id="nt-kind"><option value="ORIENTATION">Orientation</option><option value="CLASS_START">Class is starting</option><option value="GENERAL">Other notice</option></select>
+      </label>
+      <label>Date <input type="date" id="nt-date" value="${today}"></label>
+      <label>Time <input id="nt-time" placeholder="e.g. 10:00"></label>
+      <label>Where <input id="nt-venue" placeholder="e.g. GTMI Kanifing campus"></label>
+      <p class="person-sub" id="nt-who">Loading…</p>
+      <label>Subject <input id="nt-subject"></label>
+      <label>Message <textarea id="nt-body" rows="7" style="font:inherit;padding:8px 10px;border:1px solid var(--line-strong,#c9c3b2)"></textarea></label>
+      <label class="ap-check"><input type="checkbox" id="nt-email" checked> Send by email</label>
+      <p class="error-text" id="nt-err" hidden></p>
+      <button class="btn-primary" type="submit" id="nt-send">Send notice</button>
+    </form>
+    <div id="nt-result"></div>`);
+  const q = () => new URLSearchParams({ kind: document.getElementById('nt-kind').value, date: document.getElementById('nt-date').value, time: document.getElementById('nt-time').value.trim(), venue: document.getElementById('nt-venue').value.trim() });
+  let cfg = { emailConfigured: false };
+  const refill = async () => {
+    try {
+      const d = await Api.request(`/api/cohorts/${row.id}/notice-defaults?${q()}`);
+      cfg = d;
+      document.getElementById('nt-subject').value = d.subject;
+      document.getElementById('nt-body').value = d.body;
+      document.getElementById('nt-who').textContent = `${d.students} student${d.students === 1 ? '' : 's'} in this class: ${d.withEmail} with an email address, ${d.withPhone} with a phone number.${d.emailConfigured ? '' : ' Email sending is not set up yet, so only the portal notice and WhatsApp links will be available.'}`;
+      document.getElementById('nt-email').disabled = !d.emailConfigured;
+      if (!d.emailConfigured) document.getElementById('nt-email').checked = false;
+    } catch (ex) { document.getElementById('nt-who').textContent = ex.message || 'Could not load the suggested message.'; }
+  };
+  await refill();
+  ['nt-kind', 'nt-date', 'nt-time', 'nt-venue'].forEach((id) => document.getElementById(id).addEventListener('change', refill));
+  document.getElementById('nt-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = document.getElementById('nt-err'); err.hidden = true;
+    const btn = document.getElementById('nt-send'); btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      const r = await Api.request(`/api/cohorts/${row.id}/notices`, { method: 'POST', body: JSON.stringify({
+        kind: document.getElementById('nt-kind').value,
+        subject: document.getElementById('nt-subject').value.trim(),
+        body: document.getElementById('nt-body').value.trim(),
+        eventDate: document.getElementById('nt-date').value || undefined,
+        eventTime: document.getElementById('nt-time').value.trim() || undefined,
+        venue: document.getElementById('nt-venue').value.trim() || undefined,
+        sendEmail: document.getElementById('nt-email').checked,
+      }) });
+      document.getElementById('nt-form').hidden = true;
+      document.getElementById('nt-result').innerHTML = `
+        <p><strong>Notice saved.</strong> Students see it when they sign in.</p>
+        <p>${r.emailConfigured ? `Emails sent: <strong>${r.sent}</strong> of ${r.total}${r.failed ? ` (${r.failed} failed)` : ''}.` : 'Email is not set up, so no emails were sent.'}</p>
+        <p class="person-sub">Anyone who still needs a message can be reached on WhatsApp or by phone:</p>
+        <div class="ori-list">${r.people.map((p) => `<div class="ori-row"><span>${escapeHtml(p.name)} ${p.emailed ? '<span class="person-sub">emailed</span>' : ''}</span>
+          ${p.whatsapp ? `<a class="row-btn" href="${escapeHtml(p.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+          ${p.phone ? `<a class="row-btn" href="tel:${escapeHtml(p.phone)}">Call ${escapeHtml(p.phone)}</a>` : '<span class="person-sub">no phone</span>'}</div>`).join('')}</div>`;
+    } catch (ex) { err.textContent = ex.message || 'Could not send the notice.'; err.hidden = false; btn.disabled = false; btn.textContent = 'Send notice'; }
+  });
 }
 
 async function completeCohort(row) {
@@ -1094,6 +1202,7 @@ function openApproveDialog(btn) {
   openInfoModal(`Approve ${a.firstName} ${a.lastName}`, a.fee ? `
     <p>A place in a class is confirmed only after at least <strong>${fmt(a.fee.minimum)} ${escapeHtml(a.fee.currency)}</strong> (${a.fee.percent}% of ${fmt(a.fee.amount)} ${escapeHtml(a.fee.currency)}) has been paid into an official GTMI bank account. GTMI takes no cash.</p>
     ${declared}
+    ${a.hasReceipt ? '<p class="ap-declared"><button type="button" class="row-btn" id="ap-view-receipt">View the bank receipt the applicant uploaded</button></p>' : '<p class="ap-declared">No bank receipt was uploaded. Check the reference against the bank record.</p>'}
     <form id="approve-form" class="approve-form">
       <label>Amount paid (${escapeHtml(a.fee.currency)}) *<input type="number" step="any" id="ap-amount" required placeholder="at least ${a.fee.minimum}" value="${a.paymentAmount ? Number(a.paymentAmount) : ''}"></label>
       <label>Bank slip / transfer reference * <span class="person-sub">the proof of payment</span><input id="ap-receipt" required value="${escapeHtml(a.paymentRef || '')}"></label>
@@ -1103,6 +1212,14 @@ function openApproveDialog(btn) {
       <p class="error-text" id="ap-err" hidden></p>
       <button class="btn-primary" type="submit">Payment verified: approve and confirm place</button>
     </form>` : `<p class="error-text">No fee has been set for ${escapeHtml(a.programme?.code || 'this programme')} yet. Set it on the Programmes screen first.</p>`);
+  const viewBtn = document.getElementById('ap-view-receipt');
+  if (viewBtn) viewBtn.addEventListener('click', async () => {
+    try {
+      const res = await fetch(`${Api.apiBase}/api/admissions/${encodeURIComponent(a.id)}/receipt`, { headers: { Authorization: `Bearer ${Api.getAccessToken()}` } });
+      if (!res.ok) throw new Error('The receipt could not be opened.');
+      window.open(URL.createObjectURL(await res.blob()), '_blank', 'noopener');
+    } catch (ex) { alert(ex.message); }
+  });
   const form = document.getElementById('approve-form');
   if (!form) return;
   form.addEventListener('submit', async (e) => {

@@ -19,7 +19,7 @@ router.get('/', async (req, res, next) => {
     const applicants = await prisma.applicant.findMany({
       where: { status },
       orderBy: { appliedAt: 'asc' },
-      include: { programme: { select: { code: true, name: true } } },
+      include: { programme: { select: { code: true, name: true } }, proof: { select: { id: true, mimeType: true } } },
     });
     // Show the amount needed to secure a place, so the approve dialog can say it.
     const fees = {};
@@ -29,7 +29,19 @@ router.get('/', async (req, res, next) => {
         fees[a.programmeId] = f ? { amount: Number(f.amount), currency: f.currency, minimum: minimumRequired(f.amount), percent: MIN_PAYMENT_PERCENT } : null;
       }
     }
-    res.json(applicants.map((a) => ({ ...a, fee: fees[a.programmeId], uniform: uniformRequired(a.programme?.code) })));
+    res.json(applicants.map(({ proof, ...a }) => ({ ...a, hasReceipt: Boolean(proof), fee: fees[a.programmeId], uniform: uniformRequired(a.programme?.code) })));
+  } catch (err) { next(err); }
+});
+
+/** GET /api/admissions/:id/receipt — the bank receipt the applicant uploaded. */
+router.get('/:id/receipt', async (req, res, next) => {
+  try {
+    const p = await prisma.paymentProof.findUnique({ where: { applicantId: req.params.id } });
+    if (!p) return res.status(404).json({ error: 'No bank receipt was uploaded for this application.' });
+    res.set('Content-Type', p.mimeType);
+    res.set('Content-Disposition', 'inline');
+    res.set('Cache-Control', 'private, no-store');
+    res.send(Buffer.from(p.data));
   } catch (err) { next(err); }
 });
 

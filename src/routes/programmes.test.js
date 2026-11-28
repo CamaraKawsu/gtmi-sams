@@ -22,3 +22,10 @@ test('delete is refused while modules, classes or students exist',async()=>{
   counts={course:0,student:0,cohort:0}; assert.equal((await call('DELETE','/api/programmes/P1')).status,200);
   assert.equal((await call('DELETE','/api/programmes/P1','LECTURER')).status,403);
 });
+test('a fee on create/edit is saved as a new fee row, not on the programme',async()=>{
+  const fees=[]; fake.feeStructure={findFirst:async()=>null,create:async(a)=>{fees.push(a.data);return a.data}};
+  fake.programme.create=async(a)=>({id:'P9',...a.data});
+  const r=await call('POST','/api/programmes','ADMIN',{code:'VED',name:'Video Editing',durationMonths:3,fee:4000});
+  assert.equal(r.status,201); assert.equal(fees[0].amount,4000); assert.equal(fees[0].programmeId,'P9'); assert.equal(fees[0].currency,'GMD');
+  assert.equal('fee' in (await r.json()),false);
+});

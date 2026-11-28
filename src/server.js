@@ -43,6 +43,8 @@ const app = express();
 
 app.use(helmet());
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173', credentials: true }));
+// Receipts are photos sent as base64, so that one route accepts a larger body.
+app.use('/api/public/receipt', express.json({ limit: '3mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 app.set('trust proxy', 1);
