@@ -49,12 +49,22 @@ const CATALOG = {
     next: null,
   },
   MMD: {
-    track: 'ICT', level: null, levelLabel: 'Creative skills',
-    tagline: 'A broad creative course: design, video, audio, animation and the web.',
+    track: 'ICT', level: null, levelLabel: 'Diploma',
+    tagline: 'Graphic design and video editing in one diploma: from logos and branding to promo videos.',
     outcomes: [
-      'Combine graphics, video, audio and animation in one project',
-      'Produce content for social media, business and broadcast',
-      'Build a portfolio across several media',
+      'Design logos, brand identities, flyers and social media campaigns',
+      'Edit and finish promotional videos with titles, colour and audio',
+      'Combine design and video into a complete client project and portfolio',
+    ],
+    next: null,
+  },
+  CYS: {
+    track: 'ICT', level: null, levelLabel: 'Technical skills',
+    tagline: 'Learn to defend networks, systems and web applications.',
+    outcomes: [
+      'Understand threats, risks and how attacks work',
+      'Secure networks, systems and web applications',
+      'Respond to incidents and test security ethically',
     ],
     next: null,
   },
@@ -200,7 +210,7 @@ const GTMI_PROGRAMMES = [
       'Web Development with HTML, CSS, and JavaScript',
     ] },
   // Added by GTMI (Nov 2026): 4 months, 6,000 GMD, orientation required, no uniform.
-  { code: 'VED', name: 'Video Editing & Photography', level: 1, durationMonths: 4, fee: 6000,
+  { code: 'VED', name: 'Video Editing & Photography', level: 1, durationMonths: 4, fee: 6000, renameFrom: 'Video Editing',
     modules: [
       'Introduction to Video Production',
       'Editing Fundamentals',
@@ -221,16 +231,34 @@ const GTMI_PROGRAMMES = [
       'Branding, Print and Social Media Design',
       'Final Project and Portfolio',
     ] },
-  { code: 'MMD', name: 'Multimedia', level: 1, durationMonths: 6, fee: 10000,
+  // Diploma in Multimedia Design: GTMI's own curriculum (lecturer Mr. Sowe). One module per month.
+  // Software: Adobe Illustrator, Photoshop and Premiere Pro.
+  { code: 'MMD', name: 'Diploma in Multimedia Design', level: 1, durationMonths: 6, fee: 10000, renameFrom: 'Multimedia',
     modules: [
-      'Introduction to Multimedia and Digital Media',
-      'Graphic Design Essentials',
-      'Video Production and Editing',
-      'Audio Production and Sound Design',
-      '2D Animation and Motion Graphics',
-      'Web and Interactive Media Basics',
-      'Photography and Visual Storytelling',
-      'Final Project and Portfolio',
+      'Graphic Design Fundamentals',
+      'Branding and Advanced Design',
+      'Advanced Graphic and Digital Design',
+      'Video Editing Fundamentals',
+      'Advanced Video Editing',
+      'Multimedia Integration and Final Project',
+    ],
+    // First-release draft titles, replaced only where nobody has edited them.
+    legacyModules: [
+      'Introduction to Multimedia and Digital Media', 'Graphic Design Essentials', 'Video Production and Editing',
+      'Audio Production and Sound Design', '2D Animation and Motion Graphics', 'Web and Interactive Media Basics',
+      'Photography and Visual Storytelling', 'Final Project and Portfolio',
+    ] },
+  // Draft module list for the instructors to confirm.
+  { code: 'CYS', name: 'Cyber Security', level: 1, durationMonths: 6, fee: 15000,
+    modules: [
+      'Introduction to Cyber Security and Risk',
+      'Networking Fundamentals for Security',
+      'Operating Systems and Endpoint Security',
+      'Cryptography and Secure Communication',
+      'Network Defence: Firewalls, VPNs and Monitoring',
+      'Ethical Hacking and Penetration Testing Basics',
+      'Web Application Security',
+      'Incident Response, Forensics Basics and Capstone Project',
     ] },
 ];
 
@@ -264,8 +292,8 @@ async function ensureGtmiProgrammes(prisma, year = new Date().getFullYear()) {
         data: { code: def.code, name: def.name, fieldOfEducation: FIELD_ICT, durationMonths: def.durationMonths },
       });
       made.push(def.code);
-    } else if (programme.name === 'Video Editing' && def.code === 'VED' && prisma.programme.update) {
-      // The first release called it "Video Editing"; photography is part of the course.
+    } else if (def.renameFrom && programme.name === def.renameFrom && prisma.programme.update) {
+      // An earlier release used a shorter name; only that exact old name is replaced.
       programme = await prisma.programme.update({ where: { id: programme.id }, data: { name: def.name } });
     }
     const anyFee = await prisma.feeStructure.findFirst({ where: { programmeId: programme.id } });
@@ -274,8 +302,18 @@ async function ensureGtmiProgrammes(prisma, year = new Date().getFullYear()) {
     }
     for (let i = 0; i < def.modules.length; i++) {
       const code = `${def.code}-M${i + 1}`;
-      if (!(await prisma.course.findFirst({ where: { code } }))) {
+      const have = await prisma.course.findFirst({ where: { code } });
+      if (!have) {
         await prisma.course.create({ data: { code, title: def.modules[i], creditHours: 2, level: def.level, programmeId: programme.id } });
+      } else if (def.legacyModules && have.title === def.legacyModules[i] && have.title !== def.modules[i] && prisma.course.update) {
+        await prisma.course.update({ where: { id: have.id }, data: { title: def.modules[i] } });
+      }
+    }
+    // Draft modules beyond the official list are retired, but only if untouched and never taught.
+    for (let i = def.modules.length; def.legacyModules && i < def.legacyModules.length; i++) {
+      const extra = await prisma.course.findFirst({ where: { code: `${def.code}-M${i + 1}`, title: def.legacyModules[i], deletedAt: null } });
+      if (extra && prisma.course.update && prisma.courseOffering && (await prisma.courseOffering.count({ where: { courseId: extra.id } })) === 0) {
+        await prisma.course.update({ where: { id: extra.id }, data: { deletedAt: new Date() } });
       }
     }
     const open = await prisma.cohort.findFirst({ where: { programmeId: programme.id, status: 'FORMING', deletedAt: null } });
