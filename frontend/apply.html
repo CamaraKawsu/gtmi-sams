@@ -369,6 +369,19 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 @media (max-width: 760px) { .tx ul { position: static; } .hero { padding: 56px 20px 52px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
 .ok-note{background:#E8F5EF;border:1px solid #BFE0D1;padding:8px 12px;border-radius:8px}.warn-note{background:#FFF7EE;border:1px solid #F0D9BF;padding:8px 12px;border-radius:8px}
+
+/* ---------- v51 brand banner ---------- */
+.brand-banner { text-align: center; margin: 0 auto 34px; position: relative; }
+.brand-banner .logo-wrap { display: inline-block; margin-bottom: 14px; }
+.brand-banner .logo-wrap img { display: block; width: clamp(170px, 34vw, 270px); height: auto; filter: drop-shadow(0 0 26px rgba(80,190,230,.55)) drop-shadow(0 10px 22px rgba(0,0,0,.35)); }
+.brand-banner .big { font-family: var(--font-serif); font-weight: 700; font-size: clamp(84px, 21vw, 190px); line-height: .9; letter-spacing: .06em; margin: 0; padding-left: .06em;
+  background: linear-gradient(180deg, #FFFFFF 10%, #BFEDE0 55%, #E9C46A 120%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 24px rgba(0,0,0,.35)); }
+.brand-banner .full { font-family: var(--font-sans); font-weight: 700; font-size: clamp(12px, 2.9vw, 20px); letter-spacing: .22em; text-transform: uppercase; color: #fff; margin: 18px auto 0; max-width: 820px; line-height: 1.6; }
+.brand-banner .rule { width: 90px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, #E9C46A, #F4A261); margin: 18px auto 14px; }
+.brand-banner .where { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: clamp(14px, 3.4vw, 18px); color: #F4E3B1; letter-spacing: .04em; }
+.brand-banner .where svg { width: 18px; height: 18px; flex: none; }
+.brand-banner .since { display: block; margin-top: 8px; font-size: 12.5px; letter-spacing: .24em; text-transform: uppercase; color: #9FD4C4; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -386,6 +399,14 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 </div>
 
 <header class="hero">
+  <div class="brand-banner">
+    <span class="logo-wrap"><img src="img/gtmi-logo.png" alt="GTMI logo" width="270" height="140"></span>
+    <h2 class="big" aria-label="GTMI">GTMI</h2>
+    <p class="full">Gambia Telecommunications &amp; Multimedia Institute</p>
+    <div class="rule" aria-hidden="true"></div>
+    <span class="where"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg>Kanifing Institutional Area, The Gambia</span>
+    <span class="since">Building professional skills since 1991</span>
+  </div>
   <p class="eyebrow">Centre of Excellence for Professional Skills Development</p>
   <h1>Apply in minutes. Pay at the bank. Know where you stand every day.</h1>
   <p class="lead">Gambia Telecommunications and Multimedia Institute. Apply online, pay into an official GTMI bank account, and follow your place step by step until your class starts. No queues. No cash. No guessing.</p>
