@@ -201,7 +201,15 @@ section[id], .tool { scroll-margin-top: 74px; }
 .topbar nav a { color: #D8DCE8; text-decoration: none; font-size: 13.5px; }
 .topbar nav a:hover { color: #fff; }
 .topbar nav a.nav-cta { background: var(--teal); color: #fff; padding: 7px 14px; border-radius: 6px; font-weight: 600; }
-@media (max-width: 760px) { .topbar nav a.nav-hide { display: none; } }
+/* Phones: the menu drops to its own row and wraps, so every link (including Sign in) is visible without scrolling. */
+@media (max-width: 760px) {
+  .topbar { flex-wrap: wrap; row-gap: 4px; }
+  .topbar nav { width: 100%; flex-wrap: wrap; gap: 6px 16px; padding: 6px 0 4px; }
+  .topbar nav a { font-size: 14px; padding: 6px 0; }
+  .topbar nav a.staff-link { border: 1px solid #4B5A7A; border-radius: 6px; padding: 6px 12px; }
+  .topbar nav a.nav-cta { order: -1; }
+  section[id], .tool { scroll-margin-top: 110px; }
+}
 .hero h1 { max-width: 780px; margin-left: auto; margin-right: auto; }
 .strip { background: #F3F8F6; border-bottom: 1px solid #D5E6E0; }
 .strip .wrap { padding-top: 14px; padding-bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; justify-content: center; font-size: 13.5px; }
