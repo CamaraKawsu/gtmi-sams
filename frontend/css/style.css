@@ -959,3 +959,5 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .table-wrap { overflow-x: hidden; }
   table:not(.table-rich) { display: block; overflow-x: auto; max-width: 100%; }
 }
+.ap-replace { font-size: .88rem; color: #566070; }
+.ap-replace summary { cursor: pointer; padding: 6px 0; }

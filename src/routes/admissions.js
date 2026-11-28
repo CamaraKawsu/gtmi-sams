@@ -83,7 +83,14 @@ const approveSchema = z.object({
 
 router.post('/:id/approve', async (req, res, next) => {
   try {
-    const parsedBody = approveSchema.safeParse(req.body || {});
+    // Either a slip reference or an attached bank receipt is proof of payment. When the office
+    // has a receipt on file, the typed reference is optional.
+    const body = req.body || {};
+    if (body.payment && !String(body.payment.receiptNo || '').trim()) {
+      const proof = await prisma.paymentProof.findUnique({ where: { applicantId: req.params.id }, select: { id: true } });
+      if (proof) body.payment = { ...body.payment, receiptNo: 'SEE ATTACHED RECEIPT' };
+    }
+    const parsedBody = approveSchema.safeParse(body);
     if (!parsedBody.success) {
       return res.status(400).json({ error: parsedBody.error.issues[0]?.message || 'Record the payment: at least 50% of the fee, with the bank slip reference.' });
     }

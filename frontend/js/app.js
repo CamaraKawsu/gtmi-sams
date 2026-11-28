@@ -1230,8 +1230,8 @@ function openApproveDialog(btn) {
     ${a.hasReceipt ? '<p class="ap-declared"><button type="button" class="row-btn" id="ap-view-receipt">View the bank receipt the applicant uploaded</button></p>' : '<p class="ap-declared">No bank receipt was uploaded. Check the reference against the bank record.</p>'}
     <form id="approve-form" class="approve-form">
       <label>Amount paid (${escapeHtml(a.fee.currency)}) *<input type="number" step="any" id="ap-amount" required placeholder="at least ${a.fee.minimum}" value="${a.paymentAmount ? Number(a.paymentAmount) : ''}"></label>
-      <label>Bank slip / transfer reference * <span class="person-sub">the proof of payment</span><input id="ap-receipt" required value="${escapeHtml(a.paymentRef || '')}"></label>
-      <label>Attach the bank receipt (photo or PDF) <span class="person-sub">${a.hasReceipt ? 'one is already attached; choosing a file replaces it' : 'the best evidence of payment'}</span><input type="file" id="ap-file" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
+      <label>Bank slip / transfer reference <span id="ap-ref-note" class="person-sub">${a.hasReceipt ? 'optional: a bank receipt is already attached' : 'required unless you attach the receipt below'}</span><input id="ap-receipt" ${a.hasReceipt ? '' : 'required'} value="${escapeHtml(a.paymentRef || '')}"></label>
+      ${a.hasReceipt ? `<details class="ap-replace"><summary>The student's receipt is already attached. Replace it (not needed)</summary><label>Choose a different photo or PDF <input type="file" id="ap-file" accept="image/jpeg,image/png,image/webp,application/pdf"></label></details>` : `<label>Attach the bank receipt (photo or PDF) <span class="person-sub">optional: use it for a slip the student sent by WhatsApp, email or on paper</span><input type="file" id="ap-file" accept="image/jpeg,image/png,image/webp,application/pdf"></label>`}
       <label>Bank<input id="ap-branch" value="${escapeHtml(a.paymentBank || '')}"></label>
       <label>Payment date<input type="date" id="ap-date" value="${a.paymentDate ? new Date(a.paymentDate).toISOString().slice(0, 10) : today}"></label>
       ${a.uniform ? `<label class="ap-check"><input type="checkbox" id="ap-employed"> Official letter of employment handed in (formally employed: uniform exemption)${a.isEmployed ? ' <span class="person-sub">The applicant says they are employed.</span>' : ''}</label>` : ''}
@@ -1248,6 +1248,15 @@ function openApproveDialog(btn) {
   });
   const form = document.getElementById('approve-form');
   if (!form) return;
+  // A reference is only needed when there is no receipt (already on file, or chosen now).
+  const refBox = document.getElementById('ap-receipt');
+  const fileBox = document.getElementById('ap-file');
+  const syncRef = () => {
+    const haveReceipt = a.hasReceipt || Boolean(fileBox && fileBox.files[0]);
+    refBox.required = !haveReceipt;
+    document.getElementById('ap-ref-note').textContent = haveReceipt ? 'optional: a bank receipt is attached' : 'required unless you attach the receipt below';
+  };
+  if (fileBox) fileBox.addEventListener('change', syncRef);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const err = document.getElementById('ap-err');
@@ -1263,7 +1272,7 @@ function openApproveDialog(btn) {
       employmentLetterReceived: Boolean(document.getElementById('ap-employed')?.checked),
     };
     try {
-      const file = document.getElementById('ap-file').files[0];
+      const file = document.getElementById('ap-file')?.files[0];
       if (file) {
         const packed = await packReceipt(file);
         await Api.request(`/api/admissions/${encodeURIComponent(a.id)}/receipt`, { method: 'PUT', body: JSON.stringify(packed) });

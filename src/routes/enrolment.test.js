@@ -2,6 +2,7 @@ process.env.JWT_ACCESS_SECRET = 'x'; process.env.JWT_REFRESH_SECRET = 'y';
 const path = require('path');
 const root = path.resolve(__dirname, '../..');
 const U = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+let hasProof = false;
 const db = { users: [], students: [], payments: [], audit: [], applicantStatus: 'PENDING', cohortStudents: [], cohortStatus: 'FORMING', programmeCode: 'CTE' };
 const fake = {
   applicant: {
@@ -16,6 +17,7 @@ const fake = {
   },
   feeStructure: { findFirst: async () => ({ id: U(50), amount: 10000, currency: 'GMD' }) },
   payment: { create: async ({ data }) => { db.payments.push(data); } },
+  paymentProof: { findUnique: async () => (hasProof ? { id: 'proof1' } : null) },
   auditLog: { create: async (a) => { db.audit.push(a.data); } },
   cohort: {
     findFirst: async ({ where }) => (where.id === U(60)
@@ -55,6 +57,13 @@ test('approve: under 50% is refused and rolled back', async () => {
 test('approve: no receipt number is refused', async () => {
   const r = await call('POST', `/api/admissions/${U(1)}/approve`, { payment: { amount: 6000, receiptNo: '' } });
   assert.equal(r.status, 400); assert.equal(db.students.length, 0);
+});
+test('approve: a bank receipt on file is enough when no reference is typed', async () => {
+  hasProof = true;
+  const r = await call('POST', `/api/admissions/${U(1)}/approve`, { payment: { amount: 5000, receiptNo: '' } });
+  hasProof = false;
+  assert.equal(r.status, 200); assert.equal(db.payments[0].receiptNo, 'SEE ATTACHED RECEIPT');
+  db.users.length = 0; db.students.length = 0; db.payments.length = 0; // leave the shared state clean for the next test
 });
 test('approve: 50% with a bank slip reference creates the student and records the payment', async () => {
   const r = await call('POST', `/api/admissions/${U(1)}/approve`, { payment: { amount: 5000, receiptNo: 'GTMI-0412', bankRec: 'SLIP-9' }, employmentLetterReceived: true });
