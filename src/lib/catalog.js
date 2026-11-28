@@ -30,10 +30,10 @@ const CATALOG = {
   },
   VED: {
     track: 'ICT', level: null, levelLabel: 'Creative skills',
-    tagline: 'Learn to edit video, sound and graphics for social media, business and broadcast.',
+    tagline: 'Learn to shoot, edit and finish video and photos for social media, business and broadcast.',
     outcomes: [
       'Plan, edit and export a complete video project',
-      'Clean and mix audio, add titles and correct colour',
+      'Take and retouch professional photographs',
       'Build a portfolio of finished work',
     ],
     next: null,
@@ -180,7 +180,7 @@ const GTMI_PROGRAMMES = [
       'Web Development with HTML, CSS, and JavaScript',
     ] },
   // Added by GTMI (Nov 2026): 4 months, 6,000 GMD, orientation required, no uniform.
-  { code: 'VED', name: 'Video Editing', level: 1, durationMonths: 4, fee: 6000,
+  { code: 'VED', name: 'Video Editing & Photography', level: 1, durationMonths: 4, fee: 6000,
     modules: [
       'Introduction to Video Production',
       'Editing Fundamentals',
@@ -188,6 +188,8 @@ const GTMI_PROGRAMMES = [
       'Titles, Graphics and Colour',
       'Social Media and Mobile Editing',
       'Final Project and Portfolio',
+      'Photography Fundamentals',
+      'Photo Editing and Retouching',
     ] },
 ];
 
@@ -221,6 +223,9 @@ async function ensureGtmiProgrammes(prisma, year = new Date().getFullYear()) {
         data: { code: def.code, name: def.name, fieldOfEducation: FIELD_ICT, durationMonths: def.durationMonths },
       });
       made.push(def.code);
+    } else if (programme.name === 'Video Editing' && def.code === 'VED' && prisma.programme.update) {
+      // The first release called it "Video Editing"; photography is part of the course.
+      programme = await prisma.programme.update({ where: { id: programme.id }, data: { name: def.name } });
     }
     const anyFee = await prisma.feeStructure.findFirst({ where: { programmeId: programme.id } });
     if (!anyFee) {
