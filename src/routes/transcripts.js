@@ -1,3 +1,4 @@
+const { fullName } = require('../lib/names');
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
@@ -125,7 +126,7 @@ router.get('/:studentId/print', requireRole('ADMIN'), async (req, res, next) => 
       tel: '4376133',
       firstName: data.student.firstName,
       lastName: data.student.lastName,
-      studentName: `${data.student.firstName} ${data.student.lastName}`,
+      studentName: fullName(data.student),
       enrolmentNo: data.student.matricNumber,
       programmeFull: `${data.student.programme.name} (${meta.awardNo})`,
       programmeShort: `${meta.short} (${meta.awardNo})`,

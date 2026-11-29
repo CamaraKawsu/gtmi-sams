@@ -1,3 +1,4 @@
+const { fullName } = require('./names');
 const prisma = require('./prisma');
 const { computeAggregateAward, computeModuleTotal, assignGrade } = require('./grading');
 
@@ -100,7 +101,7 @@ async function buildResultsByStudent({ programmeCode, q } = {}) {
     return {
       id: st.id,
       matricNumber: st.matricNumber,
-      student: `${st.firstName} ${st.lastName}`,
+      student: fullName(st),
       programme: { code: st.programme.code, name: st.programme.name },
       modulesTotal: modules.length,
       modulesGraded: graded.length,

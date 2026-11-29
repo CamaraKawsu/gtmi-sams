@@ -38,10 +38,22 @@ const BANK_ACCOUNTS = [
   { bank: 'Guarantee Trust Bank (GTB)', number: '201103969110' },
   { bank: 'Trust Bank Ltd (TBL)', number: '11010724601' },
   { bank: 'Ecobank', number: '6240041410' },
+  { bank: 'Access Bank', number: '0040010000551' }, // listed on GTMI's website and printed application form
 ];
+
+/** Application fee: D200, non-refundable, paid together with the tuition payment. */
+const APPLICATION_FEE = 200;
 const CONTACT = {
-  phone: ['(220) 4390660', '(220) 4375326'], fax: '(220) 4390659',
-  email: 'info@gtmi.gm', website: 'www.gtmi.gm', address: 'Kanifing, The Gambia',
+  phone: ['+220 439 6789', '+220 439 5776', '+220 439 0661', '+220 439 5312'],
+  landline: '+220 439 6789', // calls only, no WhatsApp
+  whatsapp: '2204395776',
+  email: 'info@gtmi.edu.gm', website: 'www.gtmi.gm', address: 'Kanifing Institutional Area, Kanifing North, The Gambia',
+  campuses: [
+    { name: 'GTMI Kanifing (main campus)', address: 'Kanifing Institutional Area, Kanifing North, The Gambia', phone: '+220 439 0661' },
+    { name: 'GTMI Basse', address: 'Gambia College Annex, Basse, Mansajang Kunda, URR, The Gambia', phone: '+220 566 9335' },
+  ],
+  // Set GTMI's real office hours here (or with OFFICE_HOURS in Render). Shown only when filled in.
+  officeHours: process.env.OFFICE_HOURS || 'Monday to Thursday 8:00 AM to 4:00 PM · Friday 8:00 AM to 12:30 PM · Saturday and Sunday closed',
 };
 
 /** The two signature lines on an official transcript. GTMI prints the post titles only, no names. */
@@ -78,6 +90,6 @@ const PUBLIC_RULES = {
 };
 
 module.exports = {
-  BANK_ACCOUNTS, CONTACT, SIGNATORIES, MIN_PAYMENT_PERCENT, FINAL_PAYMENT_MONTHS_BEFORE_END, DEFERRAL_TIERS, ORIENTATION_PROGRAMMES,
+  BANK_ACCOUNTS, APPLICATION_FEE, CONTACT, SIGNATORIES, MIN_PAYMENT_PERCENT, FINAL_PAYMENT_MONTHS_BEFORE_END, DEFERRAL_TIERS, ORIENTATION_PROGRAMMES,
   orientationRequired, uniformRequired, UNIFORM_PROGRAMMES, finalPaymentDue, PUBLIC_RULES,
 };

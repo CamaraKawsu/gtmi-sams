@@ -48,7 +48,7 @@ test('stats: counts only', async () => {
 });
 test('rules: includes the three official bank accounts and contact details', async () => {
   const d = await (await fetch(base + '/api/public/rules')).json();
-  assert.deepEqual(d.bankAccounts.map((b) => b.number), ['201103969110', '11010724601', '6240041410']);
-  assert.equal(d.contact.email, 'info@gtmi.gm');
+  assert.deepEqual(d.bankAccounts.map((b) => b.number), ['201103969110', '11010724601', '6240041410', '0040010000551']);
+  assert.equal(d.contact.email, 'info@gtmi.edu.gm');
   assert.ok(d.beforeYouPay.some((r) => /cash/i.test(r.text)));
 });

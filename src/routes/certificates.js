@@ -1,3 +1,4 @@
+const { fullName } = require('../lib/names');
 const express = require('express');
 const { z } = require('zod');
 const prisma = require('../lib/prisma');
@@ -23,7 +24,7 @@ const shape = (c) => ({
   handedOverAt: c.handedOverAt,
   collectedBy: c.collectedBy,
   notes: c.notes,
-  student: c.student ? { id: c.student.id, name: `${c.student.firstName} ${c.student.lastName}`, matricNumber: c.student.matricNumber } : null,
+  student: c.student ? { id: c.student.id, name: fullName(c.student), matricNumber: c.student.matricNumber } : null,
   programme: c.programme ? { code: c.programme.code, name: c.programme.name } : null,
   cohort: c.cohort ? { id: c.cohort.id, code: c.cohort.code, group: parseGroup(c.cohort.code)?.group ?? null, year: parseGroup(c.cohort.code)?.year ?? null } : null,
 });

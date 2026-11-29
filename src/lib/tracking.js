@@ -33,13 +33,13 @@ function buildTracking({ applicant, programme, student, cohort, admitted, minimu
 
   if (status === 'REJECTED') {
     headline = 'Your application was not accepted';
-    detail = 'Please contact the admissions office (info@gtmi.gm) to find out why and what you can do next.';
+    detail = 'Please contact the admissions office (info@gtmi.edu.gm) to find out why and what you can do next.';
   } else if (status === 'PENDING') {
     headline = 'We have your application';
     if (applicant.paymentRef) {
       detail = `You told us you paid${applicant.paymentAmount ? ` ${money(applicant.paymentAmount)}` : ''} (reference ${applicant.paymentRef}). GTMI is checking it against its bank record. Once it is verified your place is confirmed and you will see your class here.`;
     } else {
-      detail = `Your place is confirmed after you pay at least ${minimum ? money(minimum.amount, minimum.currency) : '50% of the fee'} into an official GTMI bank account and GTMI verifies it. Send your bank slip to info@gtmi.gm and quote your reference.`;
+      detail = `Your place is confirmed after you pay at least ${minimum ? money(minimum.amount, minimum.currency) : '50% of the fee'} into an official GTMI bank account and GTMI verifies it. Send your bank slip to info@gtmi.edu.gm and quote your reference.`;
     }
   } else if (!cohort) {
     headline = 'Your place is confirmed';

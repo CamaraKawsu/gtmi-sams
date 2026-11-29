@@ -1,3 +1,4 @@
+const { fullName } = require('../lib/names');
 const express = require('express');
 const { z } = require('zod');
 const argon2 = require('argon2');
@@ -114,7 +115,7 @@ router.post('/:id/approve', async (req, res, next) => {
         data: {
           email: applicant.email,
           passwordHash, mustChangePassword: true,
-          fullName: `${applicant.firstName} ${applicant.lastName}`,
+          fullName: fullName(applicant),
           role: 'STUDENT',
         },
       });
@@ -139,6 +140,7 @@ router.post('/:id/approve', async (req, res, next) => {
           ...(parsedBody.data.employmentLetterReceived && uniformRequired(applicant.programme.code) && { employmentLetterAt: new Date() }),
           matricNumber,
           firstName: applicant.firstName,
+          middleName: applicant.middleName || null,
           lastName: applicant.lastName,
           dateOfBirth: applicant.dateOfBirth,
           gender: applicant.gender,

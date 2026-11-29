@@ -1,3 +1,4 @@
+const { fullName } = require('../lib/names');
 const express = require('express');
 const argon2 = require('argon2');
 const { z } = require('zod');
@@ -19,6 +20,7 @@ router.use(requireAuth);
 const studentSchema = z.object({
   matricNumber: z.string().min(3),
   firstName: z.string().min(1),
+  middleName: z.string().trim().max(80).optional().nullable(),
   lastName: z.string().min(1),
   programmeId: z.string().uuid(),
   entryYear: z.number().int().min(2000).max(2100),
@@ -76,7 +78,7 @@ router.get('/', requireRole('ADMIN', 'LECTURER'), async (req, res, next) => {
         take: pageSize,
         orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
         select: {
-          id: true, matricNumber: true, firstName: true, lastName: true,
+          id: true, matricNumber: true, firstName: true, middleName: true, lastName: true,
           entryYear: true, status: true,
           programme: { select: { code: true, name: true } },
           cohort: { select: { code: true, status: true } },
@@ -238,7 +240,7 @@ router.post('/', requireRole('ADMIN'), async (req, res, next) => {
         data: {
           email: loginEmail,
           passwordHash, mustChangePassword: true,
-          fullName: `${parsed.data.firstName} ${parsed.data.lastName}`,
+          fullName: fullName(parsed.data),
           role: 'STUDENT',
         },
       });
@@ -247,6 +249,7 @@ router.post('/', requireRole('ADMIN'), async (req, res, next) => {
         data: {
           matricNumber: parsed.data.matricNumber,
           firstName: parsed.data.firstName,
+          middleName: parsed.data.middleName || null,
           lastName: parsed.data.lastName,
           programmeId: parsed.data.programmeId,
           cohortId: cohort.id,

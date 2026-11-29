@@ -108,6 +108,12 @@ p.section-sub { text-align: center; color: var(--text); max-width: 560px; margin
 .apply-form input:focus, .apply-form select:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 @media (max-width: 520px) { .field-row { grid-template-columns: 1fr; } }
+.field-row.three { grid-template-columns: 1fr 1fr 1fr; }
+@media (max-width: 720px) { .field-row.three { grid-template-columns: 1fr; } }
+.bring { background: #fff; border: 1px solid #dbe3ee; border-radius: 12px; padding: 16px 20px; margin-top: 22px; }
+.bring h3 { margin: 0 0 8px; font-family: var(--font-serif); }
+.bring ul { margin: 0 0 10px; padding-left: 20px; }
+.btn-print { background: var(--teal); color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 600; cursor: pointer; min-height: 44px; margin-right: 8px; }
 .btn-submit {
   background: var(--teal); color: var(--white); border: none; border-radius: 6px;
   padding: 13px 22px; font-size: 15px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 6px;
@@ -384,6 +390,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .brand-banner .where { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: clamp(14px, 3.4vw, 18px); color: #F4E3B1; letter-spacing: .04em; }
 .brand-banner .where svg { width: 18px; height: 18px; flex: none; }
 .brand-banner .since { display: block; margin-top: 8px; font-size: 12.5px; letter-spacing: .24em; text-transform: uppercase; color: #9FD4C4; font-weight: 600; }
+  .appfee { background:#FFF8E5; border:1px solid #E8D08A; border-radius:8px; padding:10px 14px; margin:12px 0; }
 </style>
 </head>
 <body>
@@ -412,7 +419,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
   </div>
   <p class="eyebrow">Centre of Excellence for Professional Skills Development</p>
   <h1>Apply in minutes. Pay at the bank. Know where you stand every day.</h1>
-  <p class="lead">Gambia Telecommunications and Multimedia Institute. Apply online, pay into an official GTMI bank account, and follow your place step by step until your class starts. No queues. No cash. No guessing.</p>
+  <p class="lead">Apply online, pay into an official GTMI bank account, and follow your place step by step until your class starts. No queues. No cash. No guessing.</p>
   <div class="hero-cta">
     <a class="btn-hero" href="#ict">Choose a programme</a>
     <a class="btn-hero btn-hero-ghost" href="#track">Track my application</a>
@@ -484,10 +491,11 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
     <div class="paybox">
       <p class="nocash">GTMI does not accept cash. Never hand money to any person. Pay only into one of these accounts at the bank.</p>
       <div class="banks" id="banks"></div>
+      <p class="appfee" id="appfee" hidden><strong>Application fee: <span id="appfee-amt"></span></strong> (non-refundable). Whether you apply online or in person, you pay it together with your tuition, into the same bank accounts.</p>
       <ol>
         <li>Apply online below and note your reference.</li>
         <li>Pay at least <strong>50% of the fee</strong> into one of the accounts above, at the bank counter or by transfer.</li>
-        <li>Enter the bank slip or transfer reference in the application form, or send a photo of the slip to <a id="pay-email" href="mailto:info@gtmi.gm">info@gtmi.gm</a> quoting your reference.</li>
+        <li>Enter the bank slip or transfer reference in the application form, or send a photo of the slip to <a id="pay-email" href="mailto:info@gtmi.edu.gm">info@gtmi.edu.gm</a> quoting your reference.</li>
         <li>GTMI checks it against its bank record and confirms your place. You see the result on this page.</li>
       </ol>
     </div>
@@ -501,6 +509,20 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
       <li><span class="step-n">3</span><h3>Pay 50% at the bank</h3><p>Your bank slip reference is the proof. GTMI verifies it and confirms your place.</p></li>
       <li><span class="step-n">4</span><h3>Orientation, then class</h3><p>CTE, CCNA and ITE students attend orientation first. A class starts once about 20 students are admitted.</p></li>
     </ol>
+    <div class="bring">
+      <h3>What to bring to the campus</h3>
+      <ul>
+        <li>One passport-size (coloured) photo</li>
+        <li>Certified copies of your academic or professional certificates</li>
+        <li>Your national ID or passport, and your bank slip (or the reference)</li>
+        <li>Employed in Government or a formal institution? Your official letter of employment</li>
+      </ul>
+      <p><button type="button" class="btn-print" id="print-form">Print the application form</button> <span class="field-hint">Prefer paper? Print the blank form, fill it in block letters, stick on your photo and bring it. You can also fill in the online form first, then print it with your details filled in.</span></p>
+    </div>
+    <div class="bring" id="hours-box" hidden>
+      <h3>Office hours</h3>
+      <p id="hours-text"></p>
+    </div>
   </section>
 
   <section class="section" id="rules" aria-labelledby="rules-title">
@@ -586,9 +608,11 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
       <form class="apply-form" id="apply-form">
         <input type="hidden" id="apply-programme-code" name="programmeCode">
 
-        <div class="field-row">
-          <div class="field"><label for="apply-firstName">First Name *</label><input id="apply-firstName" name="firstName" required></div>
-          <div class="field"><label for="apply-lastName">Last Name *</label><input id="apply-lastName" name="lastName" required></div>
+        <p class="field-hint" style="margin:0 0 10px;color:#566070;font-size:.9rem">Write your name exactly as it appears on your national ID or passport. It will be printed on your certificate.</p>
+        <div class="field-row three">
+          <div class="field"><label for="apply-firstName">First name *</label><input id="apply-firstName" name="firstName" required autocomplete="given-name" maxlength="80"></div>
+          <div class="field"><label for="apply-middleName">Middle name or initials</label><input id="apply-middleName" name="middleName" autocomplete="additional-name" maxlength="80"></div>
+          <div class="field"><label for="apply-lastName">Surname *</label><input id="apply-lastName" name="lastName" required autocomplete="family-name" maxlength="80"></div>
         </div>
         <div class="field"><label for="apply-email">Email *</label><input id="apply-email" name="email" type="email" required></div>
         <div class="field-row">
@@ -599,6 +623,15 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
           <div class="field"><label for="apply-gender">Gender</label>
             <select id="apply-gender" name="gender"><option value="">Prefer not to say</option><option value="Female">Female</option><option value="Male">Male</option></select></div>
           <div class="field"><label for="apply-address">Address</label><input id="apply-address" name="address"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="apply-occupation">Occupation</label><input id="apply-occupation" name="occupation" maxlength="120"></div>
+          <div class="field"><label for="apply-qualification">Highest qualification (school, year, certificate)</label><input id="apply-qualification" name="qualification" maxlength="200"></div>
+        </div>
+        <div class="field"><label for="apply-sponsor">Sponsor <span class="opt">(optional: employer, charity or other)</span></label><input id="apply-sponsor" name="sponsor" maxlength="200"></div>
+        <div class="field-row">
+          <div class="field"><label for="apply-kin">Next of kin: name</label><input id="apply-kin" name="nextOfKinName" maxlength="120"></div>
+          <div class="field"><label for="apply-kinPhone">Next of kin: phone</label><input id="apply-kinPhone" name="nextOfKinPhone" type="tel" maxlength="40"></div>
         </div>
 
         <fieldset class="paydecl">
@@ -639,12 +672,12 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 <footer>
   <div class="cols">
     <div><p class="foot-h">GTMI</p>Gambia Telecommunications and Multimedia Institute<br>Centre of Excellence for Professional Skills Development<br><span id="f-address">Kanifing, The Gambia</span></div>
-    <div><p class="foot-h">Contact</p><span id="f-phone"></span><br><a id="f-email" href="mailto:info@gtmi.gm">info@gtmi.gm</a><br><span id="f-web"></span></div>
+    <div><p class="foot-h">Contact</p><span id="f-phone"></span><br><a id="f-wa" href="#" hidden>WhatsApp the admissions office</a><br><span id="f-hours"></span><br><a id="f-email" href="mailto:info@gtmi.edu.gm">info@gtmi.edu.gm</a><br><span id="f-web"></span></div>
     <div><p class="foot-h">Students</p><a href="index.html">Sign in to the student portal</a><br><a href="#track">Track my application</a><br><a href="#verify">Verify a transcript</a><br><a href="privacy.html">Privacy &amp; data protection</a></div>
   </div>
   <div class="warn"><strong>Notice:</strong> GTMI accepts payment only at the bank, into its official accounts. GTMI does not accept cash. Do not pay money to any person.</div>
 </footer>
 
-<script src="js/apply.js?v=38"></script>
+<script src="js/apply.js?v=39"></script>
 </body>
 </html>

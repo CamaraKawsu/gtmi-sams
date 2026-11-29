@@ -179,7 +179,7 @@ applyForm.addEventListener('submit', async (e) => {
         if (!rr.ok) throw new Error(rd.error || 'The receipt could not be uploaded.');
         receiptNote = '<p class="ok-note">Your bank receipt was attached.</p>';
       } catch (re) {
-        receiptNote = `<p class="warn-note"><strong>Your application is saved, but the receipt was not attached:</strong> ${escapeHtml(re.message)} Please send the receipt to <strong>info@gtmi.gm</strong> quoting your reference.</p>`;
+        receiptNote = `<p class="warn-note"><strong>Your application is saved, but the receipt was not attached:</strong> ${escapeHtml(re.message)} Please send the receipt to <strong>info@gtmi.edu.gm</strong> quoting your reference.</p>`;
       }
     }
 
@@ -192,7 +192,7 @@ applyForm.addEventListener('submit', async (e) => {
       <p>Your reference. <strong>Save it</strong>, you need it to track your place:</p>
       <div class="refbig">${escapeHtml(data.reference || '')}</div>
       ${receiptNote}
-      <p>${hasPay ? 'GTMI will check your bank payment against its bank record and confirm your place.' : 'Next: pay at least 50% of the fee into an official GTMI bank account, then send the bank slip reference or a photo of the slip to <strong>info@gtmi.gm</strong> quoting your reference. Never pay cash.'}</p>
+      <p>${hasPay ? 'GTMI will check your bank payment against its bank record and confirm your place.' : 'Next: pay at least 50% of the fee into an official GTMI bank account, then send the bank slip reference or a photo of the slip to <strong>info@gtmi.edu.gm</strong> quoting your reference. Never pay cash.'}</p>
       <p><a href="#track" id="goto-track">Track my application</a></p>
     `;
     document.getElementById('track-ref').value = data.reference || '';
@@ -242,7 +242,19 @@ function fillContactAndBanks(d) {
     setTimeout(() => { btn.textContent = 'Copy number'; }, 1800);
   }));
   const c = d.contact || {};
-  if (c.phone) document.getElementById('f-phone').textContent = `Tel: ${c.phone.join(' / ')}${c.fax ? ' · Fax: ' + c.fax : ''}`;
+  if (d.applicationFee) { document.getElementById('appfee-amt').textContent = `D${d.applicationFee}`; document.getElementById('appfee').hidden = false; window.GTMI_FEE = d.applicationFee; }
+  window.GTMI_CONTACT = c; window.GTMI_BANKS = d.bankAccounts || [];
+  if (c.phone) document.getElementById('f-phone').textContent = `Tel: ${c.phone.join(' / ')}`;
+  if (c.landline) { const f = document.getElementById('f-phone'); f.textContent = `Call (no WhatsApp): ${c.landline} · WhatsApp: ${c.phone[1] || ''}`; }
+  if (c.whatsapp) { const w = document.getElementById('f-wa'); w.href = `https://wa.me/${c.whatsapp}`; w.hidden = false; }
+  if (c.officeHours) {
+    document.getElementById('f-hours').textContent = `Office hours: ${c.officeHours}`;
+    document.getElementById('hours-text').textContent = c.officeHours; document.getElementById('hours-box').hidden = false;
+  }
+  if (c.campuses && c.campuses.length) {
+    const box = document.getElementById('hours-box'); box.hidden = false;
+    box.insertAdjacentHTML('beforeend', '<h3>Our campuses</h3>' + c.campuses.map((k) => `<p><strong>${escapeHtml(k.name)}</strong><br>${escapeHtml(k.address)}<br>Tel: ${escapeHtml(k.phone)}</p>`).join(''));
+  }
   if (c.email) {
     ['f-email', 'pay-email'].forEach((id) => { const a = document.getElementById(id); a.textContent = c.email; a.href = `mailto:${c.email}`; });
   }
@@ -335,3 +347,54 @@ document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () 
   const img = document.getElementById('tx-img'); img.src = t.dataset.img; img.alt = t.dataset.alt;
 }));
 document.getElementById('years-since').textContent = String(new Date().getFullYear() - 1991);
+
+
+// ---- Print the application form (blank, or with what has been typed so far) ----
+document.getElementById('print-form')?.addEventListener('click', () => {
+  const v = (id) => (document.getElementById(id)?.value || '').trim();
+  const line = (label, value, wide) => `<div class="f ${wide ? 'w' : ''}"><span class="l">${label}</span><span class="v">${escapeHtml(value) || '&nbsp;'}</span></div>`;
+  const c = window.GTMI_CONTACT || {};
+  const banks = (window.GTMI_BANKS || []).map((b) => `${escapeHtml(b.bank)}: ${escapeHtml(b.number)}`).join(' | ');
+  const prog = document.getElementById('apply-programme-name')?.textContent.trim() || '';
+  const dob = v('apply-dateOfBirth') ? new Date(v('apply-dateOfBirth')).toLocaleDateString('en-GB') : '';
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>GTMI application form</title><style>
+  @page { size: A4; margin: 14mm }
+  body { font: 12px/1.4 Arial, sans-serif; color: #111; margin: 0 }
+  header { display: flex; gap: 14px; align-items: center; border-bottom: 2px solid #111; padding-bottom: 8px }
+  header img { height: 62px } h1 { font-size: 15px; margin: 0 } .sub { font-size: 10.5px; color: #333 }
+  .box { margin-left: auto; width: 32mm; height: 40mm; border: 1px dashed #555; display: grid; place-items: center; text-align: center; font-size: 10px; color: #444; padding: 4px }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px 14px; margin-top: 12px }
+  .f { display: flex; flex-direction: column } .w { grid-column: span 3 } .h2 { grid-column: span 2 }
+  .l { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em }
+  .v { border-bottom: 1px solid #111; min-height: 20px; padding: 2px 0; font-size: 12.5px }
+  h2 { font-size: 11px; text-transform: uppercase; margin: 16px 0 0; border-bottom: 1px solid #999 }
+  .note { margin-top: 12px; font-size: 10.5px; border: 1px solid #999; padding: 6px 8px }
+  .sign { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-top: 34px; text-align: center; font-size: 10px }
+  .sign div { border-top: 1px solid #111; padding-top: 3px }
+  @media screen { body { max-width: 800px; margin: 16px auto; padding: 0 12px } }
+  </style></head><body>
+  <header><img src="${location.origin}/img/gtmi-logo.png" alt=""><div><h1>GAMBIA TELECOMMUNICATIONS &amp; MULTIMEDIA INSTITUTE (GTMI)</h1>
+  <div class="sub">TRAINING APPLICATION FORM</div>
+  <div class="sub">${escapeHtml(c.address || 'Kanifing Institutional Area, Kanifing North, The Gambia')} &middot; Tel: ${escapeHtml((c.phone || []).join(' / '))} &middot; ${escapeHtml(c.email || 'info@gtmi.edu.gm')} &middot; ${escapeHtml(c.website || 'www.gtmi.gm')}</div>
+  <div class="sub">APPLICATION FEE: D${window.GTMI_FEE || 200} (non-refundable), paid with your tuition.</div>
+  <div class="sub">Pay only at the bank (no cash): ${banks}</div></div>
+  <div class="box">Stick one passport-size coloured photo here</div></header>
+  <div class="note">Complete this form in BLOCK LETTERS. Provide one (1) passport-size coloured photo and certified copies of your academic or professional certificates.</div>
+  <h2>1. Personal details</h2>
+  <div class="grid">${line('Surname *', v('apply-lastName'))}${line('First name *', v('apply-firstName'))}${line('Middle name / initials', v('apply-middleName'))}
+  ${line('Sex *', v('apply-gender'))}${line('Date of birth *', dob)}${line('Telephone *', v('apply-phone'))}
+  ${line('Email', v('apply-email'), true)}${line('Address *', v('apply-address'), true)}${line('Occupation', v('apply-occupation'), true)}</div>
+  <h2>2. Academic qualification</h2>
+  <div class="grid">${line('School(s) attended, year from / to, certificate or diploma', v('apply-qualification'), true)}${line('', '', true)}</div>
+  <h2>3. Sponsor (if sponsored by employer, charity or other)</h2>
+  <div class="grid">${line('Sponsor name and address', v('apply-sponsor'), true)}</div>
+  <h2>4. Next of kin</h2>
+  <div class="grid">${line('Name', v('apply-kin'), false).replace('class="f ', 'class="f h2 ')}${line('Telephone', v('apply-kinPhone'))}</div>
+  <h2>5. Programme *</h2>
+  <div class="grid">${line('Programme applied for', prog, true)}</div>
+  <div class="sign"><div>Admissions officer</div><div>Applicant signature</div><div>Date</div></div>
+  <script>window.onload = () => setTimeout(() => window.print(), 300)<\/script></body></html>`;
+  const w = window.open('', '_blank');
+  if (!w) { alert('Allow pop-ups for this page, then press Print again.'); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+});

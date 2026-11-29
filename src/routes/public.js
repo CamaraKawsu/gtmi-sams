@@ -1,10 +1,11 @@
+const { fullName } = require('../lib/names');
 const express = require('express');
 const { z } = require('zod');
 const { dateOfBirthSchema } = require('../lib/validators');
 const prisma = require('../lib/prisma');
 const { CATALOG } = require('../lib/catalog');
 const { parseGroup, WRAP_UP_DAYS } = require('../lib/cohorts');
-const { orientationRequired, uniformRequired, PUBLIC_RULES, MIN_PAYMENT_PERCENT, BANK_ACCOUNTS, CONTACT } = require('../lib/policies');
+const { orientationRequired, uniformRequired, PUBLIC_RULES, MIN_PAYMENT_PERCENT, BANK_ACCOUNTS, APPLICATION_FEE, CONTACT } = require('../lib/policies');
 const { minimumRequired, latestFee } = require('../lib/payments');
 const { buildTracking, referenceOf } = require('../lib/tracking');
 const rateLimit = require('express-rate-limit');
@@ -70,8 +71,14 @@ router.get('/programmes', async (req, res, next) => {
 });
 
 const applySchema = z.object({
-  firstName: z.string().min(1),
-  lastName: z.string().min(1),
+  firstName: z.string().trim().min(1).max(80),
+  middleName: z.string().trim().max(80).optional(),
+  lastName: z.string().trim().min(1).max(80),
+  occupation: z.string().trim().max(120).optional(),
+  qualification: z.string().trim().max(200).optional(),
+  sponsor: z.string().trim().max(200).optional(),
+  nextOfKinName: z.string().trim().max(120).optional(),
+  nextOfKinPhone: z.string().trim().max(40).optional(),
   email: z.string().email(),
   phone: z.string().optional(),
   dateOfBirth: dateOfBirthSchema,
@@ -87,7 +94,7 @@ const applySchema = z.object({
 });
 
 /** GET /api/public/rules — the rules an applicant should know before paying and before orientation. */
-router.get('/rules', (req, res) => res.json({ ...PUBLIC_RULES, bankAccounts: BANK_ACCOUNTS, contact: CONTACT }));
+router.get('/rules', (req, res) => res.json({ ...PUBLIC_RULES, bankAccounts: BANK_ACCOUNTS, applicationFee: APPLICATION_FEE, contact: CONTACT }));
 
 /** POST /api/public/apply — no login required. Creates a PENDING
  *  application; no account exists until an admin approves it. */
@@ -203,7 +210,7 @@ router.get('/verify/:code', lookupLimiter, async (req, res, next) => {
       valid: !issue.isRevoked,
       revoked: issue.isRevoked,
       serial: issue.serial,
-      student: `${issue.student.firstName} ${issue.student.lastName}`,
+      student: fullName(issue.student),
       programme: issue.student.programme.name,
       issuedAt: issue.issuedAt,
     });

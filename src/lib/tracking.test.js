@@ -13,7 +13,7 @@ test('reference is the first 8 characters of the id, upper case', () => {
 test('pending with no payment: says how much to pay and where the slip goes', () => {
   const t = buildTracking({ applicant: base, programme: programme('CTE'), minimum: { amount: 1750, currency: 'GMD' } });
   assert.equal(stateOf(t, 'confirmed'), 'current');
-  assert.match(t.detail, /1,750 GMD/); assert.match(t.detail, /info@gtmi\.gm/);
+  assert.match(t.detail, /1,750 GMD/); assert.match(t.detail, /info@gtmi\.edu\.gm/);
 });
 
 test('pending with a declared payment: says GTMI is checking the bank record', () => {

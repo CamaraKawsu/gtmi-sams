@@ -11,10 +11,11 @@ const SECTIONS = {
     addLabel: '+ Add Student',
     editable: true,
     // Email is the login identity and is set at enrolment; it is not edited here.
-    editKeys: ['firstName', 'lastName', 'matricNumber', 'programmeId', 'cohortId', 'entryYear', 'phone', 'gender'],
+    editKeys: ['firstName', 'middleName', 'lastName', 'matricNumber', 'programmeId', 'cohortId', 'entryYear', 'phone', 'gender'],
     fields: [
       { key: 'firstName',     label: 'First Name',   required: true },
-      { key: 'lastName',      label: 'Last Name',    required: true },
+      { key: 'middleName',    label: 'Middle name or initials (optional)' },
+      { key: 'lastName',      label: 'Surname',    required: true },
       { key: 'matricNumber',  label: 'Matric Number (e.g. DIT/01/26/041/P)', required: true },
       { key: 'programmeId',   label: 'Programme', required: true, type: 'select', optionsFrom: '/api/programmes', optionValue: 'id', optionLabel: (p) => `${p.code} — ${p.name}` },
       { key: 'cohortId',      label: 'Class (optional — blank places the student in the programme\'s open class)', type: 'select', optionsFrom: '/api/cohorts', optionFilter: (c) => c.status !== 'COMPLETED', optionValue: 'id', optionLabel: (c) => `${groupName(c.code)} — ${COHORT_STATUS[c.status]?.label || c.status} (${c.studentCount} admitted)`, nullable: true },
@@ -279,7 +280,7 @@ async function loadStudentPortal(user) {
   try {
     const me = await Api.request('/api/students/me');
     summaryEl.innerHTML = `
-      <h1>${escapeHtml(me.firstName)} ${escapeHtml(me.lastName)}</h1>
+      <h1>${escapeHtml([me.firstName, me.middleName, me.lastName].filter(Boolean).join(' '))}</h1>
       <p class="student-meta"><strong>Matric Number:</strong> ${escapeHtml(me.matricNumber)}</p>
       <p class="student-meta"><strong>Programme:</strong> ${escapeHtml(me.programme?.code || '')} — ${escapeHtml(me.programme?.name || '')}</p>
       <p class="student-meta"><strong>Status:</strong> ${escapeHtml(me.status || '')}</p>
@@ -583,7 +584,7 @@ const COLUMNS = {
     { header: 'Address', cell: (r) => escapeHtml(r.ip || '—') },
   ],
   students: [
-    { header: 'Student',   cell: (r) => personCell(`${r.firstName} ${r.lastName}`, r.matricNumber) },
+    { header: 'Student',   cell: (r) => personCell([r.firstName, r.middleName, r.lastName].filter(Boolean).join(' '), r.matricNumber) },
     { header: 'Programme', cell: (r) => `${programmeChip(r.programme)}<span class="cell-sub-inline">${escapeHtml(r.programme?.name || '')}</span>` },
     { header: 'Class',      cell: (r) => r.cohort ? `<span class="person-name">${escapeHtml(groupName(r.cohort.code))}</span>` : '<span class="person-sub">Not placed</span>' },
     { header: 'Entry year', cell: (r) => escapeHtml(String(r.entryYear ?? '—')) },
@@ -1180,7 +1181,7 @@ function renderApplicationsList(applicants) {
       ${applicants.map((a) => `
         <div class="app-card" data-id="${a.id}">
           <div class="app-card-main">
-            <div class="app-card-name">${personCell(`${a.firstName} ${a.lastName}`, '')}</div>
+            <div class="app-card-name">${personCell([a.firstName, a.middleName, a.lastName].filter(Boolean).join(' '), '')}</div>
             <div class="app-card-meta">
               ${programmeChip(a.programme)} <span class="cell-sub-inline">${escapeHtml(a.programme?.name || 'Unknown programme')}</span><br>
               ${escapeHtml(a.email)}${a.phone ? ' · ' + escapeHtml(a.phone) : ''}<br>
@@ -1241,7 +1242,7 @@ function openApproveDialog(btn) {
   const declared = a.paymentRef
     ? `<p class="ap-declared"><strong>The applicant says they paid:</strong> ${a.paymentAmount ? escapeHtml(fmt(a.paymentAmount)) + ' ' + escapeHtml(a.fee?.currency || 'GMD') : 'amount not given'}${a.paymentBank ? ' at ' + escapeHtml(a.paymentBank) : ''}, reference <strong>${escapeHtml(a.paymentRef)}</strong>. Check it on the bank record before approving.</p>`
     : '<p class="ap-declared">The applicant has not entered payment details. Enter them from the bank slip they sent.</p>';
-  openInfoModal(`Approve ${a.firstName} ${a.lastName}`, a.fee ? `
+  openInfoModal(`Approve ${[a.firstName, a.middleName, a.lastName].filter(Boolean).join(' ')}`, a.fee ? `
     <p>A place in a class is confirmed only after at least <strong>${fmt(a.fee.minimum)} ${escapeHtml(a.fee.currency)}</strong> (${a.fee.percent}% of ${fmt(a.fee.amount)} ${escapeHtml(a.fee.currency)}) has been paid into an official GTMI bank account. GTMI takes no cash.</p>
     ${declared}
     ${a.hasReceipt ? '<p class="ap-declared"><button type="button" class="row-btn" id="ap-view-receipt">View the bank receipt the applicant uploaded</button></p>' : '<p class="ap-declared">No bank receipt was uploaded. Check the reference against the bank record.</p>'}

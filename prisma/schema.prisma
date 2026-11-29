@@ -68,6 +68,7 @@ model Student {
   id            String    @id @default(uuid())
   matricNumber  String    @unique
   firstName     String
+  middleName    String?
   lastName      String
   dateOfBirth   DateTime?
   gender        String?
@@ -107,12 +108,18 @@ model Student {
 model Applicant {
   id           String    @id @default(uuid())
   firstName    String
+  middleName   String?
   lastName     String
   email        String
   phone        String?
   dateOfBirth  DateTime?
   gender       String?
   address      String?
+  occupation   String?
+  qualification String?
+  sponsor      String?
+  nextOfKinName  String?
+  nextOfKinPhone String?
   status       String    @default("PENDING") // PENDING | ACCEPTED | REJECTED
   appliedAt    DateTime  @default(now())
   decidedAt    DateTime?
