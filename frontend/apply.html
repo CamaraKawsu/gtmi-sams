@@ -392,6 +392,50 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .brand-banner .since { display: block; margin-top: 8px; font-size: 12.5px; letter-spacing: .24em; text-transform: uppercase; color: #9FD4C4; font-weight: 600; }
   .appfee { background:#FFF8E5; border:1px solid #E8D08A; border-radius:8px; padding:10px 14px; margin:12px 0; }
   .entry-req { background:#EAF2FB; border:1px solid #BBD3EE; border-radius:8px; padding:8px 12px; margin:0 0 8px; font-size:.92rem; }
+
+/* ---------- v44: rule cards and visit cards ---------- */
+.rules-grid { counter-reset: rule; gap: 20px; }
+.rule-card { position: relative; counter-increment: rule; padding: 22px 22px 20px 22px; border: 1px solid var(--line); border-top: 4px solid var(--teal); border-radius: 16px; background: linear-gradient(180deg, #fff 0%, #FBFAF6 100%); overflow: hidden; }
+.rule-card.key { border-left: 1px solid var(--line); border-top-color: var(--amber); background: linear-gradient(180deg, #FFFBF3 0%, #fff 70%); }
+.rule-card::after { content: ""; position: absolute; right: -28px; top: -28px; width: 90px; height: 90px; border-radius: 50%; background: radial-gradient(circle, rgba(31,122,99,.10), transparent 70%); pointer-events: none; }
+.rule-n { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; margin-bottom: 10px; color: #fff; font-weight: 700; font-size: 14px; background: linear-gradient(135deg, var(--teal), var(--teal-dark)); box-shadow: 0 4px 10px rgba(31,122,99,.3); }
+.rule-n::before { content: counter(rule); }
+.rule-card.key .rule-n { background: linear-gradient(135deg, #E0A63B, #B9791A); box-shadow: 0 4px 10px rgba(185,121,26,.3); }
+.rule-card h4 { font-size: 17.5px; margin-bottom: 8px; }
+.rule-card p { font-size: 14.5px; line-height: 1.65; color: #3a4252; }
+details.more-rules summary { background: #fff; box-shadow: var(--shadow-sm); transition: all .18s; }
+details.more-rules summary:hover { background: var(--teal); color: #fff; }
+
+.visit { background: none !important; border: 0 !important; padding: 0 !important; margin-top: 36px; }
+.visit-title { font-family: var(--font-serif); font-size: 26px; text-align: center; color: var(--ink); margin: 0 0 22px; }
+.visit-title::after { content: ""; display: block; width: 64px; height: 4px; border-radius: 4px; margin: 10px auto 0; background: linear-gradient(90deg, var(--teal), var(--gold)); }
+.visit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+.visit-card { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: var(--shadow-sm); transition: transform .2s, box-shadow .2s; overflow: hidden; }
+.visit-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-md); }
+.visit-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: linear-gradient(90deg, var(--teal), var(--gold)); }
+.visit-card.hours { background: linear-gradient(160deg, var(--ink) 0%, #1d3558 100%); color: #fff; border: 0; }
+.visit-card.hours h4 { color: #fff; }
+.visit-card.hours .vc-badge { background: rgba(255,255,255,.14); color: #CFE9DF; }
+.vc-badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--teal-dark); background: #E3F1EC; padding: 4px 11px; border-radius: 999px; margin-bottom: 12px; }
+.visit-card h4 { font-family: var(--font-serif); font-size: 20px; margin: 0 0 12px; color: var(--ink); }
+.hours-list { list-style: none; margin: 0; padding: 0; }
+.hours-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px dashed rgba(255,255,255,.2); font-size: 14.5px; }
+.hours-list li:last-child { border-bottom: 0; }
+.hours-list strong { font-weight: 600; white-space: nowrap; }
+.hours-list li.is-closed { opacity: .65; }
+.vc-addr { display: flex; gap: 9px; align-items: flex-start; margin: 0 0 14px; line-height: 1.55; font-size: 14.5px; }
+.visit-card svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-top: 2px; }
+.vc-addr svg { color: var(--teal); }
+.vc-call { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 600; color: #fff; background: linear-gradient(135deg, var(--teal), var(--teal-dark)); padding: 10px 16px; border-radius: 999px; box-shadow: 0 4px 12px rgba(31,122,99,.28); transition: transform .15s; }
+.vc-call:hover { transform: scale(1.04); }
+.vc-call svg { margin: 0; }
+.visit-card.reach { grid-column: 1 / -1; }
+.vc-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.vc-link { flex: 1 1 200px; text-align: center; }
+.vc-link { text-decoration: none; font-weight: 600; padding: 10px 14px; border-radius: 12px; background: #F3F6F4; border: 1px solid var(--line); color: var(--ink); transition: background .15s, border-color .15s; word-break: break-word; }
+.vc-link:hover { background: #E3F1EC; border-color: var(--teal); }
+.vc-link small { display: block; font-size: 11.5px; margin: 0; font-weight: 500; color: #6b7480; margin-left: 4px; }
+@media (prefers-reduced-motion: reduce) { .visit-card, .rule-card, .vc-call { transition: none !important; } .visit-card:hover { transform: none; } }
 </style>
 </head>
 <body>
@@ -495,7 +539,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
       <p class="appfee" id="appfee" hidden><strong>Application fee: <span id="appfee-amt"></span></strong> (non-refundable). New students for CTE, ITE, CCNA, GRD, CYS, VED and MMD, and students from another school, pay it first when they start the application. Upload the slip, and GTMI sends your application code. Tuition is paid separately in Step 2.</p>
       <ol>
         <li>Start your application online (Step 1) and note your reference. If an application fee applies, pay <strong>D200</strong> at the bank first and upload the slip.</li>
-        <li>GTMI checks the fee and sends your <strong>application code</strong> by email and WhatsApp. It also shows on this page under "Track my application".</li>
+        <li>GTMI checks the fee and sends your <strong>application code</strong> by email. It also shows on this page under "Track my application".</li>
         <li>Open "Continue my application" with your code. Pay at least <strong>50% of the tuition</strong> into one of the accounts above, at the bank counter or by transfer, then upload the slip (or type its reference) with your documents.</li>
         <li>GTMI checks it against its bank record and confirms your place in a class group. You see the result on this page.</li>
       </ol>
@@ -506,7 +550,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
     <h2 class="section-title" id="how-title">How admission works</h2>
     <ol class="steps">
       <li><span class="step-n">1</span><h3>Choose a programme</h3><p>Pick the level or course that fits your goals.</p></li>
-      <li><span class="step-n">2</span><h3>Start online and pay the application fee</h3><p>Fill in the short Step 1 form. Where an application fee applies (D200), pay it at the bank and upload the slip. GTMI checks it and sends you an <strong>application code</strong> by email and WhatsApp.</p></li>
+      <li><span class="step-n">2</span><h3>Start online and pay the application fee</h3><p>Fill in the short Step 1 form. Where an application fee applies (D200), pay it at the bank and upload the slip. GTMI checks it and sends you an <strong>application code</strong> by email.</p></li>
       <li><span class="step-n">3</span><h3>Complete your application</h3><p>Enter your code under "Continue my application". Add your details, upload your documents and your tuition slip (at least 50%).</p></li>
       <li><span class="step-n">4</span><h3>Join a class group</h3><p>GTMI verifies your payment and places you in a class. CTE, CCNA, ITE, VED, GRD and MMD students attend orientation first. A class starts once about 20 students are admitted.</p></li>
     </ol>
@@ -523,8 +567,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
       <p class="field-hint">GTMI admission is 100% online, so records stay searchable and nothing is lost in paper files. No printed form or paper submission is needed.</p>
     </div>
     <div class="bring" id="hours-box" hidden>
-      <h3>Office hours</h3>
-      <p id="hours-text"></p>
+      <span id="hours-text" hidden></span>
     </div>
   </section>
 
@@ -621,7 +664,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
         </div>
         <div class="field-row">
           <div class="field"><label for="apply-email">Email *</label><input id="apply-email" name="email" type="email" required autocomplete="email"></div>
-          <div class="field"><label for="apply-phone">Phone (WhatsApp if possible) *</label><input id="apply-phone" name="phone" type="tel" required autocomplete="tel"></div>
+          <div class="field"><label for="apply-phone">Phone *</label><input id="apply-phone" name="phone" type="tel" required autocomplete="tel"></div>
         </div>
         <div class="field" id="prior-field" hidden>
           <p class="entry-req" id="prior-req"></p>
@@ -742,12 +785,12 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 <footer>
   <div class="cols">
     <div><p class="foot-h">GTMI</p>Gambia Telecommunications and Multimedia Institute<br>Centre of Excellence for Professional Skills Development<br><span id="f-address">Kanifing, The Gambia</span></div>
-    <div><p class="foot-h">Contact</p><span id="f-phone"></span><br><a id="f-wa" href="#" hidden>WhatsApp the admissions office</a><br><span id="f-hours"></span><br><a id="f-email" href="mailto:info@gtmi.edu.gm">info@gtmi.edu.gm</a><br><span id="f-web"></span></div>
+    <div><p class="foot-h">Contact</p><span id="f-phone"></span><br><span id="f-hours"></span><br><a id="f-email" href="mailto:info@gtmi.edu.gm">info@gtmi.edu.gm</a><br><span id="f-web"></span></div>
     <div><p class="foot-h">Students</p><a href="index.html">Sign in to the student portal</a><br><a href="#continue">Continue my application</a><br><a href="#track">Track my application</a><br><a href="#verify">Verify a transcript</a><br><a href="privacy.html">Privacy &amp; data protection</a></div>
   </div>
   <div class="warn"><strong>Notice:</strong> GTMI accepts payment only at the bank, into its official accounts. GTMI does not accept cash. Do not pay money to any person.</div>
 </footer>
 
-<script src="js/apply.js?v=43"></script>
+<script src="js/apply.js?v=44"></script>
 </body>
 </html>

@@ -300,7 +300,7 @@ completeForm.addEventListener('submit', async (e) => {
 
 // ---- Rules shown before payment (GTMI Student Rules and Regulations 2026) ----
 function ruleCard(r, key) {
-  return `<div class="rule-card ${key ? 'key' : ''}"><h4><span>${escapeHtml(r.title)}</span></h4>
+  return `<div class="rule-card ${key ? 'key' : ''}"><span class="rule-n" aria-hidden="true"></span><h4><span>${escapeHtml(r.title)}</span></h4>
     <p>${escapeHtml(r.text)}</p>${r.appliesTo ? `<span class="rule-for">${escapeHtml(r.appliesTo.join(' · '))} only</span>` : ''}</div>`;
 }
 async function loadRules() {
@@ -308,7 +308,7 @@ async function loadRules() {
     const res = await fetch(`${API_BASE}/api/public/rules`);
     if (!res.ok) throw new Error();
     const d = await res.json();
-    fillContactAndBanks(d);
+    try { fillContactAndBanks(d); } catch (e) { console.error('contact block', e); }
     const all = [...d.beforeYouPay, ...d.beforeOrientation];
     document.getElementById('rules-pay').innerHTML = all.filter((r) => r.essential).map((r, i) => ruleCard(r, i < 2)).join('');
     const more = all.filter((r) => !r.essential);
@@ -331,24 +331,53 @@ function fillContactAndBanks(d) {
     setTimeout(() => { btn.textContent = 'Copy number'; }, 1800);
   }));
   const c = d.contact || {};
-  if (d.applicationFee) { document.getElementById('appfee-amt').textContent = `D${d.applicationFee}`; document.getElementById('appfee').hidden = false; document.getElementById('fee-amt').textContent = `D${d.applicationFee}`; window.GTMI_FEE = d.applicationFee; }
+  const $ = (id) => document.getElementById(id);
+  if (d.applicationFee) { if ($('appfee-amt')) $('appfee-amt').textContent = `D${d.applicationFee}`; if ($('appfee')) $('appfee').hidden = false; if ($('fee-amt')) $('fee-amt').textContent = `D${d.applicationFee}`; window.GTMI_FEE = d.applicationFee; }
   window.GTMI_CONTACT = c; window.GTMI_BANKS = d.bankAccounts || [];
-  if (c.phone) document.getElementById('f-phone').textContent = `Tel: ${c.phone.join(' / ')}`;
-  if (c.landline) { const f = document.getElementById('f-phone'); f.textContent = `Call (no WhatsApp): ${c.landline} · WhatsApp: ${c.phone[1] || ''}`; }
-  if (c.whatsapp) { const w = document.getElementById('f-wa'); w.href = `https://wa.me/${c.whatsapp}`; w.hidden = false; }
-  if (c.officeHours) {
-    document.getElementById('f-hours').textContent = `Office hours: ${c.officeHours}`;
-    document.getElementById('hours-text').textContent = c.officeHours; document.getElementById('hours-box').hidden = false;
+  const tel = (n) => `tel:${String(n).replace(/[^\d+]/g, '')}`;
+  if ($('f-phone')) {
+    const nums = [...(c.landline ? [c.landline] : []), ...(c.phone || [])].filter((n, i, a) => a.indexOf(n) === i);
+    $('f-phone').innerHTML = nums.map((n) => `<a href="${tel(n)}">${escapeHtml(n)}</a>`).join(' · ');
   }
-  if (c.campuses && c.campuses.length) {
-    const box = document.getElementById('hours-box'); box.hidden = false;
-    box.insertAdjacentHTML('beforeend', '<h3>Our campuses</h3>' + c.campuses.map((k) => `<p><strong>${escapeHtml(k.name)}</strong><br>${escapeHtml(k.address)}<br>Tel: ${escapeHtml(k.phone)}</p>`).join(''));
-  }
-  if (c.email) {
-    ['f-email', 'pay-email'].forEach((id) => { const a = document.getElementById(id); a.textContent = c.email; a.href = `mailto:${c.email}`; });
-  }
-  if (c.website) document.getElementById('f-web').textContent = c.website;
-  if (c.address) document.getElementById('f-address').textContent = c.address;
+  if ($('f-wa')) $('f-wa').hidden = true;
+  if ($('f-hours') && c.officeHours) $('f-hours').textContent = `Office hours: ${c.officeHours}`;
+  if (c.email) ['f-email', 'pay-email'].forEach((id) => { const a = $(id); if (a) { a.textContent = c.email; a.href = `mailto:${c.email}`; } });
+  if (c.website && $('f-web')) $('f-web').textContent = c.website;
+  if (c.address && $('f-address')) $('f-address').textContent = c.address;
+  renderVisitCards(c);
+}
+
+// Office hours, campuses and ways to reach GTMI, drawn as cards.
+function renderVisitCards(c) {
+  const box = document.getElementById('hours-box');
+  if (!box) return;
+  const tel = (n) => `tel:${String(n).replace(/[^\d+]/g, '')}`;
+  const hours = (c.officeHours || '').split('·').map((x) => x.trim()).filter(Boolean);
+  const rows = hours.map((h) => {
+    const m = /^(.*?)\s+(\d.*|closed)$/i.exec(h);
+    const day = m ? m[1] : h, time = m ? m[2] : '';
+    return `<li class="${/closed/i.test(h) ? 'is-closed' : ''}"><span>${escapeHtml(day.replace(/ and /g, ' & '))}</span><strong>${escapeHtml(time || 'Closed')}</strong></li>`;
+  }).join('');
+  const campuses = (c.campuses || []).map((k, i) => `
+    <article class="visit-card campus">
+      <span class="vc-badge">${i === 0 ? 'Main campus' : 'Campus'}</span>
+      <h4>${escapeHtml(k.name.replace(/\s*\(main campus\)/i, ''))}</h4>
+      <p class="vc-addr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg>${escapeHtml(k.address)}</p>
+      <a class="vc-call" href="${tel(k.phone)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>${escapeHtml(k.phone)}</a>
+    </article>`).join('');
+  const reach = [
+    c.email ? `<a class="vc-link" href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>` : '',
+    ...(c.landline ? [`<a class="vc-link" href="${tel(c.landline)}">${escapeHtml(c.landline)} <small>calls only</small></a>`] : []),
+    ...(c.phone || []).filter((n) => n !== c.landline).map((n) => `<a class="vc-link" href="${tel(n)}">${escapeHtml(n)}</a>`),
+  ].filter(Boolean).join('');
+  box.className = 'visit';
+  box.innerHTML = `<h3 class="visit-title">Visit us or get in touch</h3>
+    <div class="visit-grid">
+      <article class="visit-card hours"><span class="vc-badge">Office hours</span><h4>When we are open</h4><ul class="hours-list">${rows}</ul></article>
+      ${campuses}
+      <article class="visit-card reach"><span class="vc-badge">Contact</span><h4>Call or write</h4><div class="vc-links">${reach}</div></article>
+    </div>`;
+  box.hidden = false;
 }
 
 // ---- Live intake strip: classes opening now ----
