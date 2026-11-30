@@ -22,3 +22,14 @@
 
 ## To be decided by GTMI management
 Record retention periods, who the data-protection contact is, and the forgot-password process (not yet self-service).
+
+## Forgotten passwords (self-service)
+- "Forgot your password?" on the sign-in page asks for the account email. The reply is always the same whether or not the email exists (no account enumeration).
+- A random single-use token is emailed as a link (`APP_URL/#reset=TOKEN`). Only its SHA-256 hash is stored; it expires after 30 minutes and is void once used or when a newer one is requested.
+- The token sits after `#`, so browsers never send it to any server or log; the page removes it from the address bar immediately.
+- Setting a new password follows the password policy, ends every other signed-in session (`passwordChangedAt`), and is written to the audit log (`PASSWORD_RESET_REQUEST`, `PASSWORD_RESET`).
+- Requires SMTP on Render: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`; optional `APP_URL` (e.g. https://gtmi-sams.onrender.com).
+- Fallback: an administrator can still issue a temporary password after verifying the person's identity; the user must change it at first sign-in.
+
+## Finance reports
+Administrators: Finance reports screen → date range → on-screen ledger, Print/PDF, or Excel (Summary, Application fees, Tuition payments, Student balances). Every download is audit-logged (`REPORT_EXPORT`).

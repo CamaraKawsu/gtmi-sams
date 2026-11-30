@@ -42,4 +42,21 @@ function whatsappLink(phone, text) {
   return d ? `https://wa.me/${d}?text=${encodeURIComponent(text)}` : null;
 }
 
-module.exports = { KINDS, defaultMessage, phoneDigits, whatsappLink, fmtWhen };
+/** Invitation to the Admissions Interview with the Head of Academic Affairs. Gambia time is GMT (UTC). */
+function interviewMessage({ name, programmeName, programmeCode, date, time, venue, phone }) {
+  const when = fmtWhen(date, time) || 'a date to be confirmed';
+  return {
+    subject: `GTMI Admissions Interview: ${programmeCode}`,
+    body: `Dear ${name},\n\nThank you for applying to ${programmeName} (${programmeCode}) at the Gambia Telecommunications & Multimedia Institute.\n\nBecause you completed your previous studies at another institution, you are invited to an Admissions Interview with the Head of Academic Affairs. The interview will decide whether you may proceed to this programme.\n\nDate and time: ${when}\nVenue: ${venue || 'GTMI Kanifing campus'}\n\nPlease bring your original academic documents (transcript and certificate). Arrive 15 minutes early.\n${phone ? `\nTo confirm or reschedule, call ${phone}.\n` : ''}\nGTMI Admissions`,
+  };
+}
+
+/** The message that carries the application code once the application fee is verified. */
+function codeMessage({ name, programmeName, code, url, phone }) {
+  return {
+    subject: 'Your GTMI application code',
+    body: `Dear ${name},\n\nGTMI has received your application fee for ${programmeName}. Your application code is:\n\n${code}\n\nUse it to continue your application online: ${url}\nEnter your email address and this code, then complete your details, upload your documents and your tuition payment slip.\n\nKeep the code private.${phone ? `\nQuestions? Call ${phone} (calls only).` : ''}\n\nGTMI Admissions`,
+  };
+}
+
+module.exports = { codeMessage, interviewMessage, KINDS, defaultMessage, phoneDigits, whatsappLink, fmtWhen };

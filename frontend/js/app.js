@@ -80,6 +80,7 @@ const SECTIONS = {
   // save, and a publish action, instead of a read-only table.
   certificates: { title: 'Certificates', custom: true },
   audit: { title: 'Audit log', endpoint: '/api/audit', query: 'x=1' },
+  finance: { title: 'Finance reports', custom: true },
   scores:     { title: 'Scores', endpoint: '/api/scores', query: 'pageSize=100', custom: true },
   programmes: {
     title: 'Programmes', endpoint: '/api/programmes', query: 'pageSize=100',
@@ -492,6 +493,10 @@ async function loadSection(key) {
     el('search-box').hidden = true;
     return loadAttendanceSection();
   }
+  if (section.custom === true && key === 'finance') {
+    el('search-box').hidden = true;
+    return loadFinanceReport();
+  }
   if (section.custom === true && key === 'applications') {
     el('search-box').hidden = true;
     return loadApplicationsSection();
@@ -574,7 +579,7 @@ const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'nume
 
 // Hand-designed columns for the two people tables. Every other section
 // still derives its columns from the data (see renderTable).
-const AUDIT_LABELS = { LOGIN: 'Signed in', LOGIN_FAILED: 'Failed sign-in', PASSWORD_CHANGE: 'Password changed', VIEW_RECEIPT: 'Viewed bank receipt', CREATE: 'Created', UPDATE: 'Changed', DELETE: 'Deleted', PUBLISH: 'Published', ASSIGN_INSTRUCTOR: 'Assigned instructor', NOTICE: 'Sent notice' };
+const AUDIT_LABELS = { LOGIN: 'Signed in', LOGIN_FAILED: 'Failed sign-in', PASSWORD_CHANGE: 'Password changed', VIEW_RECEIPT: 'Viewed bank receipt', VIEW_DOCUMENT: 'Viewed applicant document', FEE_VERIFIED: 'Application fee verified', CREATE: 'Created', UPDATE: 'Changed', DELETE: 'Deleted', PUBLISH: 'Published', ASSIGN_INSTRUCTOR: 'Assigned instructor', ENTRY_VETTED: 'Admissions interview held', ENTRY_OVERRIDE: 'Entry requirement overridden', SCHEDULE_INTERVIEW: 'Interview scheduled', NOTICE: 'Sent notice', REPORT_EXPORT: 'Downloaded finance report', PASSWORD_RESET_REQUEST: 'Password reset requested', PASSWORD_RESET: 'Password reset by link' };
 const COLUMNS = {
   audit: [
     { header: 'When',   cell: (r) => escapeHtml(new Date(r.when).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })) },
@@ -1147,6 +1152,79 @@ modalForm.addEventListener('submit', async (e) => {
 // password; this screen's only job is to show that password once, clearly,
 // since it is never retrievable again after this response.
 
+// ---------- Finance reports: application-fee ledger, tuition payments, balances; Excel and print ----------
+let financeTab = 'fees';
+async function loadFinanceReport(range) {
+  const year = new Date().getFullYear();
+  const from = (range && range.from) || `${year}-01-01`;
+  const to = (range && range.to) || `${year}-12-31`;
+  const wrap = el('table-wrap');
+  wrap.innerHTML = '<div class="state-msg">Loading…</div>';
+  let d;
+  try { d = await Api.request(`/api/reports/finance?from=${from}&to=${to}`); }
+  catch (err) { wrap.innerHTML = `<div class="state-msg error">Could not load the finance report: ${escapeHtml(err.message)}</div>`; return; }
+  const gmd = (n) => (n === null || n === undefined ? '—' : Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const s = d.summary;
+  const kpi = (n, l) => `<div class="att-kpi"><div class="att-kpi-n">${escapeHtml(n)}</div><div class="att-kpi-l">${escapeHtml(l)}</div></div>`;
+  const tables = {
+    fees: ['Date verified', 'Reference', 'Applicant', 'Programme', 'Bank', 'Bank slip / ref.', 'Amount', 'Outcome', 'Verified by'],
+    tuition: ['Date paid', 'Matric no.', 'Student', 'Programme', 'Class', 'Receipt / slip', 'Bank', 'Amount', 'Recorded by'],
+    balances: ['Matric no.', 'Student', 'Programme', 'Class', 'Fee', 'Paid', 'Balance', 'Status'],
+  };
+  const rowsFor = {
+    fees: d.applicationFees.map((r) => [fmtDate(r.date), r.reference, r.name, r.programme, r.bank, r.bankRef, gmd(r.amount), r.outcome, r.verifiedBy]),
+    tuition: d.tuition.map((r) => [fmtDate(r.date), r.matric, r.name, r.programme, r.class, r.receiptNo, r.bank, gmd(r.amount), r.recordedBy]),
+    balances: d.balances.map((r) => [r.matric, r.name, r.programme, r.class, gmd(r.fee), gmd(r.paid), gmd(r.balance), r.status]),
+  };
+  const money = { fees: [6], tuition: [7], balances: [4, 5, 6] };
+  const draw = () => {
+    const head = tables[financeTab];
+    const body = rowsFor[financeTab].map((r) => `<tr>${r.map((c, i) => `<td${money[financeTab].includes(i) ? ' class="num"' : ''} data-label="${escapeHtml(head[i])}">${escapeHtml(c ?? '')}</td>`).join('')}</tr>`).join('');
+    el('fin-table').innerHTML = `<table class="fin-table"><thead><tr>${head.map((h, i) => `<th${money[financeTab].includes(i) ? ' class="num"' : ''}>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td colspan="${head.length}">Nothing recorded in this period.</td></tr>`}</tbody></table>`;
+    document.querySelectorAll('.fin-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === financeTab));
+  };
+  wrap.innerHTML = `
+    <div class="fin-head print-only"><h2>Gambia Telecommunications &amp; Multimedia Institute</h2><p>Finance report, ${escapeHtml(d.range.from)} to ${escapeHtml(d.range.to)}</p></div>
+    <form class="fin-controls no-print" id="fin-form">
+      <label>From <input type="date" id="fin-from" value="${escapeHtml(d.range.from)}"></label>
+      <label>To <input type="date" id="fin-to" value="${escapeHtml(d.range.to)}"></label>
+      <button class="btn-secondary" type="submit">Show</button>
+      <button class="btn-secondary" type="button" id="fin-month">This month</button>
+      <button class="btn-secondary" type="button" id="fin-year">This year</button>
+      <span class="fin-spacer"></span>
+      <button class="btn-primary" type="button" id="fin-xlsx">Download Excel (.xlsx)</button>
+      <button class="btn-secondary" type="button" id="fin-print">Print or save as PDF</button>
+    </form>
+    <div class="att-kpis">
+      ${kpi(`D ${gmd(s.applicationFeeTotal)}`, `Application fees (${s.applicationFeeCount} × D200)`)}
+      ${kpi(`D ${gmd(s.tuitionTotal)}`, `Tuition received (${s.tuitionCount} payments)`)}
+      ${kpi(`D ${gmd(s.applicationFeeTotal + s.tuitionTotal)}`, 'Total received in the period')}
+      ${kpi(`D ${gmd(s.outstanding)}`, `Outstanding tuition (${s.studentsNotSettled} students not settled, all time)`)}
+    </div>
+    <div class="fin-tabs no-print" role="tablist">
+      <button type="button" class="fin-tab" data-tab="fees">Application fees (D200)</button>
+      <button type="button" class="fin-tab" data-tab="tuition">Tuition payments</button>
+      <button type="button" class="fin-tab" data-tab="balances">Student balances</button>
+    </div>
+    <div id="fin-table" class="table-wrap"></div>
+    <p class="person-sub no-print">The Excel file contains all of these as separate sheets plus a summary, with totals that recalculate, print settings, and a prepared-by / checked-by line. Every download is written to the Audit log.</p>`;
+  draw();
+  document.querySelectorAll('.fin-tab').forEach((b) => b.addEventListener('click', () => { financeTab = b.dataset.tab; draw(); }));
+  const reload = () => loadFinanceReport({ from: document.getElementById('fin-from').value, to: document.getElementById('fin-to').value });
+  document.getElementById('fin-form').addEventListener('submit', (e) => { e.preventDefault(); reload(); });
+  document.getElementById('fin-month').addEventListener('click', () => { const n = new Date(); const m = String(n.getMonth() + 1).padStart(2, '0'); const last = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate(); loadFinanceReport({ from: `${n.getFullYear()}-${m}-01`, to: `${n.getFullYear()}-${m}-${last}` }); });
+  document.getElementById('fin-year').addEventListener('click', () => loadFinanceReport());
+  document.getElementById('fin-print').addEventListener('click', () => window.print());
+  document.getElementById('fin-xlsx').addEventListener('click', async (e) => {
+    const btn = e.currentTarget; btn.disabled = true;
+    try {
+      const url = (await Api.printUrl('/api/reports/finance.xlsx')) + `&from=${document.getElementById('fin-from').value}&to=${document.getElementById('fin-to').value}`;
+      const a = document.createElement('a'); a.href = url; a.download = ''; document.body.appendChild(a); a.click(); a.remove();
+    } catch (ex) { alert(ex.message || 'Could not start the download.'); }
+    setTimeout(() => { btn.disabled = false; }, 2000);
+  });
+}
+
 async function loadApplicationsSection() {
   const wrap = el('table-wrap');
   el('record-count').textContent = '';
@@ -1188,8 +1266,11 @@ function renderApplicationsList(applicants) {
               Applied ${a.appliedAt ? new Date(a.appliedAt).toLocaleDateString() : '—'}
             </div>
           </div>
+          ${a.stage === 'FEE_PENDING' ? `<div class="app-card-meta"><span class="status-pill">Step 1: application fee to verify</span>${a.feeRef ? ' Bank ref: <strong>' + escapeHtml(a.feeRef) + '</strong>' : ''}${a.feeBank ? ' (' + escapeHtml(a.feeBank) + ')' : ''}${(a.documents || []).includes('FEE_RECEIPT') ? ' <button type="button" class="row-btn" data-doc="FEE_RECEIPT">View fee slip</button>' : ' <em>no slip uploaded</em>'}</div>` : ''}
+          ${a.stage === 'CODE_ISSUED' ? `<div class="app-card-meta"><span class="status-pill">Waiting for the applicant to complete Step 2</span> Code: <strong>${escapeHtml(a.accessCode || '')}</strong></div>` : ''}
           <div class="app-card-actions">
-            <button class="btn-primary app-approve-btn">Approve</button>
+            ${a.stage === 'FEE_PENDING' ? '<button class="btn-primary app-fee-btn">Verify fee and send code</button>' : (a.stage === 'CODE_ISSUED' ? '<button class="btn-primary app-resend-btn">Resend code</button>' : '<button class="btn-primary app-approve-btn">Approve</button>')}
+            ${a.priorStudy === 'ELSEWHERE' ? `<button class="btn-secondary app-interview-btn">${a.interviewAt ? 'Interview: ' + new Date(a.interviewAt).toISOString().slice(0, 10) : 'Schedule interview'}</button>` : ''}
             <button class="btn-secondary app-reject-btn">Reject</button>
           </div>
           <div class="app-card-result" hidden></div>
@@ -1203,6 +1284,97 @@ function renderApplicationsList(applicants) {
   });
   wrap.querySelectorAll('.app-reject-btn').forEach((btn) => {
     btn.addEventListener('click', () => decideApplication(btn, 'reject'));
+  });
+  wrap.querySelectorAll('.app-card [data-doc]').forEach((b) => b.addEventListener('click', () => openApplicantDoc(b.closest('.app-card').dataset.id, b.dataset.doc)));
+  wrap.querySelectorAll('.app-fee-btn').forEach((btn) => btn.addEventListener('click', () => openCodeDialog(btn.closest('.app-card').dataset.id, 'verify')));
+  wrap.querySelectorAll('.app-resend-btn').forEach((btn) => btn.addEventListener('click', () => openCodeDialog(btn.closest('.app-card').dataset.id, 'resend')));
+  wrap.querySelectorAll('.app-interview-btn').forEach((btn) => {
+    btn.addEventListener('click', () => openInterviewDialog(btn.closest('.app-card').dataset.id));
+  });
+}
+
+async function openApplicantDoc(id, kind) {
+  try {
+    const res = await fetch(`${Api.apiBase}/api/admissions/${encodeURIComponent(id)}/document/${kind}`, { headers: { Authorization: `Bearer ${Api.getAccessToken()}` } });
+    if (!res.ok) throw new Error('The document could not be opened.');
+    window.open(URL.createObjectURL(await res.blob()), '_blank', 'noopener');
+  } catch (ex) { alert(ex.message); }
+}
+
+// Step 1 -> Step 2: the office has matched the application fee to the bank record, so the code is issued and sent.
+async function openCodeDialog(id, mode) {
+  const a = pendingApplicants.find((x) => x.id === id);
+  if (!a) return;
+  const verifying = mode === 'verify';
+  openInfoModal(verifying ? `Verify application fee: ${[a.firstName, a.lastName].join(' ')}` : `Resend code: ${[a.firstName, a.lastName].join(' ')}`, `
+    <form id="cd-form" class="approve-form">
+      ${verifying ? `<p>Check the slip against the <strong>bank record</strong> (D200, an official GTMI account, the right date and amount). Verifying issues the application code and sends it to the applicant.</p>
+      <label class="ap-check"><input type="checkbox" id="cd-ok" required> I have matched this application fee to GTMI's bank record</label>` : `<p>The code is <strong>${escapeHtml(a.accessCode || '')}</strong>. It is sent again to ${escapeHtml(a.email)}.</p>`}
+      <label class="ap-check"><input type="checkbox" id="cd-email" checked> Send by email (${escapeHtml(a.email)})</label>
+      <p class="error-text" id="ap-err" hidden></p>
+      <button class="btn-primary" type="submit" id="cd-send">${verifying ? 'Verify and send the code' : 'Send the code again'}</button>
+    </form><div id="cd-result"></div>`);
+  document.getElementById('cd-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = document.getElementById('ap-err'); err.hidden = true;
+    const btn = document.getElementById('cd-send'); btn.disabled = true;
+    try {
+      const r = await Api.request(`/api/admissions/${encodeURIComponent(id)}/${verifying ? 'fee/verify' : 'code/resend'}`, { method: 'POST', body: JSON.stringify({ sendEmail: document.getElementById('cd-email').checked }) });
+      document.getElementById('cd-form').hidden = true;
+      document.getElementById('cd-result').innerHTML = `<p><strong>${verifying ? 'Fee verified.' : 'Code ready.'}</strong> Application code: <strong>${escapeHtml(r.code)}</strong></p>
+        <p>${r.emailed ? 'It was emailed to the applicant.' : (r.emailConfigured ? 'The email could not be sent.' : 'Email is not set up, so use WhatsApp or a call.')}</p>
+        <p>${r.whatsapp ? `<a class="row-btn" href="${escapeHtml(r.whatsapp)}" target="_blank" rel="noopener">Send on WhatsApp</a> ` : ''}${r.phone ? `<a class="row-btn" href="tel:${escapeHtml(r.phone)}">Call ${escapeHtml(r.phone)}</a>` : '<span class="person-sub">no phone on file</span>'}</p>`;
+      loadApplicationsSection();
+    } catch (ex) { err.textContent = ex.message || 'Could not issue the code.'; err.hidden = false; btn.disabled = false; }
+  });
+}
+
+// Admissions Interview with the Head of Academic Affairs, for applicants who studied the previous programme elsewhere.
+async function openInterviewDialog(id) {
+  const a = pendingApplicants.find((x) => x.id === id);
+  if (!a) return;
+  const today = new Date().toISOString().slice(0, 10);
+  openInfoModal(`Admissions Interview: ${[a.firstName, a.lastName].join(' ')}`, `
+    <form id="iv-form" class="approve-form">
+      <label>Date * <input type="date" id="iv-date" value="${a.interviewAt ? new Date(a.interviewAt).toISOString().slice(0, 10) : today}" required></label>
+      <label>Time * <input id="iv-time" placeholder="e.g. 10:00" required value="${a.interviewAt ? new Date(a.interviewAt).toISOString().slice(11, 16) : ''}"></label>
+      <label>Venue * <input id="iv-venue" required value="${escapeHtml(a.interviewVenue || 'GTMI Kanifing campus')}"></label>
+      <label>Subject <input id="iv-subject"></label>
+      <label>Invitation message <textarea id="iv-body" rows="9" style="font:inherit;padding:8px 10px;border:1px solid var(--line-strong,#c9c3b2)"></textarea></label>
+      <label class="ap-check"><input type="checkbox" id="iv-email" checked> Send by email</label>
+      <p class="person-sub" id="iv-note"></p>
+      <p class="error-text" id="ap-err" hidden></p>
+      <button class="btn-primary" type="submit" id="iv-send">Schedule and notify the candidate</button>
+    </form>
+    <div id="iv-result"></div>`);
+  const q = () => new URLSearchParams({ date: document.getElementById('iv-date').value, time: document.getElementById('iv-time').value.trim(), venue: document.getElementById('iv-venue').value.trim() });
+  const refill = async () => {
+    try {
+      const d = await Api.request(`/api/admissions/${encodeURIComponent(id)}/interview-defaults?${q()}`);
+      document.getElementById('iv-subject').value = d.subject;
+      document.getElementById('iv-body').value = d.body;
+      document.getElementById('iv-email').disabled = !d.emailConfigured;
+      if (!d.emailConfigured) document.getElementById('iv-email').checked = false;
+      document.getElementById('iv-note').textContent = `${d.emailConfigured ? '' : 'Email is not set up, so use WhatsApp or a call after saving. '}The candidate also sees the date on the Track my application page.`;
+    } catch (ex) { document.getElementById('iv-note').textContent = ex.message; }
+  };
+  await refill();
+  ['iv-date', 'iv-time', 'iv-venue'].forEach((i) => document.getElementById(i).addEventListener('change', refill));
+  document.getElementById('iv-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = document.getElementById('ap-err'); err.hidden = true;
+    const btn = document.getElementById('iv-send'); btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const r = await Api.request(`/api/admissions/${encodeURIComponent(id)}/interview`, { method: 'POST', body: JSON.stringify({
+        date: document.getElementById('iv-date').value, time: document.getElementById('iv-time').value.trim(), venue: document.getElementById('iv-venue').value.trim(),
+        subject: document.getElementById('iv-subject').value.trim(), body: document.getElementById('iv-body').value.trim(), sendEmail: document.getElementById('iv-email').checked,
+      }) });
+      document.getElementById('iv-form').hidden = true;
+      document.getElementById('iv-result').innerHTML = `<p><strong>Interview scheduled.</strong> ${r.emailed ? 'The invitation was emailed.' : 'No email was sent.'}</p>
+        ${r.whatsapp ? `<p><a class="row-btn" href="${escapeHtml(r.whatsapp)}" target="_blank" rel="noopener">Send on WhatsApp</a> ${r.phone ? `<a class="row-btn" href="tel:${escapeHtml(r.phone)}">Call ${escapeHtml(r.phone)}</a>` : ''}</p>` : '<p class="person-sub">No usable phone number on file.</p>'}
+        <p class="person-sub">The candidate can also see the date under Track my application.</p>`;
+      loadApplicationsSection();
+    } catch (ex) { err.textContent = ex.message || 'Could not schedule.'; err.hidden = false; btn.disabled = false; btn.textContent = 'Schedule and notify the candidate'; }
   });
 }
 
@@ -1245,6 +1417,9 @@ function openApproveDialog(btn) {
   openInfoModal(`Approve ${[a.firstName, a.middleName, a.lastName].filter(Boolean).join(' ')}`, a.fee ? `
     <p>A place in a class is confirmed only after at least <strong>${fmt(a.fee.minimum)} ${escapeHtml(a.fee.currency)}</strong> (${a.fee.percent}% of ${fmt(a.fee.amount)} ${escapeHtml(a.fee.currency)}) has been paid into an official GTMI bank account. GTMI takes no cash.</p>
     ${declared}
+    ${a.progression ? `<div class="ap-declared ${a.progression.meetsPassMark ? 'prog-ok' : 'prog-warn'}"><strong>GTMI record found:</strong> ${escapeHtml(a.progression.student)} (${escapeHtml(a.progression.matricNumber)}${a.progression.class ? ', class ' + escapeHtml(a.progression.class) : ''}). Matched by ${escapeHtml(a.progression.matchedBy)}.<br>${a.progression.modulesPassed} of ${a.progression.modulesTotal} ${escapeHtml(a.progression.programmeCode)} modules passed (80 or above)${a.progression.aggregate != null ? ', average ' + a.progression.aggregate : ''}.<br><strong>${a.progression.meetsPassMark ? 'Meets the pass mark: can be approved for the next level.' : (a.progression.complete ? 'Does NOT meet the pass mark in every module.' : 'Results are not complete yet. Check the class has finished and all scores are entered.')}</strong></div>` : (a.entry && a.entry.requires ? `<div class="ap-declared prog-warn">No ${escapeHtml(a.entry.requires)} student at GTMI matches this applicant (checked by email, then name with phone or date of birth). Check the uploaded certificate or transcript, or search the Students list yourself.</div>` : '')}
+    ${a.entry ? `<div class="ap-declared"><strong>Entry requirement:</strong> ${escapeHtml(a.entry.text)}<br>${['QUALIFICATION', 'TRANSCRIPT', 'CERTIFICATE'].filter((k) => (a.documents || []).includes(k)).map((k) => `<button type="button" class="row-btn" data-doc="${k}">View ${k.toLowerCase()}</button>`).join(' ') ? ['QUALIFICATION', 'TRANSCRIPT', 'CERTIFICATE'].filter((k) => (a.documents || []).includes(k)).map((k) => `<button type="button" class="row-btn" data-doc="${k}">View ${k.toLowerCase()}</button>`).join(' ') : '<span class="person-sub">No proof uploaded online. Check the original at the campus.</span>'}</div>` : ''}
+    ${(a.documents || []).includes('ID') || (a.documents || []).includes('PHOTO') ? `<p class="ap-declared">${(a.documents || []).includes('ID') ? '<button type="button" class="row-btn" data-doc="ID">View ID</button> ' : ''}${(a.documents || []).includes('PHOTO') ? '<button type="button" class="row-btn" data-doc="PHOTO">View photo</button>' : ''}</p>` : ''}
     ${a.hasReceipt ? '<p class="ap-declared"><button type="button" class="row-btn" id="ap-view-receipt">View the bank receipt the applicant uploaded</button></p>' : '<p class="ap-declared">No bank receipt was uploaded. Check the reference against the bank record.</p>'}
     <form id="approve-form" class="approve-form">
       <label>Amount paid (${escapeHtml(a.fee.currency)}) *<input type="number" step="any" id="ap-amount" required placeholder="at least ${a.fee.minimum}" value="${a.paymentAmount ? Number(a.paymentAmount) : ''}"></label>
@@ -1252,10 +1427,23 @@ function openApproveDialog(btn) {
       ${a.hasReceipt ? `<details class="ap-replace"><summary>The student's receipt is already attached. Replace it (not needed)</summary><label>Choose a different photo or PDF <input type="file" id="ap-file" accept="image/jpeg,image/png,image/webp,application/pdf"></label></details>` : `<label>Attach the bank receipt (photo or PDF) <span class="person-sub">optional: use it for a slip the student sent by WhatsApp, email or on paper</span><input type="file" id="ap-file" accept="image/jpeg,image/png,image/webp,application/pdf"></label>`}
       <label>Bank<input id="ap-branch" value="${escapeHtml(a.paymentBank || '')}"></label>
       <label>Payment date<input type="date" id="ap-date" value="${a.paymentDate ? new Date(a.paymentDate).toISOString().slice(0, 10) : today}"></label>
+      ${a.priorStudy === 'ELSEWHERE' ? `<div class="ap-declared prog-warn"><strong>Studied ${escapeHtml(a.entry?.requires || 'the previous programme')} elsewhere.</strong> An Admissions Interview with the Head of Academic Affairs is required before approval.</div>
+        <label>Interview conducted by (Head of Academic Affairs) *<input id="ap-vet-by" required></label>
+        <label>Interview date<input type="date" id="ap-vet-date" value="${today}"></label>
+        <label>Outcome or note (optional)<input id="ap-vet-note" maxlength="500"></label>` : ''}
+      ${a.priorStudy === 'GTMI' && a.entry && a.entry.requires && !(a.progression && a.progression.meetsPassMark) ? `<label>No passing GTMI ${escapeHtml(a.entry.requires)} record found. Reason for approving anyway *<input id="ap-override" required minlength="5" maxlength="300" placeholder="e.g. results are on paper, confirmed by the Head of Academic Affairs"></label>` : ''}
+      ${a.entry ? '<label class="ap-check"><input type="checkbox" id="ap-entry" required> I have checked the entry requirement (GTMI record, uploaded proof or the original)</label>' : ''}
       ${a.uniform ? `<label class="ap-check"><input type="checkbox" id="ap-employed"> Official letter of employment handed in (formally employed: uniform exemption)${a.isEmployed ? ' <span class="person-sub">The applicant says they are employed.</span>' : ''}</label>` : ''}
       <p class="error-text" id="ap-err" hidden></p>
       <button class="btn-primary" type="submit">Payment verified: approve and confirm place</button>
     </form>` : `<p class="error-text">No fee has been set for ${escapeHtml(a.programme?.code || 'this programme')} yet. Set it on the Programmes screen first.</p>`);
+  document.querySelectorAll('#info-modal [data-doc]').forEach((b) => b.addEventListener('click', async () => {
+    try {
+      const res = await fetch(`${Api.apiBase}/api/admissions/${encodeURIComponent(a.id)}/document/${b.dataset.doc}`, { headers: { Authorization: `Bearer ${Api.getAccessToken()}` } });
+      if (!res.ok) throw new Error('The document could not be opened.');
+      window.open(URL.createObjectURL(await res.blob()), '_blank', 'noopener');
+    } catch (ex) { alert(ex.message); }
+  }));
   const viewBtn = document.getElementById('ap-view-receipt');
   if (viewBtn) viewBtn.addEventListener('click', async () => {
     try {
@@ -1288,6 +1476,9 @@ function openApproveDialog(btn) {
         paidAt: new Date(document.getElementById('ap-date').value).toISOString(),
       },
       employmentLetterReceived: Boolean(document.getElementById('ap-employed')?.checked),
+      entryChecked: Boolean(document.getElementById('ap-entry')?.checked),
+      ...(document.getElementById('ap-override') && { entryOverride: document.getElementById('ap-override').value.trim() }),
+      ...(document.getElementById('ap-vet-by') && { vetting: { by: document.getElementById('ap-vet-by').value.trim(), date: document.getElementById('ap-vet-date').value || undefined, note: document.getElementById('ap-vet-note').value.trim() || undefined } }),
     };
     try {
       const file = document.getElementById('ap-file')?.files[0];

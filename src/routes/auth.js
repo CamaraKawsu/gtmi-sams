@@ -7,6 +7,9 @@ const prisma = require('../lib/prisma');
 const { writeAudit } = require('../lib/audit');
 const { passwordProblem } = require('../lib/accounts');
 const { requireAuth } = require('../middleware/auth');
+const crypto = require('crypto');
+const mailer = require('../lib/mailer');
+const { CONTACT } = require('../lib/policies');
 
 const router = express.Router();
 
@@ -88,9 +91,11 @@ router.post('/refresh', async (req, res) => {
     const token = req.cookies?.refreshToken;
     if (!token) return res.status(401).json({ error: 'Sign in to continue.' });
 
-    const { id } = jwt.verify(token, process.env.JWT_REFRESH_SECRET);
+    const { id, iat } = jwt.verify(token, process.env.JWT_REFRESH_SECRET);
     const user = await prisma.user.findFirst({ where: { id, deletedAt: null, isActive: true } });
     if (!user) return res.status(401).json({ error: 'Sign in to continue.' });
+    // A password change or reset ends every older sign-in.
+    if (user.passwordChangedAt && iat * 1000 < new Date(user.passwordChangedAt).getTime() - 1000) return res.status(401).json({ error: 'Your password was changed. Sign in again.' });
 
     // The screen keeps the access token only in memory, so after a reload it asks for a fresh one
     // (and who the person is) here, using the secure cookie.
@@ -118,12 +123,70 @@ router.post('/change-password', requireAuth, async (req, res, next) => {
 
     const updated = await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash: await argon2.hash(newPassword), mustChangePassword: false },
+      data: { passwordHash: await argon2.hash(newPassword), mustChangePassword: false, passwordChangedAt: new Date() },
     });
     await writeAudit(null, {
       actorId: user.id, entityType: 'User', entityId: user.id, action: 'PASSWORD_CHANGE', ip: req.ip,
     });
-    res.json({ accessToken: issueTokens(updated).accessToken, ok: true });
+    // This sign-in continues; every older one ends, because the password changed.
+    const fresh = issueTokens(updated);
+    res.cookie('refreshToken', fresh.refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', maxAge: SESSION_HOURS * 60 * 60 * 1000 });
+    res.json({ accessToken: fresh.accessToken, ok: true });
+  } catch (err) { next(err); }
+});
+
+// ---- Forgotten password: a single-use, 30-minute link sent to the account's email ----
+const RESET_MINUTES = 30;
+const sha = (t) => crypto.createHash('sha256').update(t).digest('hex');
+const forgotLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, max: 5,
+  keyGenerator: (req) => `${req.ip}|${String(req.body?.email || '').toLowerCase().slice(0, 120)}`,
+  message: { error: 'Too many requests. Please wait an hour, or call the office.' },
+});
+const resetLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: { error: 'Too many attempts. Please wait 15 minutes.' } });
+
+/** POST /api/auth/forgot — always answers the same, so it cannot be used to find out who has an account. */
+router.post('/forgot', forgotLimiter, async (req, res) => {
+  const parsed = z.object({ email: z.string().trim().email() }).safeParse(req.body);
+  const phone = CONTACT.landline;
+  res.json({ ok: true, message: `If that email belongs to a GTMI account, a reset link has been sent. It works once and expires in ${RESET_MINUTES} minutes. If nothing arrives, check your spam folder or call the office on ${phone}.` });
+  if (!parsed.success) return;
+  try {
+    const user = await prisma.user.findFirst({ where: { email: parsed.data.email, deletedAt: null, isActive: true } });
+    if (!user) return;
+    const emailOn = mailer.configured();
+    await writeAudit(null, { actorId: user.id, entityType: 'User', entityId: user.id, action: 'PASSWORD_RESET_REQUEST', after: { emailConfigured: emailOn }, ip: req.ip });
+    if (!emailOn) return; // the office sees the request in the audit log and resets the password by hand
+    const token = crypto.randomBytes(32).toString('base64url');
+    await prisma.passwordReset.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() } });
+    await prisma.passwordReset.create({ data: { userId: user.id, tokenHash: sha(token), expiresAt: new Date(Date.now() + RESET_MINUTES * 60 * 1000) } });
+    const base = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+    await mailer.sendMail({
+      to: user.email, subject: 'Reset your GTMI SAMS password',
+      text: `Hello ${user.fullName},\n\nSomeone asked to reset the password for your GTMI SAMS account. To choose a new password, open this link within ${RESET_MINUTES} minutes (it works only once):\n\n${base}/index.html#reset=${token}\n\nIf you did not ask for this, ignore this email: your password stays the same.\n\nGTMI Student Administration`,
+    });
+  } catch (err) { console.error('forgot-password failed', err.message); }
+});
+
+/** POST /api/auth/reset — the link's token plus a new password. */
+router.post('/reset', resetLimiter, async (req, res, next) => {
+  try {
+    const parsed = z.object({ token: z.string().min(20).max(200), password: z.string().min(1) }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Open the link from your email again, then enter a new password.' });
+    const row = await prisma.passwordReset.findUnique({ where: { tokenHash: sha(parsed.data.token) }, include: { user: true } });
+    if (!row || row.usedAt || new Date(row.expiresAt) < new Date() || !row.user || row.user.deletedAt || !row.user.isActive) {
+      return res.status(400).json({ error: 'This link has expired or was already used. Ask for a new one.' });
+    }
+    const problem = passwordProblem(parsed.data.password, '', row.user.email);
+    if (problem) return res.status(400).json({ error: problem });
+    const hash = await argon2.hash(parsed.data.password);
+    // The link can be used once, even if two requests arrive together.
+    const claimed = await prisma.passwordReset.updateMany({ where: { id: row.id, usedAt: null }, data: { usedAt: new Date() } });
+    if (claimed.count !== 1) return res.status(400).json({ error: 'This link has expired or was already used. Ask for a new one.' });
+    await prisma.user.update({ where: { id: row.userId }, data: { passwordHash: hash, mustChangePassword: false, passwordChangedAt: new Date() } });
+    await writeAudit(null, { actorId: row.userId, entityType: 'User', entityId: row.userId, action: 'PASSWORD_RESET', ip: req.ip });
+    res.clearCookie('refreshToken', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict' });
+    res.json({ ok: true });
   } catch (err) { next(err); }
 });
 

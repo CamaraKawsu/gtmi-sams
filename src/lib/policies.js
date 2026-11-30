@@ -41,7 +41,23 @@ const BANK_ACCOUNTS = [
   { bank: 'Access Bank', number: '0040010000551' }, // listed on GTMI's website and printed application form
 ];
 
-/** Application fee: D200, non-refundable, paid together with the tuition payment. */
+/** Entry requirements. CTE needs Grade 9; each later programme needs the one before it:
+ *  CTE -> CIT -> DIT -> ITE -> CCNA. The applicant uploads proof; the office verifies it. */
+const ENTRY = {
+  CTE: { requires: null, proofRequired: true, proofLabel: 'Grade 9 leaving certificate (results, testimonial or transcript)', text: 'Grade 9 leaving certificate: your results, testimonial or transcript showing you completed Grade 9.' },
+  CIT: { requires: 'CTE', proofRequired: false, proofLabel: 'CTE certificate or transcript (only if you did not study CTE at GTMI)', text: 'Completion of Computing and Technology Essentials (CTE) with the pass mark of 80 in every module. If you studied CTE at GTMI, nothing needs uploading: GTMI checks its own results. Otherwise upload your CTE certificate or transcript.' },
+  DIT: { requires: 'CIT', proofRequired: false, proofLabel: 'CIT certificate or transcript (only if you did not study CIT at GTMI)', text: 'Completion of CIT with the pass mark of 80 in every module. If you studied CIT at GTMI, nothing needs uploading: GTMI checks its own results. Otherwise upload your CIT certificate or transcript.' },
+  ITE: { requires: 'DIT', proofRequired: false, proofLabel: 'DIT certificate or transcript (only if you did not study DIT at GTMI)', text: 'Completion of DIT with the pass mark of 80 in every module. If you studied DIT at GTMI, nothing needs uploading: GTMI checks its own results. Otherwise upload your DIT certificate or transcript.' },
+  CCNA: { requires: 'ITE', proofRequired: false, proofLabel: 'ITE certificate or transcript (only if you did not study ITE at GTMI)', text: 'Completion of ITE. If you studied ITE at GTMI, nothing needs uploading: GTMI checks its own results. Otherwise upload your ITE certificate or transcript.' },
+};
+const entryFor = (code) => ENTRY[code] || null;
+
+/** Who pays the application (admission) fee: new students to these programmes, and anyone who studied
+ *  the previous programme at another school. CIT and DIT students continuing from GTMI do not pay it. */
+const ADMISSION_FEE_PROGRAMMES = ['CTE', 'ITE', 'CCNA', 'GRD', 'CYS', 'VED', 'MMD'];
+const admissionFeeRequired = (code, priorStudy) => ADMISSION_FEE_PROGRAMMES.includes(code) || priorStudy === 'ELSEWHERE';
+
+/** Application fee: D200, non-refundable, paid first when the application is started (see admissionFeeRequired). */
 const APPLICATION_FEE = 200;
 const CONTACT = {
   phone: ['+220 439 6789', '+220 439 5776', '+220 439 0661', '+220 439 5312'],
@@ -90,6 +106,6 @@ const PUBLIC_RULES = {
 };
 
 module.exports = {
-  BANK_ACCOUNTS, APPLICATION_FEE, CONTACT, SIGNATORIES, MIN_PAYMENT_PERCENT, FINAL_PAYMENT_MONTHS_BEFORE_END, DEFERRAL_TIERS, ORIENTATION_PROGRAMMES,
+  BANK_ACCOUNTS, APPLICATION_FEE, ENTRY, entryFor, admissionFeeRequired, CONTACT, SIGNATORIES, MIN_PAYMENT_PERCENT, FINAL_PAYMENT_MONTHS_BEFORE_END, DEFERRAL_TIERS, ORIENTATION_PROGRAMMES,
   orientationRequired, uniformRequired, UNIFORM_PROGRAMMES, finalPaymentDue, PUBLIC_RULES,
 };

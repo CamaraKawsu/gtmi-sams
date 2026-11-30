@@ -27,6 +27,8 @@ model User {
   isActive     Boolean   @default(true)
   // True while the account still has an admin-issued one-time password.
   mustChangePassword Boolean @default(false)
+  // Set whenever the password changes; sign-ins older than this stop working.
+  passwordChangedAt DateTime?
   lastLoginAt  DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
@@ -35,8 +37,22 @@ model User {
   student   Student?
   lecturer  Lecturer?
   auditLogs AuditLog[] @relation("AuditActor")
+  passwordResets PasswordReset[]
 
   @@index([role])
+}
+
+/// A single-use link for resetting a forgotten password. Only the hash of the token is stored.
+model PasswordReset {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }
 
 model Programme {
@@ -120,6 +136,15 @@ model Applicant {
   sponsor      String?
   nextOfKinName  String?
   nextOfKinPhone String?
+  stage        String    @default("SUBMITTED") // FEE_PENDING -> CODE_ISSUED -> SUBMITTED
+  accessCode   String?
+  feeBank      String?
+  feeRef       String?
+  feeVerifiedAt DateTime?
+  interviewAt  DateTime?
+  interviewVenue String?
+  interviewNotifiedAt DateTime?
+  priorStudy   String?   // GTMI | ELSEWHERE (CIT and above: where the previous programme was completed)
   status       String    @default("PENDING") // PENDING | ACCEPTED | REJECTED
   appliedAt    DateTime  @default(now())
   decidedAt    DateTime?
@@ -142,6 +167,7 @@ model Applicant {
 
   // Photo or PDF of the bank deposit slip / transfer receipt (evidence for Rule 6.1).
   proof PaymentProof?
+  documents ApplicantDocument[]
 
   @@index([programmeId])
   @@index([status])
@@ -157,6 +183,20 @@ model PaymentProof {
   sizeBytes   Int
   data        Bytes     @db.LongBlob
   uploadedAt  DateTime  @default(now())
+}
+
+/// Documents uploaded with an online application: QUALIFICATION (entry proof), ID, PHOTO.
+model ApplicantDocument {
+  id          String    @id @default(uuid())
+  applicantId String
+  applicant   Applicant @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+  kind        String
+  mimeType    String
+  sizeBytes   Int
+  data        Bytes     @db.LongBlob
+  uploadedAt  DateTime  @default(now())
+
+  @@unique([applicantId, kind])
 }
 
 /// A message sent to a class (orientation, class start, general). Students see it in their portal.

@@ -49,3 +49,20 @@ test('running and rejected applications', () => {
   const rej = buildTracking({ applicant: { ...base, status: 'REJECTED' }, programme: programme('CIT') });
   assert.match(rej.headline, /not accepted/);
 });
+
+test('a scheduled admissions interview is shown to the applicant', () => {
+  const t = buildTracking({ applicant: { ...base, interviewAt: new Date('2026-12-02T10:00:00Z'), interviewVenue: 'GTMI Kanifing campus' }, programme: programme('CIT'), student: null, cohort: null, admitted: 0, minimum: null });
+  assert.match(t.headline, /Admissions Interview/);
+  assert.match(t.detail, /2 December 2026 at 10:00/);
+  assert.match(t.detail, /Head of Academic Affairs/);
+  assert.equal(t.interview.venue, 'GTMI Kanifing campus');
+});
+
+test('step 2 applicants see their code, and outside applicants see the interview stage', () => {
+  const t = buildTracking({ applicant: { ...base, stage: 'CODE_ISSUED', accessCode: 'GTMI-AAAA-BBBB' }, programme: programme('CTE'), student: null, cohort: null, admitted: 0, minimum: null });
+  assert.match(t.detail, /GTMI-AAAA-BBBB/);
+  assert.equal(stateOf(t, 'fee'), 'done'); assert.equal(stateOf(t, 'details'), 'current');
+  const o = buildTracking({ applicant: { ...base, stage: 'SUBMITTED', priorStudy: 'ELSEWHERE' }, programme: programme('CIT'), student: null, cohort: null, admitted: 0, minimum: null });
+  assert.equal(stateOf(o, 'interview'), 'current');
+  assert.match(o.headline, /Admissions Interview/);
+});

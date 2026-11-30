@@ -972,3 +972,41 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .pw-hint.pw-good { color: #1D6B4F; font-weight: 600; }
 .pw-hint.pw-bad { color: #9A4A12; }
 .error-text.info-note { color: #12203A; background: #EAF2FB; border: 1px solid #BBD3EE; padding: 8px 12px; border-radius: 8px; }
+.ap-declared.prog-ok { background: #E8F5EE; border: 1px solid #A9D6BC; border-radius: 8px; padding: 8px 12px; }
+.ap-declared.prog-warn { background: #FFF4E0; border: 1px solid #E8C98A; border-radius: 8px; padding: 8px 12px; }
+.status-pill { display: inline-block; background: #FFF4E0; border: 1px solid #E8C98A; color: #6B4A06; border-radius: 999px; padding: 2px 10px; font-size: .82rem; font-weight: 600; }
+
+/* ===== Finance reports ===== */
+.fin-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 0 0 14px; }
+.fin-controls label { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; }
+.fin-controls input[type=date] { padding: 8px 10px; border: 1px solid #c9c3b2; border-radius: 8px; font: inherit; }
+.fin-controls button { min-height: 40px; }
+.fin-spacer { flex: 1; }
+.fin-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 16px 0 10px; }
+.fin-tab { background: #fff; border: 1px solid #c9c3b2; border-radius: 999px; padding: 8px 14px; cursor: pointer; font: inherit; min-height: 40px; }
+.fin-tab.active { background: #12203A; color: #fff; border-color: #12203A; }
+.fin-table { width: 100%; border-collapse: collapse; background: #fff; font-size: .9rem; }
+.fin-table th, .fin-table td { padding: 8px 10px; border-bottom: 1px solid #e6e1d3; text-align: left; vertical-align: top; }
+.fin-table th.num, .fin-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.fin-table th { background: #F1EEE4; position: sticky; top: 0; }
+.print-only { display: none; }
+@media print {
+  .sidebar, .topbar, .student-topbar, .no-print, #nav-toggle, .skip-link, .idle-overlay { display: none !important; }
+  .print-only { display: block !important; }
+  body, .app-shell, .main { display: block !important; background: #fff !important; }
+  .fin-table { font-size: 10pt; } .fin-table th { position: static; }
+  .att-kpis { display: flex; gap: 12px; flex-wrap: wrap; }
+  @page { margin: 14mm; }
+}
+@media (max-width: 760px) {
+  .fin-table thead { display: none; }
+  .fin-table tr { display: block; border: 1px solid #e6e1d3; margin-bottom: 8px; border-radius: 8px; padding: 6px; }
+  .fin-table td { display: flex; justify-content: space-between; gap: 10px; border: 0; padding: 4px 6px; }
+  .fin-table td::before { content: attr(data-label); font-weight: 600; color: #566070; }
+}
+
+/* Forgot / reset password panel */
+#recovery-panel label { display: block; margin-top: 12px; font-weight: 600; }
+#recovery-panel input { width: 100%; box-sizing: border-box; }
+#recovery-panel button[type=submit] { margin-top: 16px; width: 100%; }
+#recovery-panel .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; cursor: pointer; font-size: 1.1rem; min-width: 40px; min-height: 40px; }

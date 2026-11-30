@@ -391,6 +391,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .brand-banner .where svg { width: 18px; height: 18px; flex: none; }
 .brand-banner .since { display: block; margin-top: 8px; font-size: 12.5px; letter-spacing: .24em; text-transform: uppercase; color: #9FD4C4; font-weight: 600; }
   .appfee { background:#FFF8E5; border:1px solid #E8D08A; border-radius:8px; padding:10px 14px; margin:12px 0; }
+  .entry-req { background:#EAF2FB; border:1px solid #BBD3EE; border-radius:8px; padding:8px 12px; margin:0 0 8px; font-size:.92rem; }
 </style>
 </head>
 <body>
@@ -491,12 +492,12 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
     <div class="paybox">
       <p class="nocash">GTMI does not accept cash. Never hand money to any person. Pay only into one of these accounts at the bank.</p>
       <div class="banks" id="banks"></div>
-      <p class="appfee" id="appfee" hidden><strong>Application fee: <span id="appfee-amt"></span></strong> (non-refundable). Whether you apply online or in person, you pay it together with your tuition, into the same bank accounts.</p>
+      <p class="appfee" id="appfee" hidden><strong>Application fee: <span id="appfee-amt"></span></strong> (non-refundable). New students for CTE, ITE, CCNA, GRD, CYS, VED and MMD, and students from another school, pay it first when they start the application. Upload the slip, and GTMI sends your application code. Tuition is paid separately in Step 2.</p>
       <ol>
-        <li>Apply online below and note your reference.</li>
-        <li>Pay at least <strong>50% of the fee</strong> into one of the accounts above, at the bank counter or by transfer.</li>
-        <li>Enter the bank slip or transfer reference in the application form, or send a photo of the slip to <a id="pay-email" href="mailto:info@gtmi.edu.gm">info@gtmi.edu.gm</a> quoting your reference.</li>
-        <li>GTMI checks it against its bank record and confirms your place. You see the result on this page.</li>
+        <li>Start your application online (Step 1) and note your reference. If an application fee applies, pay <strong>D200</strong> at the bank first and upload the slip.</li>
+        <li>GTMI checks the fee and sends your <strong>application code</strong> by email and WhatsApp. It also shows on this page under "Track my application".</li>
+        <li>Open "Continue my application" with your code. Pay at least <strong>50% of the tuition</strong> into one of the accounts above, at the bank counter or by transfer, then upload the slip (or type its reference) with your documents.</li>
+        <li>GTMI checks it against its bank record and confirms your place in a class group. You see the result on this page.</li>
       </ol>
     </div>
   </section>
@@ -505,19 +506,21 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
     <h2 class="section-title" id="how-title">How admission works</h2>
     <ol class="steps">
       <li><span class="step-n">1</span><h3>Choose a programme</h3><p>Pick the level or course that fits your goals.</p></li>
-      <li><span class="step-n">2</span><h3>Apply online</h3><p>Fill in the short form and keep your reference.</p></li>
-      <li><span class="step-n">3</span><h3>Pay 50% at the bank</h3><p>Your bank slip reference is the proof. GTMI verifies it and confirms your place.</p></li>
-      <li><span class="step-n">4</span><h3>Orientation, then class</h3><p>CTE, CCNA and ITE students attend orientation first. A class starts once about 20 students are admitted.</p></li>
+      <li><span class="step-n">2</span><h3>Start online and pay the application fee</h3><p>Fill in the short Step 1 form. Where an application fee applies (D200), pay it at the bank and upload the slip. GTMI checks it and sends you an <strong>application code</strong> by email and WhatsApp.</p></li>
+      <li><span class="step-n">3</span><h3>Complete your application</h3><p>Enter your code under "Continue my application". Add your details, upload your documents and your tuition slip (at least 50%).</p></li>
+      <li><span class="step-n">4</span><h3>Join a class group</h3><p>GTMI verifies your payment and places you in a class. CTE, CCNA, ITE, VED, GRD and MMD students attend orientation first. A class starts once about 20 students are admitted.</p></li>
     </ol>
     <div class="bring">
-      <h3>What to bring to the campus</h3>
+      <h3>Documents you need</h3>
+      <p>Apply and upload everything online. No visit is needed to apply.</p>
       <ul>
-        <li>One passport-size (coloured) photo</li>
-        <li>Certified copies of your academic or professional certificates</li>
-        <li>Your national ID or passport, and your bank slip (or the reference)</li>
+        <li><strong>CTE:</strong> Grade 9 leaving certificate (results, testimonial or transcript)</li>
+        <li><strong>CIT, DIT, ITE, CCNA:</strong> you must have completed the programme before it (CTE &rarr; CIT &rarr; DIT &rarr; ITE &rarr; CCNA) with the pass mark of 80. Studied it at GTMI? Nothing to upload: GTMI checks its own results. Studied elsewhere? Upload your transcript and certificate, then attend an Admissions Interview with the Head of Academic Affairs.</li>
+        <li>A passport-size (coloured) photo</li>
+        <li>Your bank slips (photos): the application fee and your tuition payment</li>
         <li>Employed in Government or a formal institution? Your official letter of employment</li>
       </ul>
-      <p><button type="button" class="btn-print" id="print-form">Print the application form</button> <span class="field-hint">Prefer paper? Print the blank form, fill it in block letters, stick on your photo and bring it. You can also fill in the online form first, then print it with your details filled in.</span></p>
+      <p class="field-hint">GTMI admission is 100% online, so records stay searchable and nothing is lost in paper files. No printed form or paper submission is needed.</p>
     </div>
     <div class="bring" id="hours-box" hidden>
       <h3>Office hours</h3>
@@ -595,6 +598,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
       <details><summary>Why has my class not started?</summary><p>A class starts once about 20 students are admitted. Use Track my application to see how many are in and how many are still needed. That number updates automatically.</p></details>
       <details><summary>How much must I pay to secure my place?</summary><p>At least 50% of the programme fee. The exact amount is shown on each programme card. The rest follows the payment rules above.</p></details>
       <details><summary>Do I have to wear a uniform?</summary><p>CTE, CIT and DIT students follow the uniform policy. Students formally employed in a recognised institution can be exempted with an official letter of employment.</p></details>
+          <details><summary>Can I join GTMI to continue after starting from another institution?</summary><p>Yes, for CIT and above. In Step 1 choose "At another institution". Upload both your transcript and your certificate. The application fee (D200) applies. GTMI then invites you to an Admissions Interview with the Head of Academic Affairs, who decides whether you can go ahead at that level. Bring your original academic documents to the interview.</p></details>
+      <details><summary>Who pays the application fee, and how do I get my application code?</summary><p>The D200 application fee is paid by new students for CTE, ITE, CCNA, GRD, CYS, VED and MMD, and by anyone who studied the previous programme at another school. CIT and DIT students continuing from GTMI do not pay it. Pay at the bank, upload the slip, and GTMI sends your code by email and WhatsApp once it has checked the payment.</p></details>
+      <details><summary>Is admission completely online?</summary><p>Yes. You apply, pay at the bank, upload your documents and slips, and track your application online. No paper form is needed, and your records are kept digitally so they are easy to find.</p></details>
     </div>
   </section>
 </main>
@@ -602,28 +608,78 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 <section class="apply-section" id="apply-section" hidden>
   <div class="wrap">
     <div class="section" style="padding-top:48px;">
-      <h2 class="section-title">Apply Now</h2>
-      <p class="section-sub">Applying to <strong id="apply-programme-name">—</strong>. Fields marked * are required.</p>
+      <h2 class="section-title">Apply Now: Step 1 of 2</h2>
+      <p class="section-sub">Applying to <strong id="apply-programme-name">—</strong>. Fields marked * are required. Everything is done online: nothing to print, nothing to bring to apply.</p>
 
       <form class="apply-form" id="apply-form">
         <input type="hidden" id="apply-programme-code" name="programmeCode">
-
         <p class="field-hint" style="margin:0 0 10px;color:#566070;font-size:.9rem">Write your name exactly as it appears on your national ID or passport. It will be printed on your certificate.</p>
         <div class="field-row three">
           <div class="field"><label for="apply-firstName">First name *</label><input id="apply-firstName" name="firstName" required autocomplete="given-name" maxlength="80"></div>
           <div class="field"><label for="apply-middleName">Middle name or initials</label><input id="apply-middleName" name="middleName" autocomplete="additional-name" maxlength="80"></div>
           <div class="field"><label for="apply-lastName">Surname *</label><input id="apply-lastName" name="lastName" required autocomplete="family-name" maxlength="80"></div>
         </div>
-        <div class="field"><label for="apply-email">Email *</label><input id="apply-email" name="email" type="email" required></div>
         <div class="field-row">
-          <div class="field"><label for="apply-phone">Phone</label><input id="apply-phone" name="phone"></div>
-          <div class="field"><label for="apply-dateOfBirth">Date of Birth</label><input id="apply-dateOfBirth" name="dateOfBirth" type="date"></div>
+          <div class="field"><label for="apply-email">Email *</label><input id="apply-email" name="email" type="email" required autocomplete="email"></div>
+          <div class="field"><label for="apply-phone">Phone (WhatsApp if possible) *</label><input id="apply-phone" name="phone" type="tel" required autocomplete="tel"></div>
         </div>
+        <div class="field" id="prior-field" hidden>
+          <p class="entry-req" id="prior-req"></p>
+          <label for="apply-priorStudy">Where did you complete this programme? *</label>
+          <select id="apply-priorStudy" name="priorStudy"><option value="">Choose one</option><option value="GTMI">At GTMI</option><option value="ELSEWHERE">At another institution</option></select>
+        </div>
+
+        <fieldset class="paydecl" id="fee-box" hidden>
+          <legend>Application fee: <span id="fee-amt">D200</span> (non-refundable)</legend>
+          <p>Pay the application fee at the bank into an official GTMI account (see "How to pay"). No cash. Then enter the slip reference and upload a photo of the slip. When GTMI has checked it against the bank record, you receive an <strong>application code</strong> by email and WhatsApp, and you continue with Step 2.</p>
+          <div class="field-row">
+            <div class="field"><label for="apply-feeBank">Bank</label><select id="apply-feeBank" name="feeBank"><option value="">Select the bank</option></select></div>
+            <div class="field"><label for="apply-feeRef">Slip or transfer reference</label><input id="apply-feeRef" name="feeRef" maxlength="60"></div>
+          </div>
+          <div class="field">
+            <label for="apply-feeReceipt">Photo or PDF of the bank slip *</label>
+            <input id="apply-feeReceipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+            <p class="field-hint" style="margin:4px 0 0;font-size:.85rem;color:#566070">A clear photo is fine. Large photos are made smaller automatically.</p>
+          </div>
+        </fieldset>
+        <p class="entry-req" id="nofee-note" hidden>No application fee applies to you. You will get your application code as soon as you submit this step.</p>
+
+        <div class="field check-field">
+          <label class="check"><input type="checkbox" id="apply-ack" required> I have read the rules on this page, including paying only at the bank (no cash).</label>
+        </div>
+        <div class="field check-field">
+          <label class="check"><input type="checkbox" id="apply-privacy" required> I agree that GTMI may keep and use my details and documents to process my application and contact me. <a href="privacy.html" target="_blank" rel="noopener">Read how my information is handled</a>.</label>
+        </div>
+        <button type="submit" class="btn-submit" id="apply-submit-btn">Start my application</button>
+        <div class="form-msg" id="apply-form-msg" hidden></div>
+      </form>
+      <div class="confirm-box" id="apply-confirm" hidden></div>
+    </div>
+  </div>
+</section>
+
+<section class="apply-section" id="continue" aria-labelledby="continue-title">
+  <div class="wrap">
+    <div class="section" style="padding-top:48px;">
+      <h2 class="section-title" id="continue-title">Continue my application: Step 2 of 2</h2>
+      <p class="section-sub">Have your application code? Enter it with your email to complete your details, upload your documents and your tuition payment slip.</p>
+      <form class="apply-form" id="code-form">
         <div class="field-row">
+          <div class="field"><label for="code-email">Email *</label><input id="code-email" type="email" required autocomplete="email"></div>
+          <div class="field"><label for="code-code">Application code *</label><input id="code-code" required autocomplete="off" placeholder="GTMI-XXXX-XXXX" maxlength="40"></div>
+        </div>
+        <button type="submit" class="btn-submit" id="code-btn">Open my application</button>
+        <div class="form-msg" id="code-msg" hidden></div>
+      </form>
+
+      <form class="apply-form" id="complete-form" hidden>
+        <p class="entry-req" id="complete-who"></p>
+        <div class="field-row">
+          <div class="field"><label for="apply-dateOfBirth">Date of birth *</label><input id="apply-dateOfBirth" name="dateOfBirth" type="date" required></div>
           <div class="field"><label for="apply-gender">Gender</label>
             <select id="apply-gender" name="gender"><option value="">Prefer not to say</option><option value="Female">Female</option><option value="Male">Male</option></select></div>
-          <div class="field"><label for="apply-address">Address</label><input id="apply-address" name="address"></div>
         </div>
+        <div class="field"><label for="apply-address">Address *</label><input id="apply-address" name="address" required></div>
         <div class="field-row">
           <div class="field"><label for="apply-occupation">Occupation</label><input id="apply-occupation" name="occupation" maxlength="120"></div>
           <div class="field"><label for="apply-qualification">Highest qualification (school, year, certificate)</label><input id="apply-qualification" name="qualification" maxlength="200"></div>
@@ -634,9 +690,30 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
           <div class="field"><label for="apply-kinPhone">Next of kin: phone</label><input id="apply-kinPhone" name="nextOfKinPhone" type="tel" maxlength="40"></div>
         </div>
 
+        <fieldset class="paydecl" id="docs-box">
+          <legend>Your documents (uploaded here, so nothing is filed on paper)</legend>
+          <div class="field" id="entry-field" hidden>
+            <p class="entry-req" id="entry-req"></p>
+            <label for="apply-doc-qualification"><span id="entry-label">Entry qualification</span> <span id="entry-star">*</span></label>
+            <input id="apply-doc-qualification" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+          </div>
+          <div class="field" id="prior-docs" hidden>
+            <p class="entry-req">You studied the previous programme elsewhere, so upload <strong>both</strong> your transcript and your certificate. GTMI will then invite you to an <strong>Admissions Interview</strong> with the Head of Academic Affairs, who decides whether you can go ahead. Bring your original academic documents to the interview.</p>
+            <label for="apply-doc-transcript">Transcript *</label><input id="apply-doc-transcript" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+            <label for="apply-doc-certificate">Certificate *</label><input id="apply-doc-certificate" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="apply-doc-id">National ID or passport <span class="opt">(optional)</span></label>
+              <input id="apply-doc-id" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></div>
+            <div class="field"><label for="apply-doc-photo">Passport-size photo <span class="opt">(coloured, face clearly visible)</span></label>
+              <input id="apply-doc-photo" type="file" accept="image/jpeg,image/png,image/webp"></div>
+          </div>
+          <p class="field-hint" style="margin:4px 0 0;font-size:.85rem;color:#566070">Use a clear photo or PDF of the original. Photos are made smaller automatically.</p>
+        </fieldset>
+
         <fieldset class="paydecl">
-          <legend>Bank payment (optional now, required before your place is confirmed)</legend>
-          <p>Paid already? Tell us so GTMI can verify it faster. Pay only into an official GTMI account. No cash.</p>
+          <legend>Tuition payment (at least 50%, required before your place is confirmed)</legend>
+          <p>Pay only into an official GTMI account. No cash. Upload the bank slip: GTMI verifies it against its bank record and places you in a class group.</p>
           <div class="field-row">
             <div class="field"><label for="apply-paymentBank">Bank</label><select id="apply-paymentBank" name="paymentBank"><option value="">Select the bank</option></select></div>
             <div class="field"><label for="apply-paymentRef">Slip or transfer reference</label><input id="apply-paymentRef" name="paymentRef" maxlength="60"></div>
@@ -646,25 +723,18 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
             <div class="field"><label for="apply-paymentDate">Date paid</label><input id="apply-paymentDate" name="paymentDate" type="date"></div>
           </div>
           <div class="field">
-            <label for="apply-receipt">Photo or PDF of the bank receipt <span class="opt">(best proof of payment)</span></label>
+            <label for="apply-receipt">Photo or PDF of the bank slip <span class="opt">(best proof of payment)</span></label>
             <input id="apply-receipt" name="receiptFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
-            <p class="field-hint" style="margin:4px 0 0;font-size:.85rem;color:#566070">Take a clear photo of the bank deposit slip or transfer receipt. Large photos are made smaller automatically.</p>
           </div>
         </fieldset>
 
         <div class="field check-field" id="employed-field" hidden>
-          <label class="check"><input type="checkbox" id="apply-employed"> I am formally employed in a Government, Parastatal or recognised formal institution, and will bring an official letter of employment (uniform exemption).</label>
+          <label class="check"><input type="checkbox" id="apply-employed"> I am formally employed in a Government, Parastatal or recognised formal institution, and will show an official letter of employment to be exempted from the uniform.</label>
         </div>
-        <div class="field check-field">
-          <label class="check"><input type="checkbox" id="apply-ack" required> I have read the rules above, including paying only at the bank (no cash), the 50% payment with bank slip proof, and the attendance requirement.</label>
-        </div>
-        <div class="field check-field">
-          <label class="check"><input type="checkbox" id="apply-privacy" required> I agree that GTMI may keep and use my details and receipt to process my application and contact me. <a href="privacy.html" target="_blank" rel="noopener">Read how my information is handled</a>.</label>
-        </div>
-        <button type="submit" class="btn-submit" id="apply-submit-btn">Submit Application</button>
-        <div class="form-msg" id="apply-form-msg" hidden></div>
+        <button type="submit" class="btn-submit" id="complete-btn">Submit my application</button>
+        <div class="form-msg" id="complete-msg" hidden></div>
       </form>
-      <div class="confirm-box" id="apply-confirm" hidden></div>
+      <div class="confirm-box" id="complete-confirm" hidden></div>
     </div>
   </div>
 </section>
@@ -673,11 +743,11 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
   <div class="cols">
     <div><p class="foot-h">GTMI</p>Gambia Telecommunications and Multimedia Institute<br>Centre of Excellence for Professional Skills Development<br><span id="f-address">Kanifing, The Gambia</span></div>
     <div><p class="foot-h">Contact</p><span id="f-phone"></span><br><a id="f-wa" href="#" hidden>WhatsApp the admissions office</a><br><span id="f-hours"></span><br><a id="f-email" href="mailto:info@gtmi.edu.gm">info@gtmi.edu.gm</a><br><span id="f-web"></span></div>
-    <div><p class="foot-h">Students</p><a href="index.html">Sign in to the student portal</a><br><a href="#track">Track my application</a><br><a href="#verify">Verify a transcript</a><br><a href="privacy.html">Privacy &amp; data protection</a></div>
+    <div><p class="foot-h">Students</p><a href="index.html">Sign in to the student portal</a><br><a href="#continue">Continue my application</a><br><a href="#track">Track my application</a><br><a href="#verify">Verify a transcript</a><br><a href="privacy.html">Privacy &amp; data protection</a></div>
   </div>
   <div class="warn"><strong>Notice:</strong> GTMI accepts payment only at the bank, into its official accounts. GTMI does not accept cash. Do not pay money to any person.</div>
 </footer>
 
-<script src="js/apply.js?v=39"></script>
+<script src="js/apply.js?v=43"></script>
 </body>
 </html>

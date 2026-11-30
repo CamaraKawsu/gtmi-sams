@@ -1,4 +1,8 @@
 const { fullName } = require('../lib/names');
+const { findProgression } = require('../lib/progression');
+const { interviewMessage, codeMessage, whatsappLink } = require('../lib/notices');
+const { newAccessCode } = require('../lib/accessCode');
+const mailer = require('../lib/mailer');
 const express = require('express');
 const { z } = require('zod');
 const argon2 = require('argon2');
@@ -8,7 +12,7 @@ const { findOrCreateOpenCohort, registerForCohortOfferings } = require('../lib/c
 const { writeAudit } = require('../lib/audit');
 const { generateTempPassword } = require('../lib/accounts');
 const { recordEntryPayment, latestFee, minimumRequired } = require('../lib/payments');
-const { uniformRequired, MIN_PAYMENT_PERCENT } = require('../lib/policies');
+const { uniformRequired, MIN_PAYMENT_PERCENT, entryFor, CONTACT, APPLICATION_FEE } = require('../lib/policies');
 
 const router = express.Router();
 router.use(requireAuth, requireRole('ADMIN'));
@@ -20,7 +24,7 @@ router.get('/', async (req, res, next) => {
     const applicants = await prisma.applicant.findMany({
       where: { status },
       orderBy: { appliedAt: 'asc' },
-      include: { programme: { select: { code: true, name: true } }, proof: { select: { id: true, mimeType: true } } },
+      include: { programme: { select: { code: true, name: true } }, proof: { select: { id: true, mimeType: true } }, documents: { select: { kind: true } } },
     });
     // Show the amount needed to secure a place, so the approve dialog can say it.
     const fees = {};
@@ -30,7 +34,105 @@ router.get('/', async (req, res, next) => {
         fees[a.programmeId] = f ? { amount: Number(f.amount), currency: f.currency, minimum: minimumRequired(f.amount), percent: MIN_PAYMENT_PERCENT } : null;
       }
     }
-    res.json(applicants.map(({ proof, ...a }) => ({ ...a, hasReceipt: Boolean(proof), fee: fees[a.programmeId], uniform: uniformRequired(a.programme?.code) })));
+    const progressions = {};
+    for (const a of applicants) {
+      const e = entryFor(a.programme?.code);
+      progressions[a.id] = e && e.requires && a.stage === 'SUBMITTED' && a.priorStudy !== 'ELSEWHERE' ? await findProgression(a, e.requires) : null;
+    }
+    res.json(applicants.map(({ proof, documents, ...a }) => ({ ...a, hasReceipt: Boolean(proof), documents: (documents || []).map((d) => d.kind), entry: entryFor(a.programme?.code), progression: progressions[a.id], fee: fees[a.programmeId], uniform: uniformRequired(a.programme?.code) })));
+  } catch (err) { next(err); }
+});
+
+const publicUrl = () => `${(process.env.PUBLIC_URL || 'https://gtmi-sams.onrender.com').replace(/\/$/, '')}/apply.html#continue`;
+
+/** POST /api/admissions/:id/fee/verify — the office has matched the application fee to the bank record.
+ *  Issues the application code and sends it (email if set up; WhatsApp link for the officer). */
+router.post('/:id/fee/verify', async (req, res, next) => {
+  try {
+    const parsed = z.object({ sendEmail: z.boolean().optional() }).safeParse(req.body || {});
+    if (!parsed.success) return res.status(400).json({ error: 'Check the request.' });
+    const a = await prisma.applicant.findFirst({
+      where: { id: req.params.id, status: 'PENDING' },
+      include: { programme: { select: { name: true } }, documents: { select: { kind: true } } },
+    });
+    if (!a) return res.status(404).json({ error: 'That application was not found or was already decided.' });
+    if (a.stage !== 'FEE_PENDING') return res.status(409).json({ error: 'The application fee for this applicant is not waiting to be verified.' });
+    if (!a.feeRef && !(a.documents || []).some((d) => d.kind === 'FEE_RECEIPT')) {
+      return res.status(409).json({ error: 'No fee slip or bank reference was given. Ask the applicant to send it first.' });
+    }
+    const code = newAccessCode();
+    await prisma.applicant.update({ where: { id: a.id }, data: { stage: 'CODE_ISSUED', accessCode: code, feeVerifiedAt: new Date() } });
+    await writeAudit(null, { actorId: req.user.id, entityType: 'Applicant', entityId: a.id, action: 'FEE_VERIFIED', after: { fee: APPLICATION_FEE, feeRef: a.feeRef || null }, ip: req.ip });
+    res.json(await deliverCode(a, code, parsed.data.sendEmail));
+  } catch (err) { next(err); }
+});
+
+/** POST /api/admissions/:id/code/resend — send the same code again. */
+router.post('/:id/code/resend', async (req, res, next) => {
+  try {
+    const parsed = z.object({ sendEmail: z.boolean().optional() }).safeParse(req.body || {});
+    if (!parsed.success) return res.status(400).json({ error: 'Check the request.' });
+    const a = await prisma.applicant.findFirst({ where: { id: req.params.id, status: 'PENDING', stage: 'CODE_ISSUED' }, include: { programme: { select: { name: true } } } });
+    if (!a || !a.accessCode) return res.status(404).json({ error: 'There is no issued code to send for this application.' });
+    res.json(await deliverCode(a, a.accessCode, parsed.data.sendEmail));
+  } catch (err) { next(err); }
+});
+
+async function deliverCode(a, code, sendEmail) {
+  const m = codeMessage({ name: fullName(a), programmeName: a.programme.name, code, url: publicUrl(), phone: CONTACT.landline });
+  let emailed = false;
+  if (sendEmail) { try { emailed = await mailer.sendMail({ to: a.email, subject: m.subject, text: m.body }); } catch (e) { console.error('code email failed', e.message); } }
+  return { ok: true, code, emailed, emailConfigured: mailer.configured(), whatsapp: whatsappLink(a.phone, m.body), phone: a.phone || null };
+}
+
+/** GET /api/admissions/:id/interview-defaults?date=&time=&venue= — the suggested invitation. */
+router.get('/:id/interview-defaults', async (req, res, next) => {
+  try {
+    const a = await prisma.applicant.findFirst({ where: { id: req.params.id, status: 'PENDING' }, include: { programme: { select: { code: true, name: true } } } });
+    if (!a) return res.status(404).json({ error: 'That application was not found or was already decided.' });
+    const m = interviewMessage({
+      name: fullName(a), programmeName: a.programme.name, programmeCode: a.programme.code,
+      date: req.query.date || null, time: req.query.time || '', venue: req.query.venue || '', phone: CONTACT.landline,
+    });
+    res.json({ ...m, emailConfigured: mailer.configured(), hasPhone: Boolean(a.phone) });
+  } catch (err) { next(err); }
+});
+
+/** POST /api/admissions/:id/interview — schedule the Admissions Interview and notify the candidate. */
+router.post('/:id/interview', async (req, res, next) => {
+  try {
+    const parsed = z.object({
+      date: z.string().min(8), time: z.string().trim().min(3).max(20), venue: z.string().trim().min(2).max(190),
+      subject: z.string().trim().min(3).max(190), body: z.string().trim().min(10).max(4000), sendEmail: z.boolean().optional(),
+    }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Enter the date, time, venue and message.' });
+    const { date, time, venue, subject, body, sendEmail } = parsed.data;
+    const m = /^(\d{1,2})[:.](\d{2})/.exec(time);
+    const at = new Date(`${date.slice(0, 10)}T${m ? String(m[1]).padStart(2, '0') + ':' + m[2] : '09:00'}:00.000Z`);
+    if (Number.isNaN(at.getTime())) return res.status(400).json({ error: 'The date or time is not valid. Use a time like 10:00.' });
+    const a = await prisma.applicant.findFirst({ where: { id: req.params.id, status: 'PENDING', priorStudy: 'ELSEWHERE' }, select: { id: true, email: true, phone: true } });
+    if (!a) return res.status(404).json({ error: 'The Admissions Interview applies only to pending applicants who studied the previous programme elsewhere.' });
+    let emailed = false;
+    if (sendEmail) { try { emailed = await mailer.sendMail({ to: a.email, subject, text: body }); } catch (e) { console.error('interview email failed', e.message); } }
+    await prisma.applicant.update({ where: { id: a.id }, data: { interviewAt: at, interviewVenue: venue, interviewNotifiedAt: new Date() } });
+    await writeAudit(null, { actorId: req.user.id, entityType: 'Applicant', entityId: a.id, action: 'SCHEDULE_INTERVIEW', after: { at, venue, emailed }, ip: req.ip });
+    res.json({ ok: true, emailed, emailConfigured: mailer.configured(), whatsapp: whatsappLink(a.phone, body), phone: a.phone || null, at });
+  } catch (err) { next(err); }
+});
+
+/** GET /api/admissions/:id/document/:kind — an uploaded entry proof, ID or photo. Every opening is logged. */
+router.get('/:id/document/:kind', async (req, res, next) => {
+  try {
+    const kind = String(req.params.kind).toUpperCase();
+    const d = await prisma.applicantDocument.findUnique({ where: { applicantId_kind: { applicantId: req.params.id, kind } } });
+    if (!d) return res.status(404).json({ error: 'That document was not uploaded.' });
+    await writeAudit(null, { actorId: req.user.id, entityType: 'Applicant', entityId: req.params.id, action: 'VIEW_DOCUMENT', ip: req.ip });
+    res.set('Content-Type', d.mimeType);
+    res.set('Content-Disposition', 'inline');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Content-Security-Policy', "sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'");
+    res.set('Cache-Control', 'private, no-store');
+    res.send(Buffer.from(d.data));
   } catch (err) { next(err); }
 });
 
@@ -43,6 +145,8 @@ router.get('/:id/receipt', async (req, res, next) => {
     await writeAudit(null, { actorId: req.user.id, entityType: 'Applicant', entityId: req.params.id, action: 'VIEW_RECEIPT', ip: req.ip });
     res.set('Content-Type', p.mimeType);
     res.set('Content-Disposition', 'inline');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Content-Security-Policy', "sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'");
     res.set('Cache-Control', 'private, no-store');
     res.send(Buffer.from(p.data));
   } catch (err) { next(err); }
@@ -82,6 +186,12 @@ const approveSchema = z.object({
     paidAt: z.string().optional(),
   }),
   employmentLetterReceived: z.boolean().optional(),
+  // The office confirms it has checked the entry requirement (uploaded proof, or the original seen).
+  entryChecked: z.boolean().optional(),
+  // Needed when the applicant says they studied the previous programme at GTMI but no passing GTMI record is found.
+  entryOverride: z.string().trim().min(5).max(300).optional(),
+  // Face-to-face vetting by the Head of Academic Affairs (applicants who studied the previous programme elsewhere).
+  vetting: z.object({ by: z.string().trim().min(1), date: z.string().optional(), note: z.string().trim().max(500).optional() }).optional(),
 });
 
 router.post('/:id/approve', async (req, res, next) => {
@@ -102,6 +212,26 @@ router.post('/:id/approve', async (req, res, next) => {
       include: { programme: true },
     });
     if (!applicant) return res.status(404).json({ error: 'That application was not found or was already decided.' });
+    if ((applicant.stage || 'SUBMITTED') !== 'SUBMITTED') {
+      return res.status(409).json({ error: 'This applicant has not completed the application yet (the application fee or code step is still open).' });
+    }
+    const entry = entryFor(applicant.programme.code);
+    if (entry && !parsedBody.data.entryChecked) {
+      return res.status(409).json({ error: `Check the entry requirement first: ${entry.text} Tick the box to confirm.` });
+    }
+
+    if (entry && entry.requires && applicant.priorStudy === 'GTMI' && !parsedBody.data.entryOverride) {
+      const prog = await findProgression(applicant, entry.requires);
+      if (!prog || !prog.meetsPassMark) {
+        return res.status(409).json({ error: `This applicant says they completed ${entry.requires} at GTMI, but GTMI has no passing record for them (80 or above in every module). Check the Students list, or give a reason for approving anyway.` });
+      }
+    }
+    if (parsedBody.data.entryOverride) {
+      await writeAudit(null, { actorId: req.user.id, entityType: 'Applicant', entityId: applicant.id, action: 'ENTRY_OVERRIDE', after: { reason: parsedBody.data.entryOverride }, ip: req.ip });
+    }
+    if (entry && entry.requires && applicant.priorStudy === 'ELSEWHERE' && !parsedBody.data.vetting) {
+      return res.status(409).json({ error: `This applicant studied ${entry.requires} elsewhere. They must attend an Admissions Interview with the Head of Academic Affairs before approval: record who conducted it.` });
+    }
 
     // Generated once per applicant, not a fixed shared default — a single
     // guessable password reused across every approved account would be a
@@ -167,6 +297,13 @@ router.post('/:id/approve', async (req, res, next) => {
         actorId: req.user.id, entityType: 'Applicant', entityId: applicant.id,
         action: 'UPDATE', before: applicant, after: updatedApplicant, ip: req.ip,
       });
+
+      if (parsedBody.data.vetting) {
+        await writeAudit(tx, {
+          actorId: req.user.id, entityType: 'Applicant', entityId: applicant.id,
+          action: 'ENTRY_VETTED', after: parsedBody.data.vetting, ip: req.ip,
+        });
+      }
 
       if (cohort.status === 'ACTIVE') await registerForCohortOfferings(tx, student.id, cohort.id);
       const size = await tx.student.count({ where: { cohortId: cohort.id, deletedAt: null } });

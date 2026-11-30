@@ -99,3 +99,12 @@ Free option: **Brevo** (300 emails a day).
 
 Applicants can attach a photo or PDF of the bank receipt. It is stored in the database (photos are shrunk to
 under 1.5 MB first). The admin sees it with **View the bank receipt** in the approval dialog.
+
+## Online admission (two steps)
+1. Applicant starts online (Step 1). Where the D200 application fee applies, they pay at the bank and upload the slip.
+2. An administrator verifies the fee against the bank record on the Applications screen; the system issues an application code (GTMI-XXXX-XXXX) and sends it by email (if SMTP is set up) or by a ready-made WhatsApp message.
+3. The applicant enters email + code under "Continue my application" (Step 2), completes details, uploads documents and the tuition slip (at least 50%).
+4. The administrator approves, which places the student in a class group.
+
+Optional setting: `PUBLIC_URL` (for example `https://gtmi-sams.onrender.com`) is the address placed in the code message.
+Who pays the application fee is set in `src/lib/policies.js` (`ADMISSION_FEE_PROGRAMMES`).

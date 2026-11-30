@@ -78,7 +78,7 @@ function programmeCard(p) {
     ${p.curriculum ? curriculumBlock(p) : modulesBlock(p)}
     ${p.track === 'CISCO' ? '<div class="cisco-note"><strong>Taught by GTMI instructors with hands-on industry experience.</strong> Includes a Cisco Networking Academy account for online course content, materials and exams.</div>' : ''}
     ${intakeBlock(p)}
-    <button class="btn-apply" data-code="${escapeHtml(p.code)}" data-name="${escapeHtml(p.name)}" data-uniform="${p.uniform ? '1' : ''}">Apply to ${escapeHtml(p.code)}</button>
+    <button class="btn-apply" data-code="${escapeHtml(p.code)}" data-name="${escapeHtml(p.name)}" data-uniform="${p.uniform ? '1' : ''}" data-fee="${p.admissionFee ? '1' : ''}" data-entry="${p.entry ? encodeURIComponent(JSON.stringify({ text: p.entry.text, label: p.entry.proofLabel, required: p.entry.proofRequired, requires: p.entry.requires })) : ''}">Apply to ${escapeHtml(p.code)}</button>
   </article>`;
 }
 
@@ -103,9 +103,18 @@ function renderCatalog(programmes) {
     btn.addEventListener('click', () => {
       document.getElementById('apply-programme-code').value = btn.dataset.code;
       document.getElementById('apply-programme-name').textContent = `${btn.dataset.name} (${btn.dataset.code})`;
-      // The uniform, and so the employed-student exemption, applies to CTE, CIT and DIT only.
-      document.getElementById('employed-field').hidden = !btn.dataset.uniform;
-      document.getElementById('apply-employed').checked = false;
+      let entry = null;
+      try { entry = btn.dataset.entry ? JSON.parse(decodeURIComponent(btn.dataset.entry)) : null; } catch { entry = null; }
+      currentProgramme = { code: btn.dataset.code, requires: entry ? entry.requires : null, admissionFee: btn.dataset.fee === '1' };
+      const pf = document.getElementById('prior-field');
+      const ps = document.getElementById('apply-priorStudy');
+      pf.hidden = !currentProgramme.requires;
+      ps.required = Boolean(currentProgramme.requires); ps.value = '';
+      if (currentProgramme.requires) {
+        document.getElementById('prior-req').textContent = `Entry requirement: ${entry.text}`;
+        document.querySelector('label[for="apply-priorStudy"]').textContent = `Where did you complete ${currentProgramme.requires}? *`;
+      }
+      refreshFeeBox();
       applySection.hidden = false;
       applyConfirm.hidden = true;
       applyForm.hidden = false;
@@ -114,6 +123,18 @@ function renderCatalog(programmes) {
     });
   });
 }
+
+// Which programmes need the application fee (the server decides; this only shows or hides the fee box).
+let currentProgramme = { code: '', requires: null, admissionFee: false };
+function feeApplies() {
+  return currentProgramme.admissionFee || document.getElementById('apply-priorStudy').value === 'ELSEWHERE';
+}
+function refreshFeeBox() {
+  const on = feeApplies();
+  document.getElementById('fee-box').hidden = !on;
+  document.getElementById('nofee-note').hidden = on;
+}
+document.getElementById('apply-priorStudy').addEventListener('change', refreshFeeBox);
 
 /** Turn the chosen photo into a small JPEG (max 1600px) so it uploads quickly on mobile data; PDFs go as they are. */
 async function packReceipt(file) {
@@ -140,74 +161,142 @@ async function packReceipt(file) {
   return { mimeType: 'image/jpeg', data: await toB64(blob) };
 }
 
+/** Upload one file for an application. The application is already saved, so a failure here is only a warning. */
+async function uploadDoc(path, referenceId, email, kind, file) {
+  const packed = await packReceipt(file);
+  const r = await fetch(`${API_BASE}${path}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ referenceId, email, ...(kind ? { kind } : {}), ...packed }),
+  });
+  if (!r.ok) throw new Error(((await r.json().catch(() => ({}))).error) || 'upload failed');
+}
+
+// ---- Step 1: open the application (and pay the application fee where one applies) ----
 applyForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   applyMsg.hidden = true;
+  const feeFile = document.getElementById('apply-feeReceipt').files[0] || null;
+  const fee = feeApplies();
+  if (fee && !feeFile && !document.getElementById('apply-feeRef').value.trim()) {
+    applyMsg.hidden = false; applyMsg.className = 'form-msg error';
+    applyMsg.textContent = 'Upload a photo of the bank slip for the application fee, or enter its reference.';
+    return;
+  }
   submitBtn.disabled = true;
   submitBtn.textContent = 'Submitting…';
-
   const payload = Object.fromEntries(new FormData(applyForm).entries());
-  delete payload.on;
-  if (document.getElementById('apply-employed').checked && !document.getElementById('employed-field').hidden) payload.isEmployed = true;
-  // Drop empty optional fields rather than sending blank strings.
-  Object.keys(payload).forEach((k) => { if (payload[k] === '') delete payload[k]; });
-  if (payload.dateOfBirth) payload.dateOfBirth = new Date(payload.dateOfBirth).toISOString();
-  if (payload.paymentAmount) payload.paymentAmount = Number(payload.paymentAmount);
   delete payload.ack;
-  const receiptFile = document.getElementById('apply-receipt').files[0] || null;
-  delete payload.receiptFile;
-
+  if (!fee) { delete payload.feeBank; delete payload.feeRef; }
+  Object.keys(payload).forEach((k) => { if (payload[k] === '') delete payload[k]; });
   try {
-    const res = await fetch(`${API_BASE}/api/public/apply`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
+    const res = await fetch(`${API_BASE}/api/public/start`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Could not submit your application.');
+    if (!res.ok) throw new Error(data.error || 'Could not start your application.');
 
-    // Attach the bank receipt, if one was chosen. The application is already saved, so a failure here is only a warning.
-    let receiptNote = '';
-    if (receiptFile) {
-      try {
-        const packed = await packReceipt(receiptFile);
-        const rr = await fetch(`${API_BASE}/api/public/receipt`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ referenceId: data.referenceId, email: payload.email, ...packed }),
-        });
-        const rd = await rr.json().catch(() => ({}));
-        if (!rr.ok) throw new Error(rd.error || 'The receipt could not be uploaded.');
-        receiptNote = '<p class="ok-note">Your bank receipt was attached.</p>';
-      } catch (re) {
-        receiptNote = `<p class="warn-note"><strong>Your application is saved, but the receipt was not attached:</strong> ${escapeHtml(re.message)} Please send the receipt to <strong>info@gtmi.edu.gm</strong> quoting your reference.</p>`;
-      }
+    let note = '';
+    if (data.feeRequired && feeFile) {
+      try { await uploadDoc('/api/public/document', data.referenceId, payload.email, 'FEE_RECEIPT', feeFile); note = '<p class="ok-note">Your fee slip was attached.</p>'; }
+      catch (de) { note = `<p class="warn-note"><strong>Your application is open, but the slip was not attached:</strong> ${escapeHtml(de.message)} Please send a photo of it to <strong>info@gtmi.edu.gm</strong> quoting your reference.</p>`; }
     }
-
     applyForm.hidden = true;
     applyConfirm.hidden = false;
-    const hasPay = Boolean(payload.paymentRef) || Boolean(receiptFile);
+    const progName = escapeHtml(document.getElementById('apply-programme-name').textContent);
     applyConfirm.innerHTML = `
-      <h3>Application received</h3>
-      <p>Thank you, ${escapeHtml(payload.firstName)}. Your application to <span class="ref">${escapeHtml(document.getElementById('apply-programme-name').textContent)}</span> is in.</p>
-      <p>Your reference. <strong>Save it</strong>, you need it to track your place:</p>
+      <h3>${data.feeRequired ? 'Step 1 received' : 'Step 1 done'}</h3>
+      <p>Thank you, ${escapeHtml(payload.firstName)}. Your application to <span class="ref">${progName}</span> is open.</p>
+      <p>Your reference. <strong>Save it</strong>, you need it to track your application:</p>
       <div class="refbig">${escapeHtml(data.reference || '')}</div>
-      ${receiptNote}
-      <p>${hasPay ? 'GTMI will check your bank payment against its bank record and confirm your place.' : 'Next: pay at least 50% of the fee into an official GTMI bank account, then send the bank slip reference or a photo of the slip to <strong>info@gtmi.edu.gm</strong> quoting your reference. Never pay cash.'}</p>
-      <p><a href="#track" id="goto-track">Track my application</a></p>
-    `;
+      ${note}
+      ${data.feeRequired
+        ? `<p><strong>What happens next:</strong> GTMI checks your application fee (D${data.fee}) against its bank record. When it is verified you receive your <strong>application code</strong> by email and WhatsApp. Then open <a href="#continue">Continue my application</a> to finish Step 2.</p>`
+        : `<p>No application fee applies to you. Your <strong>application code</strong>:</p><div class="refbig">${escapeHtml(data.code || '')}</div><p>Write it down. <a href="#continue" id="goto-continue">Continue to Step 2</a>.</p>`}
+      ${payload.priorStudy === 'ELSEWHERE' ? '<p class="warn-note"><strong>Because you studied the previous programme elsewhere</strong>, you will upload your transcript and certificate in Step 2, then GTMI invites you to an Admissions Interview with the Head of Academic Affairs.</p>' : ''}
+      <p><a href="#track" id="goto-track">Track my application</a></p>`;
     document.getElementById('track-ref').value = data.reference || '';
     document.getElementById('track-email').value = payload.email;
+    document.getElementById('code-email').value = payload.email;
+    if (data.code) document.getElementById('code-code').value = data.code;
   } catch (err) {
-    applyMsg.hidden = false;
-    applyMsg.className = 'form-msg error';
-    applyMsg.textContent = err.message;
+    applyMsg.hidden = false; applyMsg.className = 'form-msg error'; applyMsg.textContent = err.message;
   } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = 'Submit Application';
+    submitBtn.disabled = false; submitBtn.textContent = 'Start my application';
   }
 });
 
+// ---- Step 2: enter the code, then complete the application ----
+const codeForm = document.getElementById('code-form');
+const completeForm = document.getElementById('complete-form');
+let session = null; // what the server returned when the code was accepted
+codeForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('code-msg'); msg.hidden = true;
+  const btn = document.getElementById('code-btn'); btn.disabled = true; btn.textContent = 'Checking…';
+  try {
+    const res = await fetch(`${API_BASE}/api/public/continue`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: document.getElementById('code-email').value.trim(), code: document.getElementById('code-code').value.trim() }) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.error || 'That code did not work.');
+    session = { ...d, email: document.getElementById('code-email').value.trim(), code: document.getElementById('code-code').value.trim() };
+    const entry = d.programme.entry;
+    const away = d.priorStudy === 'ELSEWHERE';
+    const hasPrev = Boolean(entry && entry.requires);
+    document.getElementById('complete-who').textContent = `${[d.firstName, d.middleName, d.lastName].filter(Boolean).join(' ')}, applying to ${d.programme.name} (${d.programme.code}). Reference ${d.reference}.`;
+    const ef = document.getElementById('entry-field'); const qf = document.getElementById('apply-doc-qualification');
+    ef.hidden = !entry || hasPrev;
+    qf.required = Boolean(entry && entry.proofRequired && !hasPrev);
+    if (entry && !hasPrev) { document.getElementById('entry-req').textContent = `Entry requirement: ${entry.text}`; document.getElementById('entry-label').textContent = entry.proofLabel; document.getElementById('entry-star').hidden = !entry.proofRequired; }
+    document.getElementById('prior-docs').hidden = !away;
+    ['apply-doc-transcript', 'apply-doc-certificate'].forEach((id) => { document.getElementById(id).required = away; });
+    document.getElementById('employed-field').hidden = !d.programme.uniform;
+    codeForm.hidden = true;
+    completeForm.hidden = false;
+    completeForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) { msg.hidden = false; msg.className = 'form-msg error'; msg.textContent = err.message; }
+  finally { btn.disabled = false; btn.textContent = 'Open my application'; }
+});
 
+completeForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('complete-msg'); msg.hidden = true;
+  const btn = document.getElementById('complete-btn'); btn.disabled = true; btn.textContent = 'Submitting…';
+  const payload = Object.fromEntries(new FormData(completeForm).entries());
+  delete payload.receiptFile; delete payload.on;
+  if (document.getElementById('apply-employed').checked && !document.getElementById('employed-field').hidden) payload.isEmployed = true;
+  Object.keys(payload).forEach((k) => { if (payload[k] === '') delete payload[k]; });
+  if (payload.dateOfBirth) payload.dateOfBirth = new Date(payload.dateOfBirth).toISOString();
+  if (payload.paymentAmount) payload.paymentAmount = Number(payload.paymentAmount);
+  try {
+    // Files go first: the server only accepts Step 2 once the documents and the tuition slip are on file.
+    const files = [
+      ['/api/public/receipt', null, 'apply-receipt', 'tuition slip'],
+      ['/api/public/document', 'QUALIFICATION', 'apply-doc-qualification', 'entry qualification'],
+      ['/api/public/document', 'TRANSCRIPT', 'apply-doc-transcript', 'transcript'],
+      ['/api/public/document', 'CERTIFICATE', 'apply-doc-certificate', 'certificate'],
+      ['/api/public/document', 'ID', 'apply-doc-id', 'ID'],
+      ['/api/public/document', 'PHOTO', 'apply-doc-photo', 'photo'],
+    ];
+    for (const [path, kind, id, name] of files) {
+      const f = document.getElementById(id).files[0];
+      if (!f) continue;
+      try { await uploadDoc(path, session.referenceId, session.email, kind, f); } catch (de) { throw new Error(`The ${name} could not be uploaded (${de.message}). Nothing was submitted, so you can try again.`); }
+    }
+    const res = await fetch(`${API_BASE}/api/public/complete`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, referenceId: session.referenceId, email: session.email, code: session.code }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Could not submit your application.');
+    const failures = [];
+    completeForm.hidden = true;
+    const out = document.getElementById('complete-confirm'); out.hidden = false;
+    out.innerHTML = `
+      <h3>Application submitted</h3>
+      <p>Thank you, ${escapeHtml(session.firstName)}. Your application is complete. Reference: <strong>${escapeHtml(data.reference || session.reference)}</strong>.</p>
+      ${failures.length ? `<p class="warn-note"><strong>Some files were not attached</strong> (${escapeHtml(failures.join('; '))}). Please send them to <strong>info@gtmi.edu.gm</strong> quoting your reference.</p>` : '<p class="ok-note">All your files were attached.</p>'}
+      <p>${session.priorStudy === 'ELSEWHERE' ? 'GTMI will invite you to an Admissions Interview with the Head of Academic Affairs, and you will see the date on this page. ' : ''}GTMI verifies your tuition payment and places you in a class group. You can follow every step under <a href="#track">Track my application</a>.</p>`;
+    document.getElementById('track-ref').value = data.reference || session.reference;
+    document.getElementById('track-email').value = session.email;
+  } catch (err) { msg.hidden = false; msg.className = 'form-msg error'; msg.textContent = err.message; }
+  finally { btn.disabled = false; btn.textContent = 'Submit my application'; }
+});
 
 // ---- Rules shown before payment (GTMI Student Rules and Regulations 2026) ----
 function ruleCard(r, key) {
@@ -236,13 +325,13 @@ async function loadRules() {
 function fillContactAndBanks(d) {
   const banks = d.bankAccounts || [];
   document.getElementById('banks').innerHTML = banks.map((b) => `<div class="bank"><small>${escapeHtml(b.bank)}</small><div class="num">${escapeHtml(b.number)}</div><button type="button" class="btn-copy" data-copy="${escapeHtml(b.number)}">Copy number</button></div>`).join('');
-  document.getElementById('apply-paymentBank').innerHTML = '<option value="">Select the bank</option>' + banks.map((b) => `<option value="${escapeHtml(b.bank)}">${escapeHtml(b.bank)}</option>`).join('');
+  ['apply-paymentBank', 'apply-feeBank'].forEach((id) => { document.getElementById(id).innerHTML = '<option value="">Select the bank</option>' + banks.map((b) => `<option value="${escapeHtml(b.bank)}">${escapeHtml(b.bank)}</option>`).join(''); });
   document.querySelectorAll('.btn-copy').forEach((btn) => btn.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = 'Copied'; } catch { btn.textContent = btn.dataset.copy; }
     setTimeout(() => { btn.textContent = 'Copy number'; }, 1800);
   }));
   const c = d.contact || {};
-  if (d.applicationFee) { document.getElementById('appfee-amt').textContent = `D${d.applicationFee}`; document.getElementById('appfee').hidden = false; window.GTMI_FEE = d.applicationFee; }
+  if (d.applicationFee) { document.getElementById('appfee-amt').textContent = `D${d.applicationFee}`; document.getElementById('appfee').hidden = false; document.getElementById('fee-amt').textContent = `D${d.applicationFee}`; window.GTMI_FEE = d.applicationFee; }
   window.GTMI_CONTACT = c; window.GTMI_BANKS = d.bankAccounts || [];
   if (c.phone) document.getElementById('f-phone').textContent = `Tel: ${c.phone.join(' / ')}`;
   if (c.landline) { const f = document.getElementById('f-phone'); f.textContent = `Call (no WhatsApp): ${c.landline} · WhatsApp: ${c.phone[1] || ''}`; }
@@ -347,54 +436,3 @@ document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () 
   const img = document.getElementById('tx-img'); img.src = t.dataset.img; img.alt = t.dataset.alt;
 }));
 document.getElementById('years-since').textContent = String(new Date().getFullYear() - 1991);
-
-
-// ---- Print the application form (blank, or with what has been typed so far) ----
-document.getElementById('print-form')?.addEventListener('click', () => {
-  const v = (id) => (document.getElementById(id)?.value || '').trim();
-  const line = (label, value, wide) => `<div class="f ${wide ? 'w' : ''}"><span class="l">${label}</span><span class="v">${escapeHtml(value) || '&nbsp;'}</span></div>`;
-  const c = window.GTMI_CONTACT || {};
-  const banks = (window.GTMI_BANKS || []).map((b) => `${escapeHtml(b.bank)}: ${escapeHtml(b.number)}`).join(' | ');
-  const prog = document.getElementById('apply-programme-name')?.textContent.trim() || '';
-  const dob = v('apply-dateOfBirth') ? new Date(v('apply-dateOfBirth')).toLocaleDateString('en-GB') : '';
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>GTMI application form</title><style>
-  @page { size: A4; margin: 14mm }
-  body { font: 12px/1.4 Arial, sans-serif; color: #111; margin: 0 }
-  header { display: flex; gap: 14px; align-items: center; border-bottom: 2px solid #111; padding-bottom: 8px }
-  header img { height: 62px } h1 { font-size: 15px; margin: 0 } .sub { font-size: 10.5px; color: #333 }
-  .box { margin-left: auto; width: 32mm; height: 40mm; border: 1px dashed #555; display: grid; place-items: center; text-align: center; font-size: 10px; color: #444; padding: 4px }
-  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px 14px; margin-top: 12px }
-  .f { display: flex; flex-direction: column } .w { grid-column: span 3 } .h2 { grid-column: span 2 }
-  .l { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em }
-  .v { border-bottom: 1px solid #111; min-height: 20px; padding: 2px 0; font-size: 12.5px }
-  h2 { font-size: 11px; text-transform: uppercase; margin: 16px 0 0; border-bottom: 1px solid #999 }
-  .note { margin-top: 12px; font-size: 10.5px; border: 1px solid #999; padding: 6px 8px }
-  .sign { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-top: 34px; text-align: center; font-size: 10px }
-  .sign div { border-top: 1px solid #111; padding-top: 3px }
-  @media screen { body { max-width: 800px; margin: 16px auto; padding: 0 12px } }
-  </style></head><body>
-  <header><img src="${location.origin}/img/gtmi-logo.png" alt=""><div><h1>GAMBIA TELECOMMUNICATIONS &amp; MULTIMEDIA INSTITUTE (GTMI)</h1>
-  <div class="sub">TRAINING APPLICATION FORM</div>
-  <div class="sub">${escapeHtml(c.address || 'Kanifing Institutional Area, Kanifing North, The Gambia')} &middot; Tel: ${escapeHtml((c.phone || []).join(' / '))} &middot; ${escapeHtml(c.email || 'info@gtmi.edu.gm')} &middot; ${escapeHtml(c.website || 'www.gtmi.gm')}</div>
-  <div class="sub">APPLICATION FEE: D${window.GTMI_FEE || 200} (non-refundable), paid with your tuition.</div>
-  <div class="sub">Pay only at the bank (no cash): ${banks}</div></div>
-  <div class="box">Stick one passport-size coloured photo here</div></header>
-  <div class="note">Complete this form in BLOCK LETTERS. Provide one (1) passport-size coloured photo and certified copies of your academic or professional certificates.</div>
-  <h2>1. Personal details</h2>
-  <div class="grid">${line('Surname *', v('apply-lastName'))}${line('First name *', v('apply-firstName'))}${line('Middle name / initials', v('apply-middleName'))}
-  ${line('Sex *', v('apply-gender'))}${line('Date of birth *', dob)}${line('Telephone *', v('apply-phone'))}
-  ${line('Email', v('apply-email'), true)}${line('Address *', v('apply-address'), true)}${line('Occupation', v('apply-occupation'), true)}</div>
-  <h2>2. Academic qualification</h2>
-  <div class="grid">${line('School(s) attended, year from / to, certificate or diploma', v('apply-qualification'), true)}${line('', '', true)}</div>
-  <h2>3. Sponsor (if sponsored by employer, charity or other)</h2>
-  <div class="grid">${line('Sponsor name and address', v('apply-sponsor'), true)}</div>
-  <h2>4. Next of kin</h2>
-  <div class="grid">${line('Name', v('apply-kin'), false).replace('class="f ', 'class="f h2 ')}${line('Telephone', v('apply-kinPhone'))}</div>
-  <h2>5. Programme *</h2>
-  <div class="grid">${line('Programme applied for', prog, true)}</div>
-  <div class="sign"><div>Admissions officer</div><div>Applicant signature</div><div>Date</div></div>
-  <script>window.onload = () => setTimeout(() => window.print(), 300)<\/script></body></html>`;
-  const w = window.open('', '_blank');
-  if (!w) { alert('Allow pop-ups for this page, then press Print again.'); return; }
-  w.document.open(); w.document.write(html); w.document.close();
-});

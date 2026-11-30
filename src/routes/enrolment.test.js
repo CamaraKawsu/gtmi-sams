@@ -3,10 +3,10 @@ const path = require('path');
 const root = path.resolve(__dirname, '../..');
 const U = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 let hasProof = false;
-const db = { users: [], students: [], payments: [], audit: [], applicantStatus: 'PENDING', cohortStudents: [], cohortStatus: 'FORMING', programmeCode: 'CTE' };
+const db = { users: [], students: [], payments: [], audit: [], applicantStatus: 'PENDING', cohortStudents: [], cohortStatus: 'FORMING', programmeCode: 'CTE', priorStudy: null };
 const fake = {
   applicant: {
-    findFirst: async () => ({ id: U(1), programmeId: U(2), firstName: 'Awa', lastName: 'Jallow', email: 'awa@x.com', programme: { id: U(2), code: db.programmeCode, name: 'P' } }),
+    findFirst: async () => ({ id: U(1), programmeId: U(2), firstName: 'Awa', lastName: 'Jallow', email: 'awa@x.com', priorStudy: db.priorStudy, programme: { id: U(2), code: db.programmeCode, name: 'P' } }),
     update: async ({ data }) => ({ id: U(1), ...data }),
   },
   user: { create: async ({ data }) => { const u = { id: U(30 + db.users.length), ...data }; db.users.push(u); return u; } },
@@ -51,9 +51,22 @@ test('approve: refused without a payment, and nothing is created', async () => {
   assert.equal(r.status, 400); assert.equal(db.users.length, 0);
 });
 test('approve: under 50% is refused and rolled back', async () => {
-  const r = await call('POST', `/api/admissions/${U(1)}/approve`, { payment: { amount: 4000, receiptNo: 'GTMI-1' } });
+  const r = await call('POST', `/api/admissions/${U(1)}/approve`, { payment: { amount: 4000, receiptNo: 'GTMI-1' }, entryChecked: true });
   assert.equal(r.status, 409); assert.match((await r.json()).error, /4,000 of 10,000/);
   assert.equal(db.users.length, 0); assert.equal(db.students.length, 0); assert.equal(db.payments.length, 0);
+});
+test('approve: the entry requirement must be confirmed first', async () => {
+  const r = await call('POST', `/api/admissions/${U(1)}/approve`, { payment: { amount: 5000, receiptNo: 'GTMI-1' } });
+  assert.equal(r.status, 409);
+  assert.match((await r.json()).error, /entry requirement/i);
+});
+test('approve: an applicant from another institution needs face-to-face vetting', async () => {
+  db.programmeCode = 'CIT'; db.priorStudy = 'ELSEWHERE';
+  try {
+    const r = await call('POST', `/api/admissions/${U(1)}/approve`, { payment: { amount: 5000, receiptNo: 'GTMI-2' }, entryChecked: true });
+    assert.equal(r.status, 409);
+    assert.match((await r.json()).error, /Admissions Interview/i);
+  } finally { db.programmeCode = 'CTE'; db.priorStudy = null; }
 });
 test('approve: no receipt number is refused', async () => {
   const r = await call('POST', `/api/admissions/${U(1)}/approve`, { payment: { amount: 6000, receiptNo: '' } });
@@ -61,13 +74,13 @@ test('approve: no receipt number is refused', async () => {
 });
 test('approve: a bank receipt on file is enough when no reference is typed', async () => {
   hasProof = true;
-  const r = await call('POST', `/api/admissions/${U(1)}/approve`, { payment: { amount: 5000, receiptNo: '' } });
+  const r = await call('POST', `/api/admissions/${U(1)}/approve`, { payment: { amount: 5000, receiptNo: '' }, entryChecked: true });
   hasProof = false;
   assert.equal(r.status, 200); assert.equal(db.payments[0].receiptNo, 'SEE ATTACHED RECEIPT');
   db.users.length = 0; db.students.length = 0; db.payments.length = 0; // leave the shared state clean for the next test
 });
 test('approve: 50% with a bank slip reference creates the student and records the payment', async () => {
-  const r = await call('POST', `/api/admissions/${U(1)}/approve`, { payment: { amount: 5000, receiptNo: 'GTMI-0412', bankRec: 'SLIP-9' }, employmentLetterReceived: true });
+  const r = await call('POST', `/api/admissions/${U(1)}/approve`, { payment: { amount: 5000, receiptNo: 'GTMI-0412', bankRec: 'SLIP-9' }, employmentLetterReceived: true, entryChecked: true });
   assert.equal(r.status, 200);
   assert.equal(db.students.length, 1); assert.equal(db.payments.length, 1);
   assert.equal(db.payments[0].receiptNo, 'GTMI-0412'); assert.equal(db.payments[0].amount, 5000);
@@ -75,7 +88,7 @@ test('approve: 50% with a bank slip reference creates the student and records th
 });
 test('approve: the employment letter is ignored for Cisco courses (no uniform)', async () => {
   db.students.length = 0; db.programmeCode = 'CCNA';
-  await call('POST', `/api/admissions/${U(1)}/approve`, { payment: { amount: 5000, receiptNo: 'GTMI-7' }, employmentLetterReceived: true });
+  await call('POST', `/api/admissions/${U(1)}/approve`, { payment: { amount: 5000, receiptNo: 'GTMI-7' }, employmentLetterReceived: true, entryChecked: true });
   assert.equal(db.students.length, 1); assert.equal(db.students[0].employmentLetterAt, undefined);
   db.programmeCode = 'CTE';
 });

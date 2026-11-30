@@ -19,3 +19,13 @@ test('default wording names the class, date and place', () => {
   assert.match(m.body, /GTMI Kanifing/);
   assert.match(defaultMessage('CLASS_START', { classCode: 'C1', programmeName: 'P' }).body, /starts on a date to be confirmed/);
 });
+
+test('interview invitation names the Head of Academic Affairs, date, venue and what to bring', () => {
+  const { interviewMessage } = require('./notices');
+  const m = interviewMessage({ name: 'Awa Jallow', programmeName: 'Certificate in IT', programmeCode: 'CIT', date: '2026-12-02', time: '10:00', venue: 'GTMI Kanifing campus', phone: '+220 439 6789' });
+  assert.match(m.subject, /Admissions Interview/);
+  assert.match(m.body, /Head of Academic Affairs/);
+  assert.match(m.body, /Wednesday, 2 December 2026 at 10:00/);
+  assert.match(m.body, /original academic documents/); assert.doesNotMatch(m.body, /passport|national ID/i);
+  assert.match(m.body, /\+220 439 6789/);
+});
