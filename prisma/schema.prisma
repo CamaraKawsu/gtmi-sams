@@ -89,7 +89,12 @@ model Student {
   dateOfBirth   DateTime?
   gender        String?
   phone         String?
+  whatsapp      String?
   address       String?
+  nextOfKinName String?
+  nextOfKinPhone String?
+  nextOfKinRelationship String?
+  healthNote    String?   @db.VarChar(300)
   entryYear     Int
   status        String    @default("ACTIVE") // ACTIVE | GRADUATED | WITHDRAWN | SUSPENDED
   createdAt     DateTime  @default(now())
@@ -132,10 +137,14 @@ model Applicant {
   gender       String?
   address      String?
   occupation   String?
-  qualification String?
-  sponsor      String?
+  qualification String? @db.VarChar(600)
+  sponsor      String? @db.VarChar(600)
   nextOfKinName  String?
   nextOfKinPhone String?
+  nextOfKinRelationship String?
+  whatsapp     String?   // number GTMI uses for notices (orientation, start dates); may differ from phone
+  employmentStatus String? // STUDENT | EMPLOYED_FORMAL | EMPLOYED_OTHER | SELF_EMPLOYED | UNEMPLOYED | OTHER
+  healthNote   String?   @db.VarChar(300) // optional, voluntary: a condition, allergy or need GTMI should know about
   stage        String    @default("SUBMITTED") // FEE_PENDING -> CODE_ISSUED -> SUBMITTED
   accessCode   String?
   feeBank      String?

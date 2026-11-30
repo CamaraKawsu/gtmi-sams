@@ -115,6 +115,7 @@ function renderCatalog(programmes) {
         document.querySelector('label[for="apply-priorStudy"]').textContent = `Where did you complete ${currentProgramme.requires}? *`;
       }
       refreshFeeBox();
+      renderChecklist();
       applySection.hidden = false;
       applyConfirm.hidden = true;
       applyForm.hidden = false;
@@ -134,7 +135,65 @@ function refreshFeeBox() {
   document.getElementById('fee-box').hidden = !on;
   document.getElementById('nofee-note').hidden = on;
 }
-document.getElementById('apply-priorStudy').addEventListener('change', refreshFeeBox);
+document.getElementById('apply-priorStudy').addEventListener('change', () => { refreshFeeBox(); renderChecklist(); });
+
+const waSame = document.getElementById('apply-wa-same');
+if (waSame) waSame.addEventListener('change', () => {
+  const other = document.getElementById('wa-other'), inp = document.getElementById('apply-whatsapp');
+  other.hidden = waSame.checked; inp.required = !waSame.checked;
+  if (!waSame.checked) inp.focus();
+});
+
+// What this applicant will need to upload in Step 2, shown before they start.
+function renderChecklist() {
+  const box = document.getElementById('step1-checklist'); if (!box) return;
+  const now = [], next = [];
+  if (feeApplies()) now.push(['Photo of your application fee slip', `D${window.GTMI_FEE || 200}, paid at the bank. Upload it on this page.`]);
+  else now.push(['Your name, email and phone', 'No application fee applies to you. You will get your application code straight away.']);
+  if (currentProgramme.requires) {
+    next.push(['Your studies before this programme', `${currentProgramme.requires} with the pass mark of 80. Studied it at GTMI? Nothing to upload. Studied elsewhere? Upload your transcript and certificate; you will then attend an Admissions Interview.`]);
+  } else if (currentProgramme.code) {
+    next.push(['Your entry qualification', 'A clear copy of the certificate or result that meets the entry requirement.']);
+  }
+  next.push(['A passport-size coloured photo', 'Upload it with your details.']);
+  next.push(['Your tuition bank slip', 'At least 50% of the fee.']);
+  const list = (arr, off) => `<ul>${arr.map(([t, d], i) => `<li><b>${i + 1 + off}</b><span><strong>${escapeHtml(t)}</strong><small>${escapeHtml(d)}</small></span></li>`).join('')}</ul>`;
+  const name = escapeHtml((document.getElementById('apply-programme-name').textContent || '').trim());
+  box.innerHTML = `<h4>Your documents for ${name}</h4>
+    <div class="cl-group now"><span class="cl-tag">This page: Step 1</span>${list(now, 0)}</div>
+    <div class="cl-group next"><span class="cl-tag">Step 2: after you receive your application code</span>${list(next, 0)}</div>`;
+}
+
+// ---- Step 2 helpers: academic qualification rows, passport photo preview ----
+const qualRows = document.getElementById('qual-rows');
+function addQualRow() {
+  if (!qualRows || qualRows.children.length >= 4) return;
+  const n = qualRows.children.length + 1;
+  const d = document.createElement('div'); d.className = 'qual-row';
+  d.innerHTML = `<div class="field"><label for="q-school-${n}">School attended</label><input id="q-school-${n}" maxlength="80"></div>
+    <div class="field"><label for="q-from-${n}">Year from</label><input id="q-from-${n}" inputmode="numeric" maxlength="4" placeholder="2018"></div>
+    <div class="field"><label for="q-to-${n}">Year to</label><input id="q-to-${n}" inputmode="numeric" maxlength="4" placeholder="2021"></div>
+    <div class="field"><label for="q-cert-${n}">Certificate or diploma</label><input id="q-cert-${n}" maxlength="80"></div>`;
+  qualRows.appendChild(d);
+  document.getElementById('qual-add').hidden = qualRows.children.length >= 4;
+}
+if (qualRows) { addQualRow(); document.getElementById('qual-add').addEventListener('click', addQualRow); }
+function qualificationText() {
+  return [...(qualRows ? qualRows.children : [])].map((r) => {
+    const v = (sel) => (r.querySelector(sel).value || '').trim();
+    const school = v('[id^=q-school]'), from = v('[id^=q-from]'), to = v('[id^=q-to]'), cert = v('[id^=q-cert]');
+    if (!school && !cert) return '';
+    return `${school}${from || to ? ` (${from || '?'}-${to || '?'})` : ''}${cert ? `: ${cert}` : ''}`;
+  }).filter(Boolean).join('; ');
+}
+const photoIn = document.getElementById('apply-doc-photo');
+if (photoIn) photoIn.addEventListener('change', () => {
+  const img = document.getElementById('photo-preview'), f = photoIn.files[0], hint = document.getElementById('photo-hint');
+  if (!f) { img.hidden = true; return; }
+  if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
+  img.dataset.url = URL.createObjectURL(f); img.src = img.dataset.url; img.hidden = false;
+  hint.textContent = `${f.name} chosen. Check that your face is clear.`;
+});
 
 /** Turn the chosen photo into a small JPEG (max 1600px) so it uploads quickly on mobile data; PDFs go as they are. */
 async function packReceipt(file) {
@@ -186,6 +245,7 @@ applyForm.addEventListener('submit', async (e) => {
   submitBtn.textContent = 'Submitting…';
   const payload = Object.fromEntries(new FormData(applyForm).entries());
   delete payload.ack;
+  payload.whatsapp = document.getElementById('apply-wa-same').checked ? payload.phone : payload.whatsapp;
   if (!fee) { delete payload.feeBank; delete payload.feeRef; }
   Object.keys(payload).forEach((k) => { if (payload[k] === '') delete payload[k]; });
   try {
@@ -261,6 +321,9 @@ completeForm.addEventListener('submit', async (e) => {
   const btn = document.getElementById('complete-btn'); btn.disabled = true; btn.textContent = 'Submitting…';
   const payload = Object.fromEntries(new FormData(completeForm).entries());
   delete payload.receiptFile; delete payload.on;
+  const qual = qualificationText(); if (qual) payload.qualification = qual.slice(0, 600);
+  const sp = [document.getElementById('apply-sponsorName').value.trim(), document.getElementById('apply-sponsorAddress').value.trim()].filter(Boolean).join(', ');
+  if (sp) payload.sponsor = sp.slice(0, 600);
   if (document.getElementById('apply-employed').checked && !document.getElementById('employed-field').hidden) payload.isEmployed = true;
   Object.keys(payload).forEach((k) => { if (payload[k] === '') delete payload[k]; });
   if (payload.dateOfBirth) payload.dateOfBirth = new Date(payload.dateOfBirth).toISOString();
@@ -334,6 +397,8 @@ function fillContactAndBanks(d) {
   const $ = (id) => document.getElementById(id);
   if (d.applicationFee) { if ($('appfee-amt')) $('appfee-amt').textContent = `D${d.applicationFee}`; if ($('appfee')) $('appfee').hidden = false; if ($('fee-amt')) $('fee-amt').textContent = `D${d.applicationFee}`; window.GTMI_FEE = d.applicationFee; }
   window.GTMI_CONTACT = c; window.GTMI_BANKS = d.bankAccounts || [];
+  if ($('fh-contact') && d.contact) { const c0 = d.contact; $('fh-contact').textContent = ['Tel: ' + [c0.landline, ...(c0.phone || [])].filter((n, i, a) => n && a.indexOf(n) === i).join(' / '), c0.website ? 'Website: ' + c0.website : '', c0.email || ''].filter(Boolean).join(' | '); }
+  if ($('fh-banks')) $('fh-banks').textContent = 'Pay through any of these banks: ' + (d.bankAccounts || []).map((b) => `${b.bank} ${b.number}`).join(' | ');
   const tel = (n) => `tel:${String(n).replace(/[^\d+]/g, '')}`;
   if ($('f-phone')) {
     const nums = [...(c.landline ? [c.landline] : []), ...(c.phone || [])].filter((n, i, a) => a.indexOf(n) === i);

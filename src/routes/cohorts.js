@@ -325,7 +325,7 @@ router.get('/:id/notice-defaults', requireRole('ADMIN'), async (req, res, next) 
   try {
     const c = await prisma.cohort.findFirst({
       where: { id: req.params.id, deletedAt: null },
-      include: { programme: { select: { name: true } }, students: { where: { deletedAt: null }, select: { phone: true, user: { select: { email: true } } } } },
+      include: { programme: { select: { name: true } }, students: { where: { deletedAt: null }, select: { phone: true, whatsapp: true, user: { select: { email: true } } } } },
     });
     if (!c) return res.status(404).json({ error: 'That class was not found.' });
     const kind = KINDS.includes(req.query.kind) ? req.query.kind : 'ORIENTATION';
@@ -334,7 +334,7 @@ router.get('/:id/notice-defaults', requireRole('ADMIN'), async (req, res, next) 
       ...msg,
       students: c.students.length,
       withEmail: c.students.filter((s) => s.user?.email).length,
-      withPhone: c.students.filter((s) => phoneDigits(s.phone)).length,
+      withPhone: c.students.filter((s) => phoneDigits(s.whatsapp || s.phone)).length,
       emailConfigured: mailer.configured(),
     });
   } catch (err) { next(err); }
@@ -349,7 +349,7 @@ router.post('/:id/notices', requireRole('ADMIN'), async (req, res, next) => {
     const d = parsed.data;
     const c = await prisma.cohort.findFirst({
       where: { id: req.params.id, deletedAt: null },
-      include: { students: { where: { deletedAt: null }, orderBy: { lastName: 'asc' }, select: { firstName: true, lastName: true, phone: true, user: { select: { email: true } } } } },
+      include: { students: { where: { deletedAt: null }, orderBy: { lastName: 'asc' }, select: { firstName: true, lastName: true, phone: true, whatsapp: true, user: { select: { email: true } } } } },
     });
     if (!c) return res.status(404).json({ error: 'That class was not found.' });
     if (c.students.length === 0) return res.status(409).json({ error: 'No students have been admitted to this class yet.' });
@@ -371,8 +371,8 @@ router.post('/:id/notices', requireRole('ADMIN'), async (req, res, next) => {
         if (emailed) sent += 1; else failed += 1;
       }
       people.push({
-        name: `${st.firstName} ${st.lastName}`, email, phone: st.phone || null, emailed,
-        whatsapp: whatsappLink(st.phone, d.body),
+        name: `${st.firstName} ${st.lastName}`, email, phone: st.whatsapp || st.phone || null, emailed,
+        whatsapp: whatsappLink(st.whatsapp || st.phone, d.body),
       });
     }
     await prisma.notice.update({ where: { id: notice.id }, data: { emailsSent: sent, emailsFailed: failed } });

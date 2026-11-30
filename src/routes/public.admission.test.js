@@ -33,7 +33,7 @@ test('CTE needs the application fee: no code until GTMI verifies it', async () =
   const d = await r.json();
   assert.equal(d.feeRequired, true); assert.equal(d.fee, 200); assert.equal(d.code, null);
   assert.equal(apps[0].stage, 'FEE_PENDING');
-  const c = await post('/continue', { email: 'awa@example.com', code: 'GTMI-AAAA-AAAA' });
+  const c = await post('/continue', { email: 'awa@example.com', code: 'GTMI-AAAA-AAAA', nextOfKinName: 'X Y', nextOfKinRelationship: 'Aunt', nextOfKinPhone: '7001122', employmentStatus: 'STUDENT' });
   assert.equal(c.status, 404);
 });
 test('CIT from GTMI pays no fee and gets the code at once; the code opens step 2', async () => {
@@ -44,7 +44,10 @@ test('CIT from GTMI pays no fee and gets the code at once; the code opens step 2
   assert.equal(wrong.status, 404);
   const ok = await post('/continue', { email: 'BAI@example.com'.toLowerCase(), code: d.code.toLowerCase() });
   assert.equal(ok.status, 200);
-  const done = await post('/complete', { referenceId: d.referenceId, email: 'bai@example.com', code: d.code, address: 'Serrekunda', paymentRef: 'T-9' });
+  const early = await post('/complete', { referenceId: d.referenceId, email: 'bai@example.com', code: d.code, address: 'Serrekunda', paymentRef: 'T-9', nextOfKinName: 'Ebrima Ceesay', nextOfKinRelationship: 'Brother', nextOfKinPhone: '7001122', employmentStatus: 'STUDENT' });
+  assert.equal(early.status, 400); assert.match((await early.json()).error, /passport-size photo/);
+  assert.equal((await post('/document', { referenceId: d.referenceId, email: 'bai@example.com', kind: 'PHOTO', mimeType: 'image/png', data: PNG })).status, 201);
+  const done = await post('/complete', { referenceId: d.referenceId, email: 'bai@example.com', code: d.code, address: 'Serrekunda', paymentRef: 'T-9', nextOfKinName: 'Ebrima Ceesay', nextOfKinRelationship: 'Brother', nextOfKinPhone: '7001122', employmentStatus: 'STUDENT' });
   assert.equal(done.status, 200);
   assert.equal(apps.find((x) => x.id === d.referenceId).stage, 'SUBMITTED');
   assert.equal((await post('/continue', { email: 'bai@example.com', code: d.code })).status, 409);
@@ -53,7 +56,7 @@ test('CIT from another school pays the fee and must say where they studied', asy
   assert.equal((await post('/start', { firstName: 'C', lastName: 'D', email: 'c@example.com', phone: '7002244', programmeCode: 'CIT' })).status, 400);
   const d = await (await post('/start', { firstName: 'C', lastName: 'D', email: 'c@example.com', phone: '7002244', programmeCode: 'CIT', priorStudy: 'ELSEWHERE' })).json();
   assert.equal(d.feeRequired, true);
-  const early = await post('/complete', { referenceId: d.referenceId, email: 'c@example.com', code: 'GTMI-AAAA-AAAA' });
+  const early = await post('/complete', { referenceId: d.referenceId, email: 'c@example.com', code: 'GTMI-AAAA-AAAA', nextOfKinName: 'X Y', nextOfKinRelationship: 'Aunt', nextOfKinPhone: '7001122', employmentStatus: 'STUDENT' });
   assert.equal(early.status, 404);
 });
 
@@ -71,7 +74,10 @@ test('phone number is required in step 1', async () => {
 test('step 2 is accepted once, and CTE needs its Grade 9 proof and a tuition slip or reference first', async () => {
   const d = apps.find((x) => x.email === 'awa@example.com');
   d.stage = 'CODE_ISSUED'; d.accessCode = 'GTMI-CCCC-DDDD';
-  const base = { referenceId: d.id, email: 'awa@example.com', code: 'GTMI-CCCC-DDDD', address: 'Brusubi' };
+  const base = { referenceId: d.id, email: 'awa@example.com', code: 'GTMI-CCCC-DDDD', address: 'Brusubi', nextOfKinName: 'Ebrima Ceesay', nextOfKinRelationship: 'Brother', nextOfKinPhone: '7001122', employmentStatus: 'STUDENT' };
+  const noPhoto = await post('/complete', { ...base, paymentRef: 'T-1' });
+  assert.equal(noPhoto.status, 400); assert.match((await noPhoto.json()).error, /passport-size photo/);
+  assert.equal((await post('/document', { referenceId: d.id, email: 'awa@example.com', kind: 'PHOTO', mimeType: 'image/png', data: PNG })).status, 201);
   const noDoc = await post('/complete', { ...base, paymentRef: 'T-1' });
   assert.equal(noDoc.status, 400); assert.match((await noDoc.json()).error, /entry qualification/);
   const up = await post('/document', { referenceId: d.id, email: 'awa@example.com', kind: 'QUALIFICATION', mimeType: 'image/png', data: PNG });
@@ -93,4 +99,21 @@ test('uploads must be real files and only at the right stage', async () => {
   assert.equal(wrongStage.status, 409);
   const ok = await post('/document', { referenceId: d.id, email: 'c@example.com', kind: 'FEE_RECEIPT', mimeType: 'image/png', data: PNG });
   assert.equal(ok.status, 201);
+});
+
+test('step 2 needs an emergency contact and employment status; WhatsApp is kept apart from the phone', async () => {
+  const r = await post('/start', { firstName: 'Fanta', lastName: 'Jallow', email: 'fanta@example.com', phone: '7003344', whatsapp: '3005566', programmeCode: 'CIT', priorStudy: 'GTMI' });
+  const d = await r.json();
+  assert.equal(r.status, 201);
+  assert.equal(apps.find((x) => x.id === d.referenceId).whatsapp, '3005566');
+  const base = { referenceId: d.referenceId, email: 'fanta@example.com', code: d.code, address: 'Bakau', paymentRef: 'T-5' };
+  await post('/document', { referenceId: d.referenceId, email: 'fanta@example.com', kind: 'PHOTO', mimeType: 'image/png', data: PNG });
+  const noKin = await post('/complete', { ...base, employmentStatus: 'STUDENT' });
+  assert.equal(noKin.status, 400);
+  const noStatus = await post('/complete', { ...base, nextOfKinName: 'Awa Jallow', nextOfKinRelationship: 'Mother', nextOfKinPhone: '7009900' });
+  assert.equal(noStatus.status, 400);
+  const ok = await post('/complete', { ...base, employmentStatus: 'SELF_EMPLOYED', nextOfKinName: 'Awa Jallow', nextOfKinRelationship: 'Mother', nextOfKinPhone: '7009900', healthNote: 'Asthma' });
+  assert.equal(ok.status, 200);
+  const a = apps.find((x) => x.id === d.referenceId);
+  assert.equal(a.healthNote, 'Asthma'); assert.equal(a.nextOfKinRelationship, 'Mother');
 });

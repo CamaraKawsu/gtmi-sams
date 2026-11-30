@@ -82,7 +82,7 @@ async function deliverCode(a, code, sendEmail) {
   const m = codeMessage({ name: fullName(a), programmeName: a.programme.name, code, url: publicUrl(), phone: CONTACT.landline });
   let emailed = false;
   if (sendEmail) { try { emailed = await mailer.sendMail({ to: a.email, subject: m.subject, text: m.body }); } catch (e) { console.error('code email failed', e.message); } }
-  return { ok: true, code, emailed, emailConfigured: mailer.configured(), whatsapp: whatsappLink(a.phone, m.body), phone: a.phone || null };
+  return { ok: true, code, emailed, emailConfigured: mailer.configured(), whatsapp: whatsappLink(a.whatsapp || a.phone, m.body), phone: a.phone || null };
 }
 
 /** GET /api/admissions/:id/interview-defaults?date=&time=&venue= — the suggested invitation. */
@@ -110,13 +110,13 @@ router.post('/:id/interview', async (req, res, next) => {
     const m = /^(\d{1,2})[:.](\d{2})/.exec(time);
     const at = new Date(`${date.slice(0, 10)}T${m ? String(m[1]).padStart(2, '0') + ':' + m[2] : '09:00'}:00.000Z`);
     if (Number.isNaN(at.getTime())) return res.status(400).json({ error: 'The date or time is not valid. Use a time like 10:00.' });
-    const a = await prisma.applicant.findFirst({ where: { id: req.params.id, status: 'PENDING', priorStudy: 'ELSEWHERE' }, select: { id: true, email: true, phone: true } });
+    const a = await prisma.applicant.findFirst({ where: { id: req.params.id, status: 'PENDING', priorStudy: 'ELSEWHERE' }, select: { id: true, email: true, phone: true, whatsapp: true } });
     if (!a) return res.status(404).json({ error: 'The Admissions Interview applies only to pending applicants who studied the previous programme elsewhere.' });
     let emailed = false;
     if (sendEmail) { try { emailed = await mailer.sendMail({ to: a.email, subject, text: body }); } catch (e) { console.error('interview email failed', e.message); } }
     await prisma.applicant.update({ where: { id: a.id }, data: { interviewAt: at, interviewVenue: venue, interviewNotifiedAt: new Date() } });
     await writeAudit(null, { actorId: req.user.id, entityType: 'Applicant', entityId: a.id, action: 'SCHEDULE_INTERVIEW', after: { at, venue, emailed }, ip: req.ip });
-    res.json({ ok: true, emailed, emailConfigured: mailer.configured(), whatsapp: whatsappLink(a.phone, body), phone: a.phone || null, at });
+    res.json({ ok: true, emailed, emailConfigured: mailer.configured(), whatsapp: whatsappLink(a.whatsapp || a.phone, body), phone: a.phone || null, at });
   } catch (err) { next(err); }
 });
 
@@ -275,7 +275,12 @@ router.post('/:id/approve', async (req, res, next) => {
           dateOfBirth: applicant.dateOfBirth,
           gender: applicant.gender,
           phone: applicant.phone,
+          whatsapp: applicant.whatsapp || applicant.phone,
           address: applicant.address,
+          nextOfKinName: applicant.nextOfKinName,
+          nextOfKinPhone: applicant.nextOfKinPhone,
+          nextOfKinRelationship: applicant.nextOfKinRelationship,
+          healthNote: applicant.healthNote,
           entryYear: new Date().getFullYear(),
           programmeId: applicant.programmeId,
           cohortId: cohort.id,

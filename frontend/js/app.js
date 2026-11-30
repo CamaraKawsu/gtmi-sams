@@ -1262,8 +1262,8 @@ function renderApplicationsList(applicants) {
             <div class="app-card-name">${personCell([a.firstName, a.middleName, a.lastName].filter(Boolean).join(' '), '')}</div>
             <div class="app-card-meta">
               ${programmeChip(a.programme)} <span class="cell-sub-inline">${escapeHtml(a.programme?.name || 'Unknown programme')}</span><br>
-              ${escapeHtml(a.email)}${a.phone ? ' · ' + escapeHtml(a.phone) : ''}<br>
-              Applied ${a.appliedAt ? new Date(a.appliedAt).toLocaleDateString() : '—'}
+              ${escapeHtml(a.email)}${a.phone ? ' · ' + escapeHtml(a.phone) : ''}${a.whatsapp && a.whatsapp !== a.phone ? ' · WhatsApp ' + escapeHtml(a.whatsapp) : ''}<br>
+              ${a.nextOfKinName ? 'Emergency contact: ' + escapeHtml(a.nextOfKinName) + (a.nextOfKinRelationship ? ' (' + escapeHtml(a.nextOfKinRelationship) + ')' : '') + (a.nextOfKinPhone ? ' ' + escapeHtml(a.nextOfKinPhone) : '') + '<br>' : ''}${a.healthNote ? '<span class="status-pill">Health note</span> ' + escapeHtml(a.healthNote) + '<br>' : ''}Applied ${a.appliedAt ? new Date(a.appliedAt).toLocaleDateString() : '—'}
             </div>
           </div>
           ${a.stage === 'FEE_PENDING' ? `<div class="app-card-meta"><span class="status-pill">Step 1: application fee to verify</span>${a.feeRef ? ' Bank ref: <strong>' + escapeHtml(a.feeRef) + '</strong>' : ''}${a.feeBank ? ' (' + escapeHtml(a.feeBank) + ')' : ''}${(a.documents || []).includes('FEE_RECEIPT') ? ' <button type="button" class="row-btn" data-doc="FEE_RECEIPT">View fee slip</button>' : ' <em>no slip uploaded</em>'}</div>` : ''}

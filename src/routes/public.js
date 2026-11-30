@@ -82,6 +82,7 @@ const startSchema = z.object({
   lastName: z.string().trim().min(1).max(80),
   email: z.string().trim().email(),
   phone: z.string().trim().min(7, 'Enter a phone number we can reach you on.').max(40),
+  whatsapp: z.string().trim().min(7, 'Enter a valid WhatsApp number.').max(40).optional(),
   priorStudy: z.enum(['GTMI', 'ELSEWHERE']).optional(),
   feeBank: z.string().trim().max(100).optional(),
   feeRef: z.string().trim().max(100).optional(),
@@ -94,10 +95,14 @@ const completeSchema = z.object({
   email: z.string().trim().email(),
   code: z.string().trim().min(6).max(40),
   occupation: z.string().trim().max(120).optional(),
-  qualification: z.string().trim().max(200).optional(),
-  sponsor: z.string().trim().max(200).optional(),
-  nextOfKinName: z.string().trim().max(120).optional(),
-  nextOfKinPhone: z.string().trim().max(40).optional(),
+  qualification: z.string().trim().max(600).optional(),
+  sponsor: z.string().trim().max(600).optional(),
+  // Emergency contact: required, as at any institution that is responsible for its students on site.
+  nextOfKinName: z.string().trim().min(2, 'Enter the name of your next of kin or emergency contact.').max(120),
+  nextOfKinRelationship: z.string().trim().min(2, 'Say how this person is related to you.').max(60),
+  nextOfKinPhone: z.string().trim().min(7, 'Enter a phone number for your emergency contact.').max(40),
+  employmentStatus: z.enum(['STUDENT', 'EMPLOYED_FORMAL', 'EMPLOYED_OTHER', 'SELF_EMPLOYED', 'UNEMPLOYED', 'OTHER']),
+  healthNote: z.string().trim().max(300).optional(), // voluntary
   dateOfBirth: dateOfBirthSchema,
   gender: z.string().trim().max(20).optional(),
   address: z.string().trim().max(200).optional(),
@@ -182,7 +187,7 @@ router.post('/complete', codeLimiter, async (req, res, next) => {
     // The documents and the tuition slip must already be on file, so nothing incomplete reaches the office.
     const have = ((await prisma.applicantDocument.findMany({ where: { applicantId: a.id }, select: { kind: true } })) || []).map((d) => d.kind);
     const entry = entryFor(a.programme.code);
-    const need = [];
+    const need = [['PHOTO', 'your passport-size photo']];
     if (entry && !entry.requires) need.push(['QUALIFICATION', 'your entry qualification']);
     if (entry && entry.requires && a.priorStudy === 'ELSEWHERE') need.push(['TRANSCRIPT', 'your transcript'], ['CERTIFICATE', 'your certificate']);
     const missing = need.filter(([k]) => !have.includes(k)).map(([, label]) => label);

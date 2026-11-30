@@ -436,6 +436,97 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
 .vc-link:hover { background: #E3F1EC; border-color: var(--teal); }
 .vc-link small { display: block; font-size: 11.5px; margin: 0; font-weight: 500; color: #6b7480; margin-left: 4px; }
 @media (prefers-reduced-motion: reduce) { .visit-card, .rule-card, .vc-call { transition: none !important; } .visit-card:hover { transform: none; } }
+
+/* ---------- v45: documents you need ---------- */
+.docs { margin-top: 28px; text-align: left; }
+.docs-title { font-family: var(--font-serif); font-size: 26px; color: var(--ink); text-align: center; margin: 0; }
+.docs-title::after { content: ""; display: block; width: 64px; height: 4px; border-radius: 4px; margin: 10px auto 0; background: linear-gradient(90deg, var(--teal), var(--gold)); }
+.docs-sub { text-align: center; margin: 14px 0 24px; font-size: 15.5px; color: #3a4252; }
+.docs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+.doc-card { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 22px; box-shadow: var(--shadow-sm); transition: transform .2s, box-shadow .2s; }
+.doc-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+.doc-card:first-child { grid-column: 1 / -1; }
+.doc-card.optional { border-style: dashed; background: #FBFAF6; }
+.doc-ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; margin-bottom: 12px; color: #fff; background: linear-gradient(135deg, var(--teal), var(--teal-dark)); box-shadow: 0 5px 12px rgba(31,122,99,.28); }
+.doc-ic svg, .docs-note svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.doc-card h4 { font-family: var(--font-serif); font-size: 19px; color: var(--ink); margin: 0 0 6px; }
+.doc-card h4 em { display: inline-block; font-family: var(--font-sans); font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--amber); background: #FCEBDD; padding: 2px 9px; border-radius: 999px; margin-left: 6px; vertical-align: middle; }
+.doc-card p { margin: 0; font-size: 14.5px; line-height: 1.6; color: #3a4252; }
+.doc-rows { margin: 14px 0 0; display: grid; gap: 10px; }
+.doc-rows div { display: grid; grid-template-columns: 190px 1fr; gap: 14px; align-items: start; padding: 12px 14px; background: #F3F6F4; border-radius: 12px; }
+.doc-rows dt { font-weight: 700; color: var(--teal-dark); }
+.doc-rows dd { margin: 0; line-height: 1.55; font-size: 14.5px; }
+.doc-path { margin-top: 22px; padding: 24px; border-radius: 18px; color: #fff; background: linear-gradient(160deg, var(--ink) 0%, #1d3558 100%); box-shadow: var(--shadow-md); text-align: center; }
+.doc-path h4 { font-family: var(--font-serif); font-size: 20px; margin: 0 0 14px; color: #fff; }
+.doc-chain { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin: 0 0 18px; font-weight: 700; }
+.doc-chain b { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); padding: 6px 14px; border-radius: 999px; font-size: 14.5px; }
+.doc-chain i { font-style: normal; font-size: 18px; color: #9FD4C4; }
+.doc-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; text-align: left; }
+.doc-two > div { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border-radius: 14px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.18); line-height: 1.55; font-size: 14.5px; }
+.doc-two strong { font-size: 16px; }
+.doc-yes { border-left: 4px solid #6FD1A8 !important; }
+.doc-no { border-left: 4px solid #F0B964 !important; }
+.docs-note { display: flex; gap: 10px; align-items: flex-start; margin: 20px auto 0; max-width: 760px; font-size: 14.5px; line-height: 1.6; color: #3a4252; }
+.docs-note svg { color: var(--teal); flex: none; width: 22px; height: 22px; margin-top: 1px; }
+@media (max-width: 640px) { .doc-rows div { grid-template-columns: 1fr; gap: 4px; } }
+@media (prefers-reduced-motion: reduce) { .doc-card { transition: none; } .doc-card:hover { transform: none; } }
+
+/* ---------- v46: form header, checklist, uploads ---------- */
+.form-head { max-width: 760px; margin: 0 auto 18px; text-align: center; padding: 20px 22px; border-radius: 18px; color: #fff; background: linear-gradient(160deg, var(--ink) 0%, #1d3558 100%); box-shadow: var(--shadow-md); }
+.form-head p { margin: 0; }
+.fh-org { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #CFE9DF; }
+.fh-title { font-family: var(--font-serif); font-size: 26px; font-weight: 700; margin: 6px 0 !important; }
+.fh-fee { font-size: 15px; } .fh-fee span { opacity: .8; }
+.fh-amt { background: var(--gold); color: var(--ink); padding: 2px 12px; border-radius: 999px; margin: 0 4px; }
+.fh-banks { margin-top: 10px !important; font-size: 13px; opacity: .85; line-height: 1.6; }
+.note-students { max-width: 760px; margin: 0 auto 18px; padding: 16px 20px; border-radius: 14px; background: #FFFBF3; border: 1px solid #F0D9BF; border-left: 5px solid var(--amber); font-size: 14.5px; line-height: 1.6; }
+.note-students strong { display: block; margin-bottom: 4px; color: var(--amber); letter-spacing: .02em; }
+.note-students ul { margin: 0; padding-left: 20px; }
+.checklist { max-width: 760px; margin: 0 auto 18px; }
+.checklist:empty { display: none; }
+.checklist h4 { font-family: var(--font-serif); font-size: 17px; margin: 0 0 10px; color: var(--ink); }
+.checklist ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.checklist li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; font-size: 14.5px; line-height: 1.5; box-shadow: var(--shadow-sm); }
+.checklist li b { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--teal); color: #fff; font-size: 13px; }
+.checklist li small { display: block; color: #566070; }
+.btn-ghost { background: #fff; border: 1px dashed var(--teal); color: var(--teal-dark); border-radius: 999px; padding: 9px 18px; font-weight: 600; cursor: pointer; min-height: 44px; }
+.btn-ghost:hover { background: #E3F1EC; }
+.qual-row { display: grid; grid-template-columns: 2fr 1fr 1fr 2fr; gap: 10px; padding: 12px; margin-bottom: 10px; border-radius: 12px; background: #F6F8F7; border: 1px solid var(--line); }
+.qual-row label { font-size: 12.5px; }
+@media (max-width: 720px) { .qual-row { grid-template-columns: 1fr 1fr; } .qual-row > :first-child, .qual-row > :last-child { grid-column: 1 / -1; } }
+.up-photo { display: flex; gap: 18px; align-items: center; padding: 14px; margin-bottom: 14px; border-radius: 14px; background: #F6F8F7; border: 1px dashed var(--teal); }
+.up-photo .field { flex: 1; margin: 0; }
+.photo-frame { flex: none; width: 96px; height: 120px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: #E3F1EC; color: var(--teal); border: 2px solid #fff; box-shadow: var(--shadow-sm); }
+.photo-frame svg { width: 48px; height: 48px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 520px) { .up-photo { flex-direction: column; align-items: flex-start; } }
+
+/* ---------- v46: stepper, form contact line, checklist in two parts ---------- */
+.stepper { list-style: none; max-width: 760px; margin: 0 auto 18px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; counter-reset: s; }
+.stepper li { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid var(--line); font-weight: 600; font-size: 14px; color: #566070; }
+.stepper li b { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #E6EAE8; color: #566070; }
+.stepper li span { display: flex; flex-direction: column; line-height: 1.3; }
+.stepper small { font-weight: 500; font-size: 12px; color: #7a8492; }
+.stepper li.on { background: linear-gradient(135deg, var(--teal), var(--teal-dark)); color: #fff; border-color: transparent; box-shadow: 0 6px 16px rgba(31,122,99,.3); }
+.stepper li.on b { background: #fff; color: var(--teal-dark); }
+.stepper li.on small { color: #D5EFE6; }
+@media (max-width: 560px) { .stepper { grid-template-columns: 1fr; } }
+.fh-contact { margin-top: 8px !important; font-size: 12.5px; opacity: .8; line-height: 1.6; }
+.fh-contact a { color: inherit; }
+.checklist .cl-group { margin: 0 0 14px; padding: 14px 16px; border-radius: 16px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
+.checklist .cl-group.now { border-top: 4px solid var(--teal); }
+.checklist .cl-group.next { border-top: 4px solid var(--gold); background: #FFFDF8; }
+.checklist .cl-tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px; }
+.checklist .now .cl-tag { background: #E3F1EC; color: var(--teal-dark); }
+.checklist .next .cl-tag { background: #F8ECCB; color: #7A5A10; }
+.checklist .cl-group li { border: 0; padding: 8px 0; background: none; }
+.checklist .cl-group li + li { border-top: 1px dashed var(--line); }
+.checklist .next li b { background: var(--gold); color: var(--ink); }
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wa-field .check{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14.5px;cursor:pointer}
+.wa-field .check input{width:auto;margin-top:3px}
+#wa-other{margin-top:10px}
+#apply-healthNote{width:100%;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -554,17 +645,50 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
       <li><span class="step-n">3</span><h3>Complete your application</h3><p>Enter your code under "Continue my application". Add your details, upload your documents and your tuition slip (at least 50%).</p></li>
       <li><span class="step-n">4</span><h3>Join a class group</h3><p>GTMI verifies your payment and places you in a class. CTE, CCNA, ITE, VED, GRD and MMD students attend orientation first. A class starts once about 20 students are admitted.</p></li>
     </ol>
-    <div class="bring">
-      <h3>Documents you need</h3>
-      <p>Apply and upload everything online. No visit is needed to apply.</p>
-      <ul>
-        <li><strong>CTE:</strong> Grade 9 leaving certificate (results, testimonial or transcript)</li>
-        <li><strong>CIT, DIT, ITE, CCNA:</strong> you must have completed the programme before it (CTE &rarr; CIT &rarr; DIT &rarr; ITE &rarr; CCNA) with the pass mark of 80. Studied it at GTMI? Nothing to upload: GTMI checks its own results. Studied elsewhere? Upload your transcript and certificate, then attend an Admissions Interview with the Head of Academic Affairs.</li>
-        <li>A passport-size (coloured) photo</li>
-        <li>Your bank slips (photos): the application fee and your tuition payment</li>
-        <li>Employed in Government or a formal institution? Your official letter of employment</li>
-      </ul>
-      <p class="field-hint">GTMI admission is 100% online, so records stay searchable and nothing is lost in paper files. No printed form or paper submission is needed.</p>
+    <div class="docs">
+      <h3 class="docs-title">Documents you need</h3>
+      <p class="docs-sub">Apply and upload everything online. No visit is needed to apply.</p>
+
+      <div class="docs-grid">
+        <article class="doc-card">
+          <span class="doc-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span>
+          <h4>Your academic record</h4>
+          <p>What you upload depends on the programme you choose.</p>
+          <dl class="doc-rows">
+            <div><dt>CTE</dt><dd>Grade 9 leaving certificate (results, testimonial or transcript)</dd></div>
+            <div><dt>CIT, DIT, ITE, CCNA</dt><dd>Completed the programme before it, with the pass mark of 80</dd></div>
+          </dl>
+        </article>
+
+        <article class="doc-card">
+          <span class="doc-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6 8-6s7 1.5 8 6"/></svg></span>
+          <h4>A passport-size photo</h4>
+          <p>A clear, coloured photo of your face.</p>
+        </article>
+
+        <article class="doc-card">
+          <span class="doc-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9h.01M18 15h.01"/></svg></span>
+          <h4>Your bank slips</h4>
+          <p>A photo of each slip: the application fee first, then your tuition payment.</p>
+        </article>
+
+        <article class="doc-card optional">
+          <span class="doc-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg></span>
+          <h4>Employment letter <em>if employed</em></h4>
+          <p>Work in Government or a formal institution? Upload your official letter of employment.</p>
+        </article>
+      </div>
+
+      <div class="doc-path">
+        <h4>Moving up from an earlier programme?</h4>
+        <p class="doc-chain" aria-label="Programme order"><b>CTE</b><i>&rarr;</i><b>CIT</b><i>&rarr;</i><b>DIT</b><i>&rarr;</i><b>ITE</b><i>&rarr;</i><b>CCNA</b></p>
+        <div class="doc-two">
+          <div class="doc-yes"><strong>Studied it at GTMI?</strong><span>Nothing to upload. GTMI checks its own results.</span></div>
+          <div class="doc-no"><strong>Studied elsewhere?</strong><span>Upload your transcript and certificate, then attend an Admissions Interview with the Head of Academic Affairs.</span></div>
+        </div>
+      </div>
+
+      <p class="docs-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>GTMI admission is 100% online, so your records stay searchable and nothing is lost in paper files. No printed form or paper submission is needed.</p>
     </div>
     <div class="bring" id="hours-box" hidden>
       <span id="hours-text" hidden></span>
@@ -654,6 +778,30 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
       <h2 class="section-title">Apply Now: Step 1 of 2</h2>
       <p class="section-sub">Applying to <strong id="apply-programme-name">—</strong>. Fields marked * are required. Everything is done online: nothing to print, nothing to bring to apply.</p>
 
+      <ol class="stepper" aria-label="Application steps">
+        <li class="on"><b>1</b><span>Pay the fee<small>You are here</small></span></li>
+        <li><b>2</b><span>Details and documents<small>Photo, certificates, slips</small></span></li>
+        <li><b>3</b><span>Approval<small>Placed in a class group</small></span></li>
+      </ol>
+
+      <div class="form-head">
+        <p class="fh-org">Gambia Telecommunications and Multimedia Institute (GTMI)</p>
+        <p class="fh-title">Training Application Form</p>
+        <p class="fh-fee">Application fee <strong class="fh-amt">D200</strong> <span>paid at the bank, never in cash</span></p>
+        <p class="fh-banks" id="fh-banks"></p>
+        <p class="fh-contact" id="fh-contact"></p>
+      </div>
+      <div class="note-students">
+        <strong>Note to students</strong>
+        <ul>
+          <li>Fill in the form in your own words, exactly as on your national ID or passport.</li>
+          <li>Upload one coloured passport-size photo.</li>
+          <li>Upload clear copies of your academic certificates and bank slips.</li>
+          <li>Read and keep to the Institute's rules and regulations.</li>
+        </ul>
+      </div>
+      <div class="checklist" id="step1-checklist" aria-live="polite"></div>
+
       <form class="apply-form" id="apply-form">
         <input type="hidden" id="apply-programme-code" name="programmeCode">
         <p class="field-hint" style="margin:0 0 10px;color:#566070;font-size:.9rem">Write your name exactly as it appears on your national ID or passport. It will be printed on your certificate.</p>
@@ -665,6 +813,14 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
         <div class="field-row">
           <div class="field"><label for="apply-email">Email *</label><input id="apply-email" name="email" type="email" required autocomplete="email"></div>
           <div class="field"><label for="apply-phone">Phone *</label><input id="apply-phone" name="phone" type="tel" required autocomplete="tel"></div>
+        </div>
+        <div class="field wa-field">
+          <label class="check"><input type="checkbox" id="apply-wa-same" checked> My WhatsApp number is the same as my phone number</label>
+          <div id="wa-other" hidden>
+            <label for="apply-whatsapp">WhatsApp number *</label>
+            <input id="apply-whatsapp" name="whatsapp" type="tel" maxlength="40" autocomplete="tel" placeholder="+220 ...">
+          </div>
+          <p class="field-hint" style="margin:6px 0 0;font-size:.85rem;color:#566070">GTMI uses WhatsApp to tell you about orientation, your start date and other important notices.</p>
         </div>
         <div class="field" id="prior-field" hidden>
           <p class="entry-req" id="prior-req"></p>
@@ -724,33 +880,72 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
         </div>
         <div class="field"><label for="apply-address">Address *</label><input id="apply-address" name="address" required></div>
         <div class="field-row">
-          <div class="field"><label for="apply-occupation">Occupation</label><input id="apply-occupation" name="occupation" maxlength="120"></div>
-          <div class="field"><label for="apply-qualification">Highest qualification (school, year, certificate)</label><input id="apply-qualification" name="qualification" maxlength="200"></div>
+          <div class="field"><label for="apply-employmentStatus">Employment status *</label>
+            <select id="apply-employmentStatus" name="employmentStatus" required>
+              <option value="">Choose one</option>
+              <option value="STUDENT">Student (in school or college)</option>
+              <option value="EMPLOYED_FORMAL">Employed: Government, Parastatal or formal institution</option>
+              <option value="EMPLOYED_OTHER">Employed: private company or other</option>
+              <option value="SELF_EMPLOYED">Self-employed</option>
+              <option value="UNEMPLOYED">Not currently working</option>
+              <option value="OTHER">Other</option>
+            </select></div>
+          <div class="field"><label for="apply-occupation">Occupation or job title</label><input id="apply-occupation" name="occupation" maxlength="120"></div>
         </div>
-        <div class="field"><label for="apply-sponsor">Sponsor <span class="opt">(optional: employer, charity or other)</span></label><input id="apply-sponsor" name="sponsor" maxlength="200"></div>
-        <div class="field-row">
-          <div class="field"><label for="apply-kin">Next of kin: name</label><input id="apply-kin" name="nextOfKinName" maxlength="120"></div>
-          <div class="field"><label for="apply-kinPhone">Next of kin: phone</label><input id="apply-kinPhone" name="nextOfKinPhone" type="tel" maxlength="40"></div>
-        </div>
+
+        <fieldset class="paydecl" id="qual-box">
+          <legend>Academic qualifications</legend>
+          <p class="field-hint" style="margin:0 0 10px">List the schools you attended, latest first. Add up to four.</p>
+          <div id="qual-rows"></div>
+          <button type="button" class="btn-ghost" id="qual-add">+ Add another school</button>
+        </fieldset>
+
+        <fieldset class="paydecl">
+          <legend>Sponsor <span class="opt">(optional: employer, charity, special agreement or other)</span></legend>
+          <div class="field-row">
+            <div class="field"><label for="apply-sponsorName">Sponsor name</label><input id="apply-sponsorName" maxlength="120"></div>
+            <div class="field"><label for="apply-sponsorAddress">Sponsor address</label><input id="apply-sponsorAddress" maxlength="200"></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="paydecl">
+          <legend>Next of kin and emergency contact</legend>
+          <p class="field-hint" style="margin:0 0 10px">Someone GTMI can call if you are ill or have an emergency while you are on campus.</p>
+          <div class="field-row three">
+            <div class="field"><label for="apply-kin">Full name *</label><input id="apply-kin" name="nextOfKinName" maxlength="120" required></div>
+            <div class="field"><label for="apply-kinRel">Relationship *</label><input id="apply-kinRel" name="nextOfKinRelationship" maxlength="60" required placeholder="Parent, spouse, brother..."></div>
+            <div class="field"><label for="apply-kinPhone">Phone *</label><input id="apply-kinPhone" name="nextOfKinPhone" type="tel" maxlength="40" required></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="paydecl">
+          <legend>Health or special needs <span class="opt">(optional)</span></legend>
+          <p class="field-hint" style="margin:0 0 10px">Only if you want us to know: a medical condition, an allergy, a disability or anything that needs support in class. Do not list medicines. This is voluntary, kept confidential, and seen only by the administration. It is used only in an emergency or to arrange support for you.</p>
+          <div class="field"><label for="apply-healthNote" class="sr-only">Health or special needs</label><textarea id="apply-healthNote" name="healthNote" rows="2" maxlength="300" placeholder="Leave empty if there is nothing to tell us"></textarea></div>
+        </fieldset>
 
         <fieldset class="paydecl" id="docs-box">
           <legend>Your documents (uploaded here, so nothing is filed on paper)</legend>
+          <div class="up-photo">
+            <div class="photo-frame" id="photo-frame" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6 8-6s7 1.5 8 6"/></svg><img id="photo-preview" alt="" hidden></div>
+            <div class="field">
+              <label for="apply-doc-photo">Passport-size photo * <span class="opt">(coloured, face clearly visible)</span></label>
+              <input id="apply-doc-photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+              <p class="field-hint" id="photo-hint">Take it with your phone or choose one you already have.</p>
+            </div>
+          </div>
           <div class="field" id="entry-field" hidden>
             <p class="entry-req" id="entry-req"></p>
             <label for="apply-doc-qualification"><span id="entry-label">Entry qualification</span> <span id="entry-star">*</span></label>
             <input id="apply-doc-qualification" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
           </div>
           <div class="field" id="prior-docs" hidden>
-            <p class="entry-req">You studied the previous programme elsewhere, so upload <strong>both</strong> your transcript and your certificate. GTMI will then invite you to an <strong>Admissions Interview</strong> with the Head of Academic Affairs, who decides whether you can go ahead. Bring your original academic documents to the interview.</p>
+            <p class="entry-req">You studied the previous programme elsewhere, so upload <strong>both</strong> your transcript and your certificate. GTMI will then invite you to an <strong>Admissions Interview</strong> with the Head of Academic Affairs, who decides whether you can go ahead. Bring your academic documents only.</p>
             <label for="apply-doc-transcript">Transcript *</label><input id="apply-doc-transcript" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
             <label for="apply-doc-certificate">Certificate *</label><input id="apply-doc-certificate" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
           </div>
-          <div class="field-row">
-            <div class="field"><label for="apply-doc-id">National ID or passport <span class="opt">(optional)</span></label>
-              <input id="apply-doc-id" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></div>
-            <div class="field"><label for="apply-doc-photo">Passport-size photo <span class="opt">(coloured, face clearly visible)</span></label>
-              <input id="apply-doc-photo" type="file" accept="image/jpeg,image/png,image/webp"></div>
-          </div>
+          <div class="field"><label for="apply-doc-id">National ID or passport <span class="opt">(optional)</span></label>
+            <input id="apply-doc-id" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></div>
           <p class="field-hint" style="margin:4px 0 0;font-size:.85rem;color:#566070">Use a clear photo or PDF of the original. Photos are made smaller automatically.</p>
         </fieldset>
 
@@ -791,6 +986,6 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
   <div class="warn"><strong>Notice:</strong> GTMI accepts payment only at the bank, into its official accounts. GTMI does not accept cash. Do not pay money to any person.</div>
 </footer>
 
-<script src="js/apply.js?v=44"></script>
+<script src="js/apply.js?v=47"></script>
 </body>
 </html>

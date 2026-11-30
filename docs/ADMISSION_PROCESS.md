@@ -25,3 +25,10 @@ One open application per person and programme; uploads must be real photos/PDFs,
 
 ## For GTMI management to decide
 How long rejected or abandoned applications and their documents are kept; who the data-protection contact is.
+
+## Contacts, employment and welfare (v74)
+- **WhatsApp number:** asked in Step 1, separate from the phone (a "same as my phone" tick fills it in). Orientation and other class notices use it first, then the phone.
+- **Employment status** (required, Step 2): student, employed (formal or other), self-employed, not working, other. "Formally employed" for the uniform rule is still the separate tick.
+- **Next of kin / emergency contact** (required): name, relationship, phone. Copied to the student record on approval.
+- **Health or special needs** (optional, up to 300 characters, no medicines): voluntary, confidential, shown to administrators only, used for an emergency or to arrange support. Covered in the privacy page.
+- Migration: `20261201000000_contacts_and_welfare`.
