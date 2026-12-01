@@ -1261,7 +1261,7 @@ function renderApplicationsList(applicants) {
           <div class="app-card-main">
             <div class="app-card-name">${personCell([a.firstName, a.middleName, a.lastName].filter(Boolean).join(' '), '')}</div>
             <div class="app-card-meta">
-              ${programmeChip(a.programme)} <span class="cell-sub-inline">${escapeHtml(a.programme?.name || 'Unknown programme')}</span><br>
+              ${programmeChip(a.programme)} <span class="cell-sub-inline">${escapeHtml(a.programme?.name || 'Unknown programme')}</span><br>${a.priorInstitution ? 'Previous programme completed at: <strong>' + escapeHtml(a.priorInstitution) + '</strong><br>' : ''}
               ${escapeHtml(a.email)}${a.phone ? ' · ' + escapeHtml(a.phone) : ''}${a.whatsapp && a.whatsapp !== a.phone ? ' · WhatsApp ' + escapeHtml(a.whatsapp) : ''}<br>
               ${a.nextOfKinName ? 'Emergency contact: ' + escapeHtml(a.nextOfKinName) + (a.nextOfKinRelationship ? ' (' + escapeHtml(a.nextOfKinRelationship) + ')' : '') + (a.nextOfKinPhone ? ' ' + escapeHtml(a.nextOfKinPhone) : '') + '<br>' : ''}${a.healthNote ? '<span class="status-pill">Health note</span> ' + escapeHtml(a.healthNote) + '<br>' : ''}Applied ${a.appliedAt ? new Date(a.appliedAt).toLocaleDateString() : '—'}
             </div>

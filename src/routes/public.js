@@ -83,6 +83,7 @@ const startSchema = z.object({
   email: z.string().trim().email(),
   phone: z.string().trim().min(7, 'Enter a phone number we can reach you on.').max(40),
   whatsapp: z.string().trim().min(7, 'Enter a valid WhatsApp number.').max(40).optional(),
+  priorInstitution: z.string().trim().min(3, 'Enter the full name of the institution.').max(150).optional(),
   priorStudy: z.enum(['GTMI', 'ELSEWHERE']).optional(),
   feeBank: z.string().trim().max(100).optional(),
   feeRef: z.string().trim().max(100).optional(),
@@ -129,6 +130,8 @@ router.post('/start', startLimiter, async (req, res, next) => {
     const needsPrev = Boolean(entryFor(programme.code) && entryFor(programme.code).requires);
     if (needsPrev && !rest.priorStudy) return res.status(400).json({ error: `Say where you completed ${entryFor(programme.code).requires}.` });
     if (!needsPrev) delete rest.priorStudy;
+    if (rest.priorStudy === 'ELSEWHERE' && !rest.priorInstitution) return res.status(400).json({ error: `Enter the name of the institution where you completed ${entryFor(programme.code).requires}.` });
+    if (rest.priorStudy !== 'ELSEWHERE') delete rest.priorInstitution;
 
     // One open application per person and programme: starting again would mean paying the fee twice.
     const open = await prisma.applicant.findFirst({ where: { email: rest.email, programmeId: programme.id, status: 'PENDING' }, select: { id: true } });
@@ -269,8 +272,9 @@ router.post('/document', receiptLimiter, async (req, res, next) => {
       return res.status(404).json({ error: 'We could not match that application.' });
     }
     // The fee slip belongs to Step 1; every other document belongs to Step 2. Nothing changes after submission.
-    const allowedStage = kind === 'FEE_RECEIPT' ? 'FEE_PENDING' : 'CODE_ISSUED';
-    if (applicant.stage !== allowedStage) return res.status(409).json({ error: 'This document cannot be attached at this stage of your application.' });
+    // Transcript and certificate (studied elsewhere) may also be attached in Step 1, with the fee slip.
+    const allowed = kind === 'FEE_RECEIPT' ? ['FEE_PENDING'] : (kind === 'TRANSCRIPT' || kind === 'CERTIFICATE') ? ['FEE_PENDING', 'CODE_ISSUED'] : ['CODE_ISSUED'];
+    if (!allowed.includes(applicant.stage)) return res.status(409).json({ error: 'This document cannot be attached at this stage of your application.' });
     const buf = Buffer.from(data, 'base64');
     if (buf.length === 0 || buf.length > MAX_RECEIPT_BYTES) {
       return res.status(413).json({ error: 'The file is too large. Please use a smaller photo (under 1.5 MB).' });

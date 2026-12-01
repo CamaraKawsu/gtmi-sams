@@ -153,6 +153,7 @@ model Applicant {
   interviewAt  DateTime?
   interviewVenue String?
   interviewNotifiedAt DateTime?
+  priorInstitution String? @db.VarChar(150) // name of the school or institute, when priorStudy is ELSEWHERE
   priorStudy   String?   // GTMI | ELSEWHERE (CIT and above: where the previous programme was completed)
   status       String    @default("PENDING") // PENDING | ACCEPTED | REJECTED
   appliedAt    DateTime  @default(now())

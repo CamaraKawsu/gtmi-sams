@@ -32,3 +32,6 @@ How long rejected or abandoned applications and their documents are kept; who th
 - **Next of kin / emergency contact** (required): name, relationship, phone. Copied to the student record on approval.
 - **Health or special needs** (optional, up to 300 characters, no medicines): voluntary, confidential, shown to administrators only, used for an emergency or to arrange support. Covered in the privacy page.
 - Migration: `20261201000000_contacts_and_welfare`.
+
+## Studied elsewhere (v75)
+For CIT and above, choosing "At another institution" in Step 1 asks for the institution's name and the transcript and certificate right away (they can be replaced in Step 2). The institution is shown on the admin application card, and the Head of Academic Affairs schedules the Admissions Interview. Migration: `20261202000000_prior_institution`.

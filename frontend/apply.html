@@ -527,6 +527,8 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
 .wa-field .check input{width:auto;margin-top:3px}
 #wa-other{margin-top:10px}
 #apply-healthNote{width:100%;box-sizing:border-box}
+.away-box{margin-top:14px;padding:16px 18px;border-radius:14px;background:#FFFBF1;border:1px solid #EBD9A8;border-left:5px solid var(--gold)}
+.away-note{margin:6px 0 0;font-size:14px;line-height:1.6;color:#3a4252}
 </style>
 </head>
 <body>
@@ -826,6 +828,15 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
           <p class="entry-req" id="prior-req"></p>
           <label for="apply-priorStudy">Where did you complete this programme? *</label>
           <select id="apply-priorStudy" name="priorStudy"><option value="">Choose one</option><option value="GTMI">At GTMI</option><option value="ELSEWHERE">At another institution</option></select>
+          <div id="away-box" class="away-box" hidden>
+            <div class="field"><label for="apply-priorInstitution">Name of the institution *</label>
+              <input id="apply-priorInstitution" name="priorInstitution" maxlength="150" autocomplete="organization" placeholder="e.g. full name of the school or institute"></div>
+            <div class="field-row">
+              <div class="field"><label for="apply-away-transcript">Transcript * <span class="opt">(photo or PDF)</span></label><input id="apply-away-transcript" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></div>
+              <div class="field"><label for="apply-away-certificate">Certificate * <span class="opt">(photo or PDF)</span></label><input id="apply-away-certificate" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></div>
+            </div>
+            <p class="away-note"><b>What happens next:</b> the Head of Academic Affairs reviews your documents and invites you to a short <strong>Admissions Interview</strong>. You do not need to bring anything except your academic documents.</p>
+          </div>
         </div>
 
         <fieldset class="paydecl" id="fee-box" hidden>
@@ -941,8 +952,8 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
           </div>
           <div class="field" id="prior-docs" hidden>
             <p class="entry-req">You studied the previous programme elsewhere, so upload <strong>both</strong> your transcript and your certificate. GTMI will then invite you to an <strong>Admissions Interview</strong> with the Head of Academic Affairs, who decides whether you can go ahead. Bring your academic documents only.</p>
-            <label for="apply-doc-transcript">Transcript *</label><input id="apply-doc-transcript" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
-            <label for="apply-doc-certificate">Certificate *</label><input id="apply-doc-certificate" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+            <label for="apply-doc-transcript">Transcript <span class="opt">(skip if already uploaded in Step 1)</span></label><input id="apply-doc-transcript" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+            <label for="apply-doc-certificate">Certificate <span class="opt">(skip if already uploaded in Step 1)</span></label><input id="apply-doc-certificate" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
           </div>
           <div class="field"><label for="apply-doc-id">National ID or passport <span class="opt">(optional)</span></label>
             <input id="apply-doc-id" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></div>
@@ -986,6 +997,6 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
   <div class="warn"><strong>Notice:</strong> GTMI accepts payment only at the bank, into its official accounts. GTMI does not accept cash. Do not pay money to any person.</div>
 </footer>
 
-<script src="js/apply.js?v=47"></script>
+<script src="js/apply.js?v=48"></script>
 </body>
 </html>

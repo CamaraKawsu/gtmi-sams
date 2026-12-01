@@ -54,8 +54,9 @@ test('CIT from GTMI pays no fee and gets the code at once; the code opens step 2
 });
 test('CIT from another school pays the fee and must say where they studied', async () => {
   assert.equal((await post('/start', { firstName: 'C', lastName: 'D', email: 'c@example.com', phone: '7002244', programmeCode: 'CIT' })).status, 400);
-  const d = await (await post('/start', { firstName: 'C', lastName: 'D', email: 'c@example.com', phone: '7002244', programmeCode: 'CIT', priorStudy: 'ELSEWHERE' })).json();
+  const d = await (await post('/start', { firstName: 'C', lastName: 'D', email: 'c@example.com', phone: '7002244', programmeCode: 'CIT', priorStudy: 'ELSEWHERE', priorInstitution: 'Example Technical Institute' })).json();
   assert.equal(d.feeRequired, true);
+  assert.equal(apps.find((x) => x.id === d.referenceId).priorInstitution, 'Example Technical Institute');
   const early = await post('/complete', { referenceId: d.referenceId, email: 'c@example.com', code: 'GTMI-AAAA-AAAA', nextOfKinName: 'X Y', nextOfKinRelationship: 'Aunt', nextOfKinPhone: '7001122', employmentStatus: 'STUDENT' });
   assert.equal(early.status, 404);
 });
@@ -116,4 +117,16 @@ test('step 2 needs an emergency contact and employment status; WhatsApp is kept 
   assert.equal(ok.status, 200);
   const a = apps.find((x) => x.id === d.referenceId);
   assert.equal(a.healthNote, 'Asthma'); assert.equal(a.nextOfKinRelationship, 'Mother');
+});
+
+test('studied elsewhere: the institution is required, and transcript and certificate can be attached in Step 1', async () => {
+  const noName = await post('/start', { firstName: 'Ous', lastName: 'Sowe', email: 'ous@example.com', phone: '7005566', programmeCode: 'CIT', priorStudy: 'ELSEWHERE' });
+  assert.equal(noName.status, 400); assert.match((await noName.json()).error, /name of the institution/);
+  const r = await post('/start', { firstName: 'Ous', lastName: 'Sowe', email: 'ous@example.com', phone: '7005566', programmeCode: 'CIT', priorStudy: 'ELSEWHERE', priorInstitution: 'Example Technical Institute' });
+  const d = await r.json(); assert.equal(r.status, 201);
+  for (const kind of ['TRANSCRIPT', 'CERTIFICATE']) {
+    assert.equal((await post('/document', { referenceId: d.referenceId, email: 'ous@example.com', kind, mimeType: 'image/png', data: PNG })).status, 201);
+  }
+  // The photo still belongs to Step 2.
+  assert.equal((await post('/document', { referenceId: d.referenceId, email: 'ous@example.com', kind: 'PHOTO', mimeType: 'image/png', data: PNG })).status, 409);
 });

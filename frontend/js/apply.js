@@ -135,7 +135,12 @@ function refreshFeeBox() {
   document.getElementById('fee-box').hidden = !on;
   document.getElementById('nofee-note').hidden = on;
 }
-document.getElementById('apply-priorStudy').addEventListener('change', () => { refreshFeeBox(); renderChecklist(); });
+document.getElementById('apply-priorStudy').addEventListener('change', () => {
+  const away = document.getElementById('apply-priorStudy').value === 'ELSEWHERE';
+  document.getElementById('away-box').hidden = !away;
+  ['apply-priorInstitution', 'apply-away-transcript', 'apply-away-certificate'].forEach((id) => { document.getElementById(id).required = away; });
+  refreshFeeBox(); renderChecklist();
+});
 
 const waSame = document.getElementById('apply-wa-same');
 if (waSame) waSame.addEventListener('change', () => {
@@ -150,7 +155,9 @@ function renderChecklist() {
   const now = [], next = [];
   if (feeApplies()) now.push(['Photo of your application fee slip', `D${window.GTMI_FEE || 200}, paid at the bank. Upload it on this page.`]);
   else now.push(['Your name, email and phone', 'No application fee applies to you. You will get your application code straight away.']);
-  if (currentProgramme.requires) {
+  const awayCl = document.getElementById('apply-priorStudy').value === 'ELSEWHERE';
+  if (awayCl) now.push(['Your transcript and certificate', `From the institution where you completed ${currentProgramme.requires}. You will then attend an Admissions Interview with the Head of Academic Affairs.`]);
+  else if (currentProgramme.requires) {
     next.push(['Your studies before this programme', `${currentProgramme.requires} with the pass mark of 80. Studied it at GTMI? Nothing to upload. Studied elsewhere? Upload your transcript and certificate; you will then attend an Admissions Interview.`]);
   } else if (currentProgramme.code) {
     next.push(['Your entry qualification', 'A clear copy of the certificate or result that meets the entry requirement.']);
@@ -241,6 +248,14 @@ applyForm.addEventListener('submit', async (e) => {
     applyMsg.textContent = 'Upload a photo of the bank slip for the application fee, or enter its reference.';
     return;
   }
+  const awayNow = document.getElementById('apply-priorStudy').value === 'ELSEWHERE' && !document.getElementById('prior-field').hidden;
+  const trFile = awayNow ? document.getElementById('apply-away-transcript').files[0] : null;
+  const ceFile = awayNow ? document.getElementById('apply-away-certificate').files[0] : null;
+  if (awayNow && (!trFile || !ceFile)) {
+    applyMsg.hidden = false; applyMsg.className = 'form-msg error';
+    applyMsg.textContent = 'Upload both your transcript and your certificate from the previous institution.';
+    return;
+  }
   submitBtn.disabled = true;
   submitBtn.textContent = 'Submitting…';
   const payload = Object.fromEntries(new FormData(applyForm).entries());
@@ -257,6 +272,14 @@ applyForm.addEventListener('submit', async (e) => {
     if (data.feeRequired && feeFile) {
       try { await uploadDoc('/api/public/document', data.referenceId, payload.email, 'FEE_RECEIPT', feeFile); note = '<p class="ok-note">Your fee slip was attached.</p>'; }
       catch (de) { note = `<p class="warn-note"><strong>Your application is open, but the slip was not attached:</strong> ${escapeHtml(de.message)} Please send a photo of it to <strong>info@gtmi.edu.gm</strong> quoting your reference.</p>`; }
+    }
+    if (awayNow) {
+      const sent = [];
+      for (const [kind, f, label] of [['TRANSCRIPT', trFile, 'transcript'], ['CERTIFICATE', ceFile, 'certificate']]) {
+        try { await uploadDoc('/api/public/document', data.referenceId, payload.email, kind, f); sent.push(label); }
+        catch (de) { note += `<p class="warn-note"><strong>Your ${label} was not attached:</strong> ${escapeHtml(de.message)} You can upload it again in Step 2.</p>`; }
+      }
+      if (sent.length) note += `<p class="ok-note">Your ${sent.join(' and ')} ${sent.length > 1 ? 'were' : 'was'} attached.</p>`;
     }
     applyForm.hidden = true;
     applyConfirm.hidden = false;
@@ -306,7 +329,6 @@ codeForm.addEventListener('submit', async (e) => {
     qf.required = Boolean(entry && entry.proofRequired && !hasPrev);
     if (entry && !hasPrev) { document.getElementById('entry-req').textContent = `Entry requirement: ${entry.text}`; document.getElementById('entry-label').textContent = entry.proofLabel; document.getElementById('entry-star').hidden = !entry.proofRequired; }
     document.getElementById('prior-docs').hidden = !away;
-    ['apply-doc-transcript', 'apply-doc-certificate'].forEach((id) => { document.getElementById(id).required = away; });
     document.getElementById('employed-field').hidden = !d.programme.uniform;
     codeForm.hidden = true;
     completeForm.hidden = false;
