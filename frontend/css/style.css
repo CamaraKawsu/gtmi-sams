@@ -1034,3 +1034,8 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .planned-modules { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .planned-modules li { padding: 8px 10px; background: #F1EEE4; border-radius: 8px; }
 .mod-n { display: inline-block; min-width: 2.2em; font-weight: 700; color: #12203A; }
+
+.pay-form { display: grid; gap: 10px; margin-top: 10px; }
+.pay-form label { display: grid; gap: 4px; font-weight: 600; font-size: .9rem; }
+.pay-form input, .pay-form select { padding: 9px 10px; border: 1px solid #c9c3b2; border-radius: 8px; font: inherit; min-height: 42px; }
+.form-error { color: #9A3B0A; margin: 0; }

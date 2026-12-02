@@ -11,6 +11,7 @@ const prisma = require('../lib/prisma');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { writeAudit } = require('../lib/audit');
 const { computeFeeRow, computeDashboardSummary } = require('../lib/fee');
+const { fullName } = require('../lib/names');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -32,6 +33,13 @@ router.post('/payments', requireRole('ADMIN'), async (req, res, next) => {
   try {
     const parsed = paymentSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'Check the payment details.', details: parsed.error.flatten() });
+
+    const [stu, fs] = await Promise.all([
+      prisma.student.findFirst({ where: { id: parsed.data.studentId, deletedAt: null }, select: { programmeId: true } }),
+      prisma.feeStructure.findFirst({ where: { id: parsed.data.feeStructureId, deletedAt: null }, select: { programmeId: true } }),
+    ]);
+    if (!stu) return res.status(404).json({ error: 'That student was not found.' });
+    if (!fs || fs.programmeId !== stu.programmeId) return res.status(400).json({ error: 'That fee does not belong to the student\'s programme.' });
 
     const payment = await prisma.$transaction(async (tx) => {
       const created = await tx.payment.create({
@@ -89,7 +97,9 @@ router.get('/dashboard', requireRole('ADMIN'), async (req, res, next) => {
       include: {
         payments: { where: { deletedAt: null } },
         scholarships: { where: { deletedAt: null, status: 'ACTIVE' } },
+        cohort: { select: { code: true } },
       },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
     });
     const feeStructure = await prisma.feeStructure.findFirst({
       where: { programmeId, deletedAt: null },
@@ -100,12 +110,13 @@ router.get('/dashboard', requireRole('ADMIN'), async (req, res, next) => {
     const rows = students.map((s) => ({
       studentId: s.id,
       matricNumber: s.matricNumber,
-      name: `${s.lastName}, ${s.firstName}`,
+      name: fullName(s), cohort: s.cohort ? s.cohort.code : null,
       ...computeFeeRow(s.payments, feeStructure.amount, s.scholarships.length > 0),
     }));
 
     res.json({
       feeAmount: Number(feeStructure.amount),
+      feeStructureId: feeStructure.id,
       summary: computeDashboardSummary(rows, feeStructure.amount),
       students: rows,
     });

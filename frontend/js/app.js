@@ -18,7 +18,7 @@ const SECTIONS = {
       { key: 'lastName',      label: 'Surname',    required: true },
       { key: 'matricNumber',  label: 'Matric Number (e.g. DIT/01/26/041/P)', required: true },
       { key: 'programmeId',   label: 'Programme', required: true, type: 'select', optionsFrom: '/api/programmes', optionValue: 'id', optionLabel: (p) => `${p.code} — ${p.name}` },
-      { key: 'cohortId',      label: 'Class (optional — blank places the student in the programme\'s open class)', type: 'select', optionsFrom: '/api/cohorts', optionFilter: (c) => c.status !== 'COMPLETED', optionValue: 'id', optionLabel: (c) => `${groupName(c.code)} — ${COHORT_STATUS[c.status]?.label || c.status} (${c.studentCount} admitted)`, nullable: true },
+      { key: 'cohortId',      label: 'Class (optional — blank places the student in the programme\'s open class)', type: 'select', optionsFrom: '/api/cohorts', optionFilter: (c) => c.status !== 'COMPLETED' && !/-DEMO$/.test(c.code), optionValue: 'id', optionLabel: (c) => `${groupName(c.code)} — ${COHORT_STATUS[c.status]?.label || c.status} (${c.studentCount} admitted)`, nullable: true },
       { key: 'entryYear',     label: 'Entry Year', type: 'number', required: true },
       { key: 'email',         label: 'Email (optional — generated from matric number if left blank)', type: 'email' },
       { key: 'phone',         label: 'Phone' },
@@ -81,6 +81,7 @@ const SECTIONS = {
   certificates: { title: 'Certificates', custom: true },
   audit: { title: 'Audit log', endpoint: '/api/audit', query: 'x=1' },
   finance: { title: 'Finance reports', custom: true },
+  fees: { title: 'Fees and payments', custom: true },
   scores:     { title: 'Scores', endpoint: '/api/scores', query: 'pageSize=100', custom: true },
   programmes: {
     title: 'Programmes', endpoint: '/api/programmes', query: 'pageSize=100',
@@ -503,6 +504,10 @@ async function loadSection(key) {
   if (section.custom === true && key === 'attendance') {
     el('search-box').hidden = true;
     return loadAttendanceSection();
+  }
+  if (section.custom === true && key === 'fees') {
+    el('search-box').hidden = true;
+    return loadFeesSection();
   }
   if (section.custom === true && key === 'finance') {
     el('search-box').hidden = true;
@@ -2609,3 +2614,71 @@ function renderCertificates(all, ciscoClasses) {
     wrap.appendChild(b);
   });
 })();
+
+
+// ---------- Fees and payments: record tuition paid at the bank ----------
+let feesProgramme = '';
+async function loadFeesSection(programmeId) {
+  const wrap = el('table-wrap');
+  wrap.innerHTML = '<div class="state-msg">Loading…</div>';
+  let progs;
+  try { progs = normalizeList(await Api.request('/api/programmes?pageSize=100')).filter((p) => p.code); }
+  catch (err) { wrap.innerHTML = `<div class="state-msg error">Could not load programmes: ${escapeHtml(err.message)}</div>`; return; }
+  progs.sort((a, b) => a.code.localeCompare(b.code));
+  if (programmeId !== undefined) feesProgramme = programmeId;
+  if (!feesProgramme || !progs.some((p) => p.id === feesProgramme)) feesProgramme = (progs.find((p) => p.code === 'CTE') || progs[0] || {}).id || '';
+  const gmd = (n) => Number(n || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  let d = null, err = '';
+  if (feesProgramme) {
+    try { d = await Api.request(`/api/fees/dashboard?programmeId=${encodeURIComponent(feesProgramme)}`); }
+    catch (e) { err = e.message || 'Could not load fees.'; }
+  }
+  const rows = d ? d.students : [];
+  const body = rows.map((r, i) => `<tr>
+      <td data-label="Student"><strong>${escapeHtml(r.name)}</strong><span class="person-sub">${escapeHtml(r.matricNumber)}${r.cohort ? ' · ' + escapeHtml(groupName(r.cohort)) : ''}</span></td>
+      <td class="num" data-label="Paid">${gmd(r.totalPaid)}</td>
+      <td class="num" data-label="Balance">${gmd(r.balance)}</td>
+      <td data-label="Status"><span class="status-badge">${escapeHtml(r.status)}</span></td>
+      <td data-label=""><button type="button" class="btn-secondary" data-pay="${i}">Record payment</button></td></tr>`).join('');
+  wrap.innerHTML = `
+    <form class="fin-controls" id="fees-form">
+      <label>Programme <select id="fees-prog">${progs.map((p) => `<option value="${escapeHtml(p.id)}"${p.id === feesProgramme ? ' selected' : ''}>${escapeHtml(p.code)}</option>`).join('')}</select></label>
+      ${d ? `<span class="person-sub">Full fee: <strong>D ${gmd(d.feeAmount)}</strong>. Payments are made at the bank only; enter the bank slip details here.</span>` : ''}
+    </form>
+    ${err ? `<div class="state-msg error">${escapeHtml(err)}</div>` : `<table class="fin-table"><thead><tr><th>Student</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th><th></th></tr></thead>
+      <tbody>${body || '<tr><td colspan="5">No students in this programme yet.</td></tr>'}</tbody></table>`}`;
+  el('record-count').textContent = d ? `${rows.length} students` : '';
+  document.getElementById('fees-prog').addEventListener('change', (e) => loadFeesSection(e.target.value));
+  wrap.querySelectorAll('[data-pay]').forEach((b) => b.addEventListener('click', () => openPaymentModal(rows[Number(b.dataset.pay)], d)));
+}
+
+function openPaymentModal(student, d) {
+  const today = new Date().toISOString().slice(0, 10);
+  const banks = ['Guarantee Trust Bank (GTB)', 'Trust Bank Ltd (TBL)', 'Ecobank', 'Access Bank'];
+  openInfoModal(`Record payment: ${student.name}`, `
+    <p class="person-sub">${escapeHtml(student.matricNumber)}. Paid so far D ${Number(student.totalPaid).toLocaleString('en-GB')}; balance D ${Number(student.balance).toLocaleString('en-GB')}.</p>
+    <form id="pay-form" class="pay-form">
+      <label>Amount (GMD) <input type="number" id="pay-amount" min="1" step="0.01" required value="${student.balance > 0 ? Math.min(student.balance, d.feeAmount / 2) : ''}"></label>
+      <label>Bank <select id="pay-bank" required>${banks.map((b) => `<option>${escapeHtml(b)}</option>`).join('')}</select></label>
+      <label>Date paid <input type="date" id="pay-date" required max="${today}" value="${today}"></label>
+      <label>GTMI receipt no. <input type="text" id="pay-receipt" maxlength="40"></label>
+      <label>Bank slip / reference <input type="text" id="pay-ref" maxlength="60"></label>
+      <p class="form-error" id="pay-error" role="alert" hidden></p>
+      <button class="btn-primary" type="submit">Save payment</button>
+    </form>`);
+  document.getElementById('pay-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.submitter || e.target.querySelector('button[type=submit]'); btn.disabled = true;
+    try {
+      await Api.request('/api/fees/payments', { method: 'POST', body: JSON.stringify({
+        studentId: student.studentId, feeStructureId: d.feeStructureId, amount: Number(document.getElementById('pay-amount').value),
+        branch: document.getElementById('pay-bank').value, paidAt: new Date(`${document.getElementById('pay-date').value}T12:00:00Z`).toISOString(),
+        receiptNo: document.getElementById('pay-receipt').value.trim() || undefined, bankRec: document.getElementById('pay-ref').value.trim() || undefined,
+      }) });
+      el('info-modal').hidden = true;
+      loadFeesSection();
+    } catch (ex) {
+      const box = document.getElementById('pay-error'); box.textContent = ex.message || 'Could not save the payment.'; box.hidden = false; btn.disabled = false;
+    }
+  });
+}
