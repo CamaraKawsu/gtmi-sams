@@ -281,7 +281,7 @@ async function loadStudentPortal(user) {
   try {
     const me = await Api.request('/api/students/me');
     summaryEl.innerHTML = `
-      <h1>${escapeHtml([me.firstName, me.middleName, me.lastName].filter(Boolean).join(' '))}</h1>
+      <h1>${escapeHtml(niceName([me.firstName, me.middleName, me.lastName].filter(Boolean).join(' ')))}</h1>
       <p class="student-meta"><strong>Matric Number:</strong> ${escapeHtml(me.matricNumber)}</p>
       <p class="student-meta"><strong>Programme:</strong> ${escapeHtml(me.programme?.code || '')} — ${escapeHtml(me.programme?.name || '')}</p>
       <p class="student-meta"><strong>Status:</strong> ${escapeHtml(me.status || '')}</p>
@@ -464,8 +464,10 @@ function renderChips() {
 }
 
 // ---------- Data loading ----------
+let sectionToken = 0;
 async function loadSection(key) {
   const section = SECTIONS[key];
+  const token = ++sectionToken;
   el('section-title').textContent = section.title;
   el('table-wrap').innerHTML = '<div id="loading" class="state-msg">Loading…</div>';
   el('record-count').textContent = '';
@@ -513,6 +515,7 @@ async function loadSection(key) {
 
   try {
     const data = await Api.request(`${section.endpoint}?${section.query}`);
+    if (token !== sectionToken) return; // the person has already moved to another screen
     currentRows = normalizeList(data);
     renderYearBar();
     renderChips();
@@ -542,7 +545,19 @@ function normalizeList(payload) {
 // Two-line identity cell: initials badge, name, and a muted second line
 // (matric number / staff number). Reads far better than first name, last
 // name and number in three separate columns.
+// Same rule as the server (src/lib/names.js): "kawsu camara" shows as "Kawsu Camara".
+function niceName(str) {
+  return String(str == null ? '' : str).trim().replace(/\s+/g, ' ').split(' ').map((w) => {
+    if (!w) return w;
+    const lower = /[a-z]/.test(w), upper = /[A-Z]/.test(w), letters = w.replace(/[^A-Za-z]/g, '');
+    if (lower && upper) return w;
+    if (upper && letters.length <= 2) return w;
+    return w.toLowerCase().replace(/(^|[-'’])([a-z])/g, (_m, p, c) => p + c.toUpperCase());
+  }).join(' ');
+}
+
 function personCell(name, sub) {
+  name = niceName(name);
   const initials = name.replace(/^(Mr|Mrs|Ms|Miss|Dr|Prof|Eng|Alh|Hon)\.?\s+/i, '')
     .split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
   return `<div class="person">
@@ -2314,7 +2329,7 @@ async function loadAttendanceRoster() {
           <tbody>${attRoster.map((r, i) => `
             <tr data-registration-id="${escapeHtml(r.id)}">
               <td>${escapeHtml(r.student.matricNumber)}</td>
-              <td>${escapeHtml(r.student.firstName)} ${escapeHtml(r.student.lastName)}</td>
+              <td>${escapeHtml(niceName(r.student.firstName + ' ' + r.student.lastName))}</td>
               <td><div class="att-seg" role="radiogroup" aria-label="Status for ${escapeHtml(r.student.firstName)} ${escapeHtml(r.student.lastName)}">
                 ${opts.map(([v, label]) => `<label class="att-opt att-opt-${v.toLowerCase()}"><input type="radio" name="st-${i}" value="${v}" ${v === 'PRESENT' ? 'checked' : ''}><span>${label}</span></label>`).join('')}
               </div></td>

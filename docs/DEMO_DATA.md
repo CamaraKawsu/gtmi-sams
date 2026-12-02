@@ -7,7 +7,7 @@ The live site has no demo accounts by default. To show the system with real-look
 
 On the next start the system adds, once and only what is missing:
 
-- Student `demo.student@gtmi.demo`: matric `DEMO/CTE/001`, in class `CTE-DEMO` (CTE, active), with 4 published modules, 1 in progress and the rest not started, plus 8 weeks of attendance.
+- Student `demo.student@gtmi.demo`: matric `DEMO/CTE/001`, in class `CTE-DEMO` (CTE, active), with 4 published modules, 1 in progress and the rest not started, plus 12 weeks of attendance (about 92%).
 - Lecturer `demo.lecturer@gtmi.demo`, teaching those modules.
 
 Demo students (matric starting `DEMO/`) are left out of the finance report. To switch off, remove `SEED_DEMO`; the demo records stay until deleted from the Students screen. Do not give the demo password to anyone outside the demo.

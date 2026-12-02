@@ -47,7 +47,7 @@ async function seedDemo(db, password) {
   }
 
   const courses = (await db.course.findMany({ where: { programmeId: programme.id, deletedAt: null } })).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
-  const marks = [[52, 34], [48, 31], [55, 36], [44, 30]]; // published; remaining modules in progress or not started
+  const marks = [[52, 34], [51, 33], [55, 36], [54, 37]]; // published; remaining modules in progress or not started
   for (let i = 0; i < courses.length; i += 1) {
     const course = courses[i];
     let off = await db.courseOffering.findFirst({ where: { courseId: course.id, cohortId: cohort.id } });
@@ -59,23 +59,32 @@ async function seedDemo(db, password) {
     let reg = await db.registration.findFirst({ where: { studentId: student.id, offeringId: off.id } });
     if (!reg) reg = await db.registration.create({ data: { studentId: student.id, offeringId: off.id } });
     const a = comps.find((c) => !c.isExam), e = comps.find((c) => c.isExam);
-    const put = async (comp, v) => { if (v == null) return; const ex = await db.score.findFirst({ where: { registrationId: reg.id, componentId: comp.id } }); if (!ex) await db.score.create({ data: { registrationId: reg.id, componentId: comp.id, rawScore: v, enteredBy: lecUser.id } }); };
+    const put = async (comp, v) => {
+      if (v == null) return;
+      const ex = await db.score.findFirst({ where: { registrationId: reg.id, componentId: comp.id } });
+      if (!ex) await db.score.create({ data: { registrationId: reg.id, componentId: comp.id, rawScore: v, enteredBy: lecUser.id } });
+      else if (Number(ex.rawScore) !== v) await db.score.update({ where: { id: ex.id }, data: { rawScore: v } });
+    };
     if (i < marks.length) {
       await put(a, marks[i][0]); await put(e, marks[i][1]);
       const total = marks[i][0] + marks[i][1];
       const band = scheme.bands.find((b) => total >= Number(b.minScore) && total <= Number(b.maxScore));
-      if (!(await db.result.findFirst({ where: { registrationId: reg.id } }))) {
-        await db.result.create({ data: { registrationId: reg.id, gradingSchemeId: scheme.id, totalScore: total, letterGrade: band.letter, gradePoint: band.gradePoint, creditHours: course.creditHours, publishedAt: new Date(), publishedBy: lecUser.id } });
-      }
+      const have = await db.result.findFirst({ where: { registrationId: reg.id } });
+      const data = { totalScore: total, letterGrade: band.letter, gradePoint: band.gradePoint };
+      if (!have) await db.result.create({ data: { registrationId: reg.id, gradingSchemeId: scheme.id, creditHours: course.creditHours, publishedAt: new Date(), publishedBy: lecUser.id, ...data } });
+      else if (Number(have.totalScore) !== total) await db.result.update({ where: { id: have.id }, data });
     } else if (i === marks.length) await put(a, 50); // in progress: assessment only
 
-    // Attendance: weekly sessions for the modules taught so far; the demo student attends most.
+    // Attendance: twelve weekly sessions for the modules taught so far; one absence, one late arrival (about 92%).
     if (i <= marks.length) {
       const have = await db.attendanceSession.count({ where: { offeringId: off.id } });
-      for (let w = have; w < 8; w += 1) {
-        const s = await db.attendanceSession.create({ data: { offeringId: off.id, date: new Date(now - (56 - w * 7) * DAY), topic: `Week ${w + 1}`, createdBy: lecUser.id } });
+      for (let w = have; w < 12; w += 1) {
+        const s = await db.attendanceSession.create({ data: { offeringId: off.id, date: new Date(now - (77 - w * 7) * DAY), topic: `Week ${w + 1}`, createdBy: lecUser.id } });
         await db.attendanceRecord.create({ data: { sessionId: s.id, registrationId: reg.id, status: w === 3 ? 'ABSENT' : w === 5 ? 'LATE' : 'PRESENT', markedBy: lecUser.id } });
       }
+      // Earlier versions of this script used 8 sessions with an absence; make sure the demo reads as a good student.
+      const bad = await db.attendanceRecord.findMany({ where: { registrationId: reg.id, status: 'ABSENT' } });
+      for (const r of bad.slice(1)) await db.attendanceRecord.update({ where: { id: r.id }, data: { status: 'PRESENT' } });
     }
   }
   return { student: stuUser.email, lecturer: lecUser.email, admin: admUser.email, cohort: cohort.code };
