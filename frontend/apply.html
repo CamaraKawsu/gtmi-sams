@@ -173,10 +173,10 @@ details.mods .prog-modules { margin: 8px 0 0; }
 .cisco-note { font-size: 13px; background: #EEF3FA; border: 1px solid #D3DFF0; border-radius: 8px; padding: 9px 12px; margin: 0 0 14px; line-height: 1.5; }
 .rules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 22px; }
 .rule-card { background: var(--white); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; }
-.rule-card h4 { font-family: var(--font-serif); font-size: 16px; color: var(--ink); margin: 0 0 6px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.rule-card h4 .ref { font-family: var(--font-sans, inherit); font-size: 11px; font-weight: 600; color: #6b6b6b; white-space: nowrap; }
+.rule-card h3 { font-family: var(--font-serif); font-size: 16px; color: var(--ink); margin: 0 0 6px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rule-card h3 .ref { font-family: var(--font-sans, inherit); font-size: 12px; font-weight: 600; color: #6b6b6b; white-space: nowrap; }
 .rule-card p { font-size: 13.5px; line-height: 1.55; margin: 0; }
-.rule-for { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--teal-dark); background: #E3F1EC; border-radius: 999px; padding: 2px 9px; margin-top: 9px; }
+.rule-for { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--teal-dark); background: #E3F1EC; border-radius: 999px; padding: 2px 9px; margin-top: 9px; }
 .rules-h { font-family: var(--font-serif); font-size: 19px; color: var(--ink); margin: 34px 0 0; text-align: center; }
 .rules-note { text-align: center; font-size: 14px; margin: 20px 0 0; }
 .rule-card.key { border-left: 4px solid var(--amber); }
@@ -401,7 +401,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .rule-n { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; margin-bottom: 10px; color: #fff; font-weight: 700; font-size: 14px; background: linear-gradient(135deg, var(--teal), var(--teal-dark)); box-shadow: 0 4px 10px rgba(31,122,99,.3); }
 .rule-n::before { content: counter(rule); }
 .rule-card.key .rule-n { background: linear-gradient(135deg, #E0A63B, #B9791A); box-shadow: 0 4px 10px rgba(185,121,26,.3); }
-.rule-card h4 { font-size: 17.5px; margin-bottom: 8px; }
+.rule-card h3 { font-size: 17.5px; margin-bottom: 8px; }
 .rule-card p { font-size: 14.5px; line-height: 1.65; color: #3a4252; }
 details.more-rules summary { background: #fff; box-shadow: var(--shadow-sm); transition: all .18s; }
 details.more-rules summary:hover { background: var(--teal); color: #fff; }
@@ -416,7 +416,7 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
 .visit-card.hours { background: linear-gradient(160deg, var(--ink) 0%, #1d3558 100%); color: #fff; border: 0; }
 .visit-card.hours h4 { color: #fff; }
 .visit-card.hours .vc-badge { background: rgba(255,255,255,.14); color: #CFE9DF; }
-.vc-badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--teal-dark); background: #E3F1EC; padding: 4px 11px; border-radius: 999px; margin-bottom: 12px; }
+.vc-badge { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--teal-dark); background: #E3F1EC; padding: 4px 11px; border-radius: 999px; margin-bottom: 12px; }
 .visit-card h4 { font-family: var(--font-serif); font-size: 20px; margin: 0 0 12px; color: var(--ink); }
 .hours-list { list-style: none; margin: 0; padding: 0; }
 .hours-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px dashed rgba(255,255,255,.2); font-size: 14.5px; }
@@ -431,7 +431,7 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
 .vc-call svg { margin: 0; }
 .visit-card.reach { grid-column: 1 / -1; }
 .vc-links { display: flex; flex-wrap: wrap; gap: 10px; }
-.vc-link { flex: 1 1 200px; text-align: center; }
+.vc-link { flex: 1 1 150px; text-align: center; }
 .vc-link { text-decoration: none; font-weight: 600; padding: 10px 14px; border-radius: 12px; background: #F3F6F4; border: 1px solid var(--line); color: var(--ink); transition: background .15s, border-color .15s; word-break: break-word; }
 .vc-link:hover { background: #E3F1EC; border-color: var(--teal); }
 .vc-link small { display: block; font-size: 11.5px; margin: 0; font-weight: 500; color: #6b7480; margin-left: 4px; }
@@ -450,7 +450,7 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
 .doc-ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; margin-bottom: 12px; color: #fff; background: linear-gradient(135deg, var(--teal), var(--teal-dark)); box-shadow: 0 5px 12px rgba(31,122,99,.28); }
 .doc-ic svg, .docs-note svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .doc-card h4 { font-family: var(--font-serif); font-size: 19px; color: var(--ink); margin: 0 0 6px; }
-.doc-card h4 em { display: inline-block; font-family: var(--font-sans); font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--amber); background: #FCEBDD; padding: 2px 9px; border-radius: 999px; margin-left: 6px; vertical-align: middle; }
+.doc-card h4 em { display: inline-block; font-family: var(--font-sans); font-style: normal; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #8A3D0C; background: #FCEBDD; padding: 2px 9px; border-radius: 999px; margin-left: 6px; vertical-align: middle; }
 .doc-card p { margin: 0; font-size: 14.5px; line-height: 1.6; color: #3a4252; }
 .doc-rows { margin: 14px 0 0; display: grid; gap: 10px; }
 .doc-rows div { display: grid; grid-template-columns: 190px 1fr; gap: 14px; align-items: start; padding: 12px 14px; background: #F3F6F4; border-radius: 12px; }
@@ -506,7 +506,7 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
 .stepper li { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid var(--line); font-weight: 600; font-size: 14px; color: #566070; }
 .stepper li b { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #E6EAE8; color: #566070; }
 .stepper li span { display: flex; flex-direction: column; line-height: 1.3; }
-.stepper small { font-weight: 500; font-size: 12px; color: #7a8492; }
+.stepper small { font-weight: 500; font-size: 12px; color: #5b6573; }
 .stepper li.on { background: linear-gradient(135deg, var(--teal), var(--teal-dark)); color: #fff; border-color: transparent; box-shadow: 0 6px 16px rgba(31,122,99,.3); }
 .stepper li.on b { background: #fff; color: var(--teal-dark); }
 .stepper li.on small { color: #D5EFE6; }
@@ -516,7 +516,7 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
 .checklist .cl-group { margin: 0 0 14px; padding: 14px 16px; border-radius: 16px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
 .checklist .cl-group.now { border-top: 4px solid var(--teal); }
 .checklist .cl-group.next { border-top: 4px solid var(--gold); background: #FFFDF8; }
-.checklist .cl-tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px; }
+.checklist .cl-tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px; }
 .checklist .now .cl-tag { background: #E3F1EC; color: var(--teal-dark); }
 .checklist .next .cl-tag { background: #F8ECCB; color: #7A5A10; }
 .checklist .cl-group li { border: 0; padding: 8px 0; background: none; }
@@ -529,11 +529,35 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
 #apply-healthNote{width:100%;box-sizing:border-box}
 .away-box{margin-top:14px;padding:16px 18px;border-radius:14px;background:#FFFBF1;border:1px solid #EBD9A8;border-left:5px solid var(--gold)}
 .away-note{margin:6px 0 0;font-size:14px;line-height:1.6;color:#3a4252}
+
+/* ---------- v77: collapsible sections, readable sizes, accessibility ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fold { margin: 22px 0 0; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: var(--shadow-sm); }
+.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; padding: 14px 20px; font-weight: 700; font-size: 16.5px; color: var(--ink); border-radius: 16px; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ""; flex: none; width: 11px; height: 11px; border-right: 2.5px solid var(--teal-dark); border-bottom: 2.5px solid var(--teal-dark); transform: rotate(45deg); transition: transform .2s; margin-top: -4px; }
+.fold[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.fold > summary:hover { background: #F3F6F4; }
+.fold[open] > summary { border-bottom: 1px solid var(--line); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.fold > :not(summary) { margin-left: 20px; margin-right: 20px; }
+.fold > :last-child { margin-bottom: 20px; }
+.fold > summary + * { margin-top: 18px; }
+.fold-docs { background: transparent; border: 0; box-shadow: none; }
+.fold-docs > summary { background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
+.fold-docs[open] > summary { border-bottom: 1px solid var(--line); border-radius: 16px; }
+.fold-docs > :not(summary) { margin-left: 0; margin-right: 0; }
+body { font-size: 17px; line-height: 1.6; }
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #1B6FD1; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(255,255,255,.9); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; } }
+@media (forced-colors: active) { .fold > summary::after { border-color: CanvasText; } }
+@media print { .fold { box-shadow: none; } .fold:not([open]) > :not(summary) { display: block; } }
+.fold-in{box-shadow:none;margin-top:16px}
+.fold-in > :not(summary){margin-left:20px;margin-right:20px}
 </style>
 </head>
 <body>
 
-<a class="skip-link" href="#about">Skip to main content</a>
+<a class="skip-link" href="#main">Skip to main content</a>
 <header class="topbar">
   <div class="brand">GTMI <span>| Admission</span></div>
   <nav aria-label="Main">
@@ -572,7 +596,7 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
 
 <div class="strip" id="intake-strip" hidden><div class="wrap" id="intake-strip-inner"></div></div>
 
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
   <section class="section" id="about" aria-labelledby="about-title">
     <h2 class="section-title" id="about-title">Over three decades of skills training</h2>
     <p class="section-sub">Since 1991, GTMI has been building professional skills in The Gambia. Today it is a Centre of Excellence for Professional Skills Development in Kanifing.</p>
@@ -584,6 +608,7 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
       </div>
     </div>
     <ul class="stats" id="stats" hidden></ul>
+    <details class="fold"><summary><span>More about GTMI and our promise to applicants</span></summary>
     <div class="about">
       <div><h3><span id="years-since">35</span> years</h3><p>Established in 1991 and still training the next generation of professionals.</p></div>
       <div><h3>A clear ICT pathway</h3><p>CTE, CIT and DIT take you from computer basics to a diploma, one step at a time.</p></div>
@@ -598,6 +623,7 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
         <li><strong>Your money is safe.</strong> You pay only into official GTMI bank accounts and your bank slip is your proof. Nobody at GTMI will ask for cash.</li>
       </ul>
     </div>
+    </details>
   </section>
 
   <section class="section" id="find" aria-labelledby="find-title">
@@ -630,12 +656,14 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
       <p class="nocash">GTMI does not accept cash. Never hand money to any person. Pay only into one of these accounts at the bank.</p>
       <div class="banks" id="banks"></div>
       <p class="appfee" id="appfee" hidden><strong>Application fee: <span id="appfee-amt"></span></strong> (non-refundable). New students for CTE, ITE, CCNA, GRD, CYS, VED and MMD, and students from another school, pay it first when they start the application. Upload the slip, and GTMI sends your application code. Tuition is paid separately in Step 2.</p>
+      <details class="fold fold-in"><summary><span>Step by step: how the payment process works</span></summary>
       <ol>
         <li>Start your application online (Step 1) and note your reference. If an application fee applies, pay <strong>D200</strong> at the bank first and upload the slip.</li>
         <li>GTMI checks the fee and sends your <strong>application code</strong> by email. It also shows on this page under "Track my application".</li>
         <li>Open "Continue my application" with your code. Pay at least <strong>50% of the tuition</strong> into one of the accounts above, at the bank counter or by transfer, then upload the slip (or type its reference) with your documents.</li>
         <li>GTMI checks it against its bank record and confirms your place in a class group. You see the result on this page.</li>
       </ol>
+      </details>
     </div>
   </section>
 
@@ -647,8 +675,9 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
       <li><span class="step-n">3</span><h3>Complete your application</h3><p>Enter your code under "Continue my application". Add your details, upload your documents and your tuition slip (at least 50%).</p></li>
       <li><span class="step-n">4</span><h3>Join a class group</h3><p>GTMI verifies your payment and places you in a class. CTE, CCNA, ITE, VED, GRD and MMD students attend orientation first. A class starts once about 20 students are admitted.</p></li>
     </ol>
+    <details class="fold fold-docs" id="docs-fold"><summary><span>Documents you need</span></summary>
     <div class="docs">
-      <h3 class="docs-title">Documents you need</h3>
+      <h3 class="docs-title sr-only">Documents you need</h3>
       <p class="docs-sub">Apply and upload everything online. No visit is needed to apply.</p>
 
       <div class="docs-grid">
@@ -692,6 +721,7 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
 
       <p class="docs-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>GTMI admission is 100% online, so your records stay searchable and nothing is lost in paper files. No printed form or paper submission is needed.</p>
     </div>
+    </details>
     <div class="bring" id="hours-box" hidden>
       <span id="hours-text" hidden></span>
     </div>
@@ -711,6 +741,7 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
   <section class="section" id="transcripts" aria-labelledby="tx-title">
     <h2 class="section-title" id="tx-title">A transcript employers can trust</h2>
     <p class="section-sub">CTE, CIT and DIT students receive an official GTMI academic transcript in one standard layout. Choose a programme to see its sample. The names and marks shown are fictitious.</p>
+    <details class="fold"><summary><span>See a sample transcript and what it shows</span></summary>
     <div class="tx">
       <div>
         <div class="tabs" role="tablist" aria-label="Sample transcripts">
@@ -730,6 +761,7 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
     </div>
     <p class="cisco-cert" style="max-width:760px;margin:22px auto 0"><strong>Cisco programmes (ITE and CCNA).</strong> Cisco Networking Academy issues your Certificate of Course Completion, which lists the modules, topics and skills you covered. GTMI downloads it from Cisco, prints it and hands it over to you. Your marks and exams stay in your Cisco account.</p>
     <p class="why"><strong>Why it matters:</strong> your transcript is your proof of skills. A clear, consistent, verifiable one is trusted faster by employers, universities and other institutions.</p>
+    </details>
     <div class="tool" id="verify">
       <h3 style="margin:0 0 10px;font-family:var(--font-serif);color:var(--ink)">Verify a GTMI transcript</h3>
       <form class="one" id="verify-form">
@@ -997,6 +1029,6 @@ details.more-rules summary:hover { background: var(--teal); color: #fff; }
   <div class="warn"><strong>Notice:</strong> GTMI accepts payment only at the bank, into its official accounts. GTMI does not accept cash. Do not pay money to any person.</div>
 </footer>
 
-<script src="js/apply.js?v=48"></script>
+<script src="js/apply.js?v=50"></script>
 </body>
 </html>

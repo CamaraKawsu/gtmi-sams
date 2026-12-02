@@ -385,7 +385,7 @@ completeForm.addEventListener('submit', async (e) => {
 
 // ---- Rules shown before payment (GTMI Student Rules and Regulations 2026) ----
 function ruleCard(r, key) {
-  return `<div class="rule-card ${key ? 'key' : ''}"><span class="rule-n" aria-hidden="true"></span><h4><span>${escapeHtml(r.title)}</span></h4>
+  return `<div class="rule-card ${key ? 'key' : ''}"><span class="rule-n" aria-hidden="true"></span><h3><span>${escapeHtml(r.title)}</span></h3>
     <p>${escapeHtml(r.text)}</p>${r.appliesTo ? `<span class="rule-for">${escapeHtml(r.appliesTo.join(' · '))} only</span>` : ''}</div>`;
 }
 async function loadRules() {

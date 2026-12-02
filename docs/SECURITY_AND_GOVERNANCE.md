@@ -33,3 +33,6 @@ Record retention periods, who the data-protection contact is, and the forgot-pas
 
 ## Finance reports
 Administrators: Finance reports screen → date range → on-screen ledger, Print/PDF, or Excel (Summary, Application fees, Tuition payments, Student balances). Every download is audit-logged (`REPORT_EXPORT`).
+
+## Accessibility (v77)
+Checked with axe-core against WCAG 2.1 A and AA on the public page (desktop and phone width): 0 violations. Includes: colour contrast of at least 4.5:1 for text, 17px base text size, labelled form fields, correct heading order, skip-to-content link, visible keyboard focus (3px blue ring), 44px touch targets on expandable sections, reduced-motion and forced-colours support. Long sections (about GTMI, documents, payment steps, sample transcript) are collapsible `<details>` elements, which work with keyboard and screen readers.

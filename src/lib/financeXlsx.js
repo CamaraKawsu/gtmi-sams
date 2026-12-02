@@ -7,7 +7,7 @@ const DATE = 'dd mmm yyyy';
 
 function sheet(wb, name, title, subtitle, columns, rows, { totals = [] } = {}) {
   const ws = wb.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 4 }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9, margins: { left: 0.4, right: 0.4, top: 0.7, bottom: 0.7, header: 0.3, footer: 0.3 } } });
-  ws.headerFooter.oddFooter = '&L&8GTMI Student Administration, confidential&C&8Page &P of &N&R&8Printed &D';
+  ws.headerFooter.oddFooter = '&L&8GTMI SAMS, confidential&C&8Page &P of &N&R&8Printed &D';
   ws.mergeCells(1, 1, 1, columns.length);
   ws.getCell(1, 1).value = title; ws.getCell(1, 1).font = { bold: true, size: 14, color: { argb: NAVY } };
   ws.mergeCells(2, 1, 2, columns.length);
