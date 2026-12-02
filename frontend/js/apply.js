@@ -469,12 +469,23 @@ function renderVisitCards(c) {
 
 // ---- Live intake strip: classes opening now ----
 function renderStrip(programmes) {
-  const open = programmes.filter((p) => p.nextClass).map((p) => {
+  const cards = programmes.filter((p) => p.nextClass).map((p) => {
     const c = p.nextClass; const left = Math.max(0, c.needed - c.admitted);
-    return `<span><a href="#ict">${escapeHtml(p.code)}</a>: ${c.admitted} of ${c.needed} in${left ? `, <strong>${left} places</strong> to start` : ', start being arranged'}</span>`;
+    const pct = c.needed ? Math.min(100, Math.round((c.admitted / c.needed) * 100)) : 0;
+    const track = p.track === 'ICT' ? 'ict' : 'other';
+    const status = left ? `<span class="cc-left"><b>${left}</b> ${left === 1 ? 'place' : 'places'} left</span>` : '<span class="cc-left full">Start being arranged</span>';
+    return `<a class="class-card ${track}" href="#ict" aria-label="${escapeHtml(p.name)}: ${c.admitted} of ${c.needed} places filled">
+      <span class="cc-code">${escapeHtml(p.code)}</span>
+      <span class="cc-name">${escapeHtml(p.name)}</span>
+      <span class="cc-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${c.needed}" aria-valuenow="${c.admitted}" aria-label="Places filled"><i style="width:${Math.max(pct, c.admitted ? 6 : 0)}%"></i></span>
+      <span class="cc-count"><b>${c.admitted}</b> of ${c.needed} in</span>
+      ${status}
+    </a>`;
   });
-  if (!open.length) return;
-  document.getElementById('intake-strip-inner').innerHTML = `<span class="live">Classes forming now</span>${open.join('')}`;
+  if (!cards.length) return;
+  document.getElementById('intake-strip-inner').innerHTML = `
+    <div class="strip-head"><span class="live">Classes forming now</span><p>A class starts once about 20 students are admitted. Pick yours and secure a place.</p></div>
+    <div class="class-grid">${cards.join('')}</div>`;
   document.getElementById('intake-strip').hidden = false;
 }
 

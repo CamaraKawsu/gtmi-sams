@@ -553,6 +553,32 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 @media print { .fold { box-shadow: none; } .fold:not([open]) > :not(summary) { display: block; } }
 .fold-in{box-shadow:none;margin-top:16px}
 .fold-in > :not(summary){margin-left:20px;margin-right:20px}
+
+/* ---------- v78: classes forming now, as cards ---------- */
+.strip { background: linear-gradient(180deg, #EAF3F0 0%, #F6F1E4 100%); padding: 6px 0 14px; }
+.strip .wrap { display: block; padding-top: 26px; padding-bottom: 16px; font-size: inherit; }
+.strip-head { text-align: center; margin-bottom: 22px; }
+.strip .live { font-family: var(--font-serif); font-size: 26px; color: var(--ink); gap: 12px; }
+.strip .live::before { width: 12px; height: 12px; background: #1F9D6F; box-shadow: 0 0 0 0 rgba(31,157,111,.55); animation: livepulse 2s infinite; }
+@keyframes livepulse { 70% { box-shadow: 0 0 0 10px rgba(31,157,111,0); } 100% { box-shadow: 0 0 0 0 rgba(31,157,111,0); } }
+.strip-head p { margin: 8px 0 0; color: #3a4252; font-size: 15.5px; }
+.class-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; }
+.strip a.class-card { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 18px 18px 16px; border: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 18px; background: #fff; text-decoration: none; color: var(--ink); box-shadow: var(--shadow-sm); overflow: hidden; transition: transform .2s, box-shadow .2s; }
+.class-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: linear-gradient(90deg, var(--teal), #4FA58F); }
+.class-card.other::before { background: linear-gradient(90deg, #B07A12, var(--gold)); }
+.strip a.class-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-md); }
+.cc-code { align-self: flex-start; font-family: var(--font-serif); font-weight: 700; font-size: 20px; letter-spacing: .02em; color: #fff; padding: 3px 14px; border-radius: 999px; background: linear-gradient(135deg, var(--teal), var(--teal-dark)); }
+.class-card.other .cc-code { background: linear-gradient(135deg, #9A6A0E, #7A520A); }
+.cc-name { font-size: 14px; line-height: 1.35; color: #3a4252; min-height: 38px; }
+.cc-bar { display: block; height: 9px; border-radius: 999px; background: #E3E8E6; overflow: hidden; margin-top: 4px; }
+.cc-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2F8F78, #5CBFA4); transition: width .6s; }
+.class-card.other .cc-bar i { background: linear-gradient(90deg, #B07A12, #E0B54F); }
+.cc-count { font-size: 14px; color: #3a4252; }
+.cc-count b { font-size: 18px; color: var(--ink); }
+.cc-left { align-self: flex-start; margin-top: 2px; font-size: 13px; font-weight: 600; color: #1B5E4C; background: #E3F1EC; padding: 4px 12px; border-radius: 999px; }
+.cc-left b { font-size: 15px; }
+.cc-left.full { color: #7A4A0C; background: #FCEBDD; }
+@media (max-width: 560px) { .class-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; } .strip a.class-card { padding: 16px 14px 14px; } .cc-name { min-height: 54px; font-size: 13.5px; } }
 </style>
 </head>
 <body>
@@ -1029,6 +1055,6 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
   <div class="warn"><strong>Notice:</strong> GTMI accepts payment only at the bank, into its official accounts. GTMI does not accept cash. Do not pay money to any person.</div>
 </footer>
 
-<script src="js/apply.js?v=50"></script>
+<script src="js/apply.js?v=51"></script>
 </body>
 </html>
