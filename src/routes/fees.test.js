@@ -8,7 +8,7 @@ const fake={
     findMany:async()=>[{id:SID,matricNumber:'CTE/01/26/001',firstName:'ebrima',lastName:'JALLOW',payments:[{amount:1750}],scholarships:[],cohort:{code:'CTE-2026-01'}}],
   },
   feeStructure:{
-    findFirst:async({where})=>(where.id===OTHER?{programmeId:'P2'}:where.id===FID?{id:FID,programmeId:'P1',amount:3500}:{id:FID,amount:3500}),
+    findFirst:async({where})=>('deletedAt' in where ? (()=>{throw new Error('FeeStructure has no deletedAt column');})() : where.id===OTHER?{programmeId:'P2'}:where.id===FID?{id:FID,programmeId:'P1',amount:3500}:{id:FID,amount:3500}),
   },
   payment:{create:async(a)=>{made.push(a.data);return {id:'pay1',...a.data};}},
   auditLog:{create:async(a)=>a},$transaction:async(fn)=>fn(fake),

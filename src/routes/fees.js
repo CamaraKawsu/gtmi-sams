@@ -36,7 +36,7 @@ router.post('/payments', requireRole('ADMIN'), async (req, res, next) => {
 
     const [stu, fs] = await Promise.all([
       prisma.student.findFirst({ where: { id: parsed.data.studentId, deletedAt: null }, select: { programmeId: true } }),
-      prisma.feeStructure.findFirst({ where: { id: parsed.data.feeStructureId, deletedAt: null }, select: { programmeId: true } }),
+      prisma.feeStructure.findFirst({ where: { id: parsed.data.feeStructureId }, select: { programmeId: true } }),
     ]);
     if (!stu) return res.status(404).json({ error: 'That student was not found.' });
     if (!fs || fs.programmeId !== stu.programmeId) return res.status(400).json({ error: 'That fee does not belong to the student\'s programme.' });
@@ -93,7 +93,7 @@ router.get('/dashboard', requireRole('ADMIN'), async (req, res, next) => {
     if (!programmeId) return res.status(400).json({ error: 'A programme must be specified.' });
 
     const students = await prisma.student.findMany({
-      where: { programmeId, deletedAt: null },
+      where: { programmeId },
       include: {
         payments: { where: { deletedAt: null } },
         scholarships: { where: { deletedAt: null, status: 'ACTIVE' } },
@@ -102,7 +102,7 @@ router.get('/dashboard', requireRole('ADMIN'), async (req, res, next) => {
       orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
     });
     const feeStructure = await prisma.feeStructure.findFirst({
-      where: { programmeId, deletedAt: null },
+      where: { programmeId },
       orderBy: { effectiveFrom: 'desc' },
     });
     if (!feeStructure) return res.status(409).json({ error: 'No fee has been set for this programme yet.' });
