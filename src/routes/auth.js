@@ -149,7 +149,12 @@ const resetLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: { e
 router.post('/forgot', forgotLimiter, async (req, res) => {
   const parsed = z.object({ email: z.string().trim().email() }).safeParse(req.body);
   const phone = CONTACT.landline;
-  res.json({ ok: true, message: `If that email belongs to a GTMI account, a reset link has been sent. It works once and expires in ${RESET_MINUTES} minutes. If nothing arrives, check your spam folder or call the office on ${phone}.` });
+  // Be honest when email is not switched on. This is the same for every address, so it does not reveal which accounts exist.
+  if (!mailer.configured()) {
+    res.json({ ok: true, emailOn: false, message: `Reset by email is not switched on yet. Please contact GTMI administration (${CONTACT.email}, or call ${phone}) and we will reset your password for you after we confirm who you are.` });
+  } else {
+    res.json({ ok: true, emailOn: true, message: `If that email belongs to a GTMI account, a reset link has been sent. It works once and expires in ${RESET_MINUTES} minutes. If nothing arrives, check your spam folder or call ${phone}.` });
+  }
   if (!parsed.success) return;
   try {
     const user = await prisma.user.findFirst({ where: { email: parsed.data.email, deletedAt: null, isActive: true } });

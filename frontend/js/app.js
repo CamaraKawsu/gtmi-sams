@@ -304,7 +304,16 @@ async function loadStudentPortal(user) {
 
 function renderStudentTranscript(container, t) {
   if (!t.modules.length) {
-    container.innerHTML = '<div class="state-msg">You are not yet registered for any modules.</div>';
+    const planned = (t.plannedModules || []).map((m, i) => `<li><span class="mod-n">M${i + 1}</span> ${escapeHtml(m)}</li>`).join('');
+    const c = t.cohort;
+    const when = c && c.startDate ? `Your class starts on <strong>${escapeHtml(fmtDate(c.startDate))}</strong>.` : 'Your class has not started yet. The office will message you on WhatsApp with the start date and orientation.';
+    container.innerHTML = `
+      <div class="not-started">
+        <h2>Welcome to ${escapeHtml(t.programme.name)}</h2>
+        <p>${when} Your marks, grades and attendance will appear here as soon as lessons begin and your instructors record them.</p>
+        ${c ? `<p class="person-sub">Your class: ${escapeHtml(c.code)}</p>` : ''}
+        ${planned ? `<h3>What you will study</h3><ol class="planned-modules">${planned}</ol>` : ''}
+      </div>`;
     return;
   }
 
@@ -969,7 +978,7 @@ function formatCell(value, key) {
   }
 
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value)) {
-    return new Date(value).toLocaleDateString();
+    return new Date(value).toLocaleDateString('en-GB');
   }
 
   return escapeHtml(String(value));
@@ -1153,39 +1162,56 @@ modalForm.addEventListener('submit', async (e) => {
 // since it is never retrievable again after this response.
 
 // ---------- Finance reports: application-fee ledger, tuition payments, balances; Excel and print ----------
-let financeTab = 'fees';
+let financeTab = 'programmes';
 async function loadFinanceReport(range) {
   const year = new Date().getFullYear();
   const from = (range && range.from) || `${year}-01-01`;
   const to = (range && range.to) || `${year}-12-31`;
+  const programme = (range && range.programme) || '';
   const wrap = el('table-wrap');
   wrap.innerHTML = '<div class="state-msg">Loading…</div>';
   let d;
-  try { d = await Api.request(`/api/reports/finance?from=${from}&to=${to}`); }
+  try { d = await Api.request(`/api/reports/finance?from=${from}&to=${to}${programme ? `&programme=${encodeURIComponent(programme)}` : ''}`); }
   catch (err) { wrap.innerHTML = `<div class="state-msg error">Could not load the finance report: ${escapeHtml(err.message)}</div>`; return; }
   const gmd = (n) => (n === null || n === undefined ? '—' : Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-  const s = d.summary;
-  const kpi = (n, l) => `<div class="att-kpi"><div class="att-kpi-n">${escapeHtml(n)}</div><div class="att-kpi-l">${escapeHtml(l)}</div></div>`;
+  const k = d.kpis;
+  const kpi = (n, l, cls) => `<div class="att-kpi ${cls || ''}"><div class="att-kpi-n">${escapeHtml(n)}</div><div class="att-kpi-l">${escapeHtml(l)}</div></div>`;
+  const bar = (p) => `<span class="fin-bar" role="img" aria-label="${p}%"><span style="width:${Math.max(0, Math.min(100, p))}%"></span></span> ${p}%`;
+  const scope = d.programme ? d.programme : 'all programmes';
   const tables = {
+    programmes: ['Programme', 'Students', 'Expected', 'Collected', 'Outstanding', 'Collected %', 'Settled', 'Not settled', 'Received in period'],
+    classes: ['Programme', 'Class', 'Students', 'Expected', 'Collected', 'Outstanding', 'Collected %'],
+    ledger: ['Matric no.', 'Student', 'Class', 'Fee', 'Paid', 'Balance', 'Paid %', 'Status'],
+    months: ['Month', 'D200 fees', 'Tuition', 'Total'],
+    banks: ['Bank', 'Payments', 'D200 fees', 'Tuition', 'Total'],
     fees: ['Date verified', 'Reference', 'Applicant', 'Programme', 'Bank', 'Bank slip / ref.', 'Amount', 'Outcome', 'Verified by'],
     tuition: ['Date paid', 'Matric no.', 'Student', 'Programme', 'Class', 'Receipt / slip', 'Bank', 'Amount', 'Recorded by'],
-    balances: ['Matric no.', 'Student', 'Programme', 'Class', 'Fee', 'Paid', 'Balance', 'Status'],
   };
   const rowsFor = {
+    programmes: (d.byProgramme || []).map((r) => [r.code, r.students, gmd(r.expected), gmd(r.collected), gmd(r.outstanding), { html: bar(r.collectionRate) }, r.settled, r.notSettled, gmd(r.income)]),
+    classes: (d.byClass || []).map((r) => [r.programme, r.class, r.students, gmd(r.expected), gmd(r.collected), gmd(r.outstanding), { html: bar(r.collectionRate) }]),
+    ledger: (d.ledger || []).map((r) => [r.matric, r.name, r.class, gmd(r.fee), gmd(r.paid), gmd(r.balance), `${r.percent}%`, r.status]),
+    months: (d.byMonth || []).map((r) => [r.month, gmd(r.applicationFees), gmd(r.tuition), gmd(r.total)]),
+    banks: (d.byBank || []).map((r) => [r.bank, r.count, gmd(r.applicationFees), gmd(r.tuition), gmd(r.total)]),
     fees: d.applicationFees.map((r) => [fmtDate(r.date), r.reference, r.name, r.programme, r.bank, r.bankRef, gmd(r.amount), r.outcome, r.verifiedBy]),
     tuition: d.tuition.map((r) => [fmtDate(r.date), r.matric, r.name, r.programme, r.class, r.receiptNo, r.bank, gmd(r.amount), r.recordedBy]),
-    balances: d.balances.map((r) => [r.matric, r.name, r.programme, r.class, gmd(r.fee), gmd(r.paid), gmd(r.balance), r.status]),
   };
-  const money = { fees: [6], tuition: [7], balances: [4, 5, 6] };
+  const money = { programmes: [2, 3, 4, 8], classes: [3, 4, 5], ledger: [3, 4, 5], months: [1, 2, 3], banks: [2, 3, 4], fees: [6], tuition: [7] };
+  const labels = { programmes: 'By programme', classes: 'By class', ledger: 'Student fee sheet', months: 'By month', banks: 'By bank', fees: 'Application fees (D200)', tuition: 'Tuition journal' };
+  if (!tables[financeTab] || financeTab === 'balances') financeTab = 'programmes';
   const draw = () => {
-    const head = tables[financeTab];
-    const body = rowsFor[financeTab].map((r) => `<tr>${r.map((c, i) => `<td${money[financeTab].includes(i) ? ' class="num"' : ''} data-label="${escapeHtml(head[i])}">${escapeHtml(c ?? '')}</td>`).join('')}</tr>`).join('');
-    el('fin-table').innerHTML = `<table class="fin-table"><thead><tr>${head.map((h, i) => `<th${money[financeTab].includes(i) ? ' class="num"' : ''}>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td colspan="${head.length}">Nothing recorded in this period.</td></tr>`}</tbody></table>`;
+    const head = tables[financeTab], mon = money[financeTab];
+    const cell = (c) => (c && typeof c === 'object' && c.html ? c.html : escapeHtml(c ?? ''));
+    const body = rowsFor[financeTab].map((r) => `<tr>${r.map((c, i) => `<td${mon.includes(i) ? ' class="num"' : ''} data-label="${escapeHtml(head[i])}">${cell(c)}</td>`).join('')}</tr>`).join('');
+    el('fin-table').innerHTML = `<table class="fin-table"><thead><tr>${head.map((h, i) => `<th${mon.includes(i) ? ' class="num"' : ''}>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td colspan="${head.length}">Nothing recorded for this selection.</td></tr>`}</tbody></table>`;
     document.querySelectorAll('.fin-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === financeTab));
   };
+  const m = (d.milestones && d.milestones.overall) || null;
+  const step = (n, l) => `<li><b>${n}</b> ${escapeHtml(l)}</li>`;
   wrap.innerHTML = `
-    <div class="fin-head print-only"><h2>Gambia Telecommunications &amp; Multimedia Institute</h2><p>Finance report, ${escapeHtml(d.range.from)} to ${escapeHtml(d.range.to)}</p></div>
+    <div class="fin-head print-only"><h2>Gambia Telecommunications &amp; Multimedia Institute</h2><p>Finance report (${escapeHtml(scope)}), ${escapeHtml(d.range.from)} to ${escapeHtml(d.range.to)}</p></div>
     <form class="fin-controls no-print" id="fin-form">
+      <label>Programme <select id="fin-prog"><option value="">All programmes</option>${(d.programmes || []).map((p) => `<option value="${escapeHtml(p.code)}"${p.code === d.programme ? ' selected' : ''}>${escapeHtml(p.code)}</option>`).join('')}</select></label>
       <label>From <input type="date" id="fin-from" value="${escapeHtml(d.range.from)}"></label>
       <label>To <input type="date" id="fin-to" value="${escapeHtml(d.range.to)}"></label>
       <button class="btn-secondary" type="submit">Show</button>
@@ -1195,30 +1221,39 @@ async function loadFinanceReport(range) {
       <button class="btn-primary" type="button" id="fin-xlsx">Download Excel (.xlsx)</button>
       <button class="btn-secondary" type="button" id="fin-print">Print or save as PDF</button>
     </form>
+    <h3 class="fin-h">Income in the period</h3>
     <div class="att-kpis">
-      ${kpi(`D ${gmd(s.applicationFeeTotal)}`, `Application fees (${s.applicationFeeCount} × D200)`)}
-      ${kpi(`D ${gmd(s.tuitionTotal)}`, `Tuition received (${s.tuitionCount} payments)`)}
-      ${kpi(`D ${gmd(s.applicationFeeTotal + s.tuitionTotal)}`, 'Total received in the period')}
-      ${kpi(`D ${gmd(s.outstanding)}`, `Outstanding tuition (${s.studentsNotSettled} students not settled, all time)`)}
+      ${kpi(`D ${gmd(k.totalIncome)}`, 'Total received')}
+      ${kpi(`D ${gmd(k.tuitionTotal)}`, `Tuition (${k.tuitionCount} payments)`)}
+      ${kpi(`D ${gmd(k.applicationFeeTotal)}`, `Application fees (${k.applicationFeeCount} × D200)`)}
+      ${kpi(`D ${gmd(k.averagePayment)}`, 'Average tuition payment')}
     </div>
-    <div class="fin-tabs no-print" role="tablist">
-      <button type="button" class="fin-tab" data-tab="fees">Application fees (D200)</button>
-      <button type="button" class="fin-tab" data-tab="tuition">Tuition payments</button>
-      <button type="button" class="fin-tab" data-tab="balances">Student balances</button>
+    <h3 class="fin-h">Position to date (all payments)</h3>
+    <div class="att-kpis">
+      ${kpi(`${k.collectionRate}%`, `Collected of D ${gmd(k.expected)} expected`)}
+      ${kpi(`D ${gmd(k.outstanding)}`, `Outstanding (${k.notSettled} not settled)`, k.outstanding > 0 ? 'kpi-warn' : '')}
+      ${kpi(String(k.settled), `Settled in full of ${k.students} students`)}
+      ${kpi(`D ${gmd(k.sponsoredBalance)}`, `Sponsor-covered balance (${k.sponsored})`)}
+      ${kpi(`${k.admissionRate}%`, `Fee to admission (${k.admitted} of ${k.feeVerified})`)}
     </div>
+    ${m ? `<h3 class="fin-h">Milestones</h3><ul class="fin-steps">
+      ${step(m.studentSteps.notStarted, 'not started paying')}${step(m.studentSteps.below50, 'under 50% (no confirmed place yet)')}${step(m.studentSteps.from50, '50% to 99% (place confirmed)')}${step(m.studentSteps.settled, 'fully paid')}</ul>` : ''}
+    <div class="fin-tabs no-print" role="tablist">${Object.keys(tables).map((t) => `<button type="button" class="fin-tab" data-tab="${t}">${labels[t]}</button>`).join('')}</div>
     <div id="fin-table" class="table-wrap"></div>
-    <p class="person-sub no-print">The Excel file contains all of these as separate sheets plus a summary, with totals that recalculate, print settings, and a prepared-by / checked-by line. Every download is written to the Audit log.</p>`;
+    <p class="person-sub no-print">The Excel file holds all of this: a Dashboard, the fee sheet for all programmes and one sheet per programme in the same layout as your class fee sheets, the D200 ledger, tuition journal, outstanding balances and milestones. Totals, balances and statuses are live formulas. Every download is written to the Audit log. Debit notes are not recorded by the system, so that column is left blank.</p>`;
   draw();
   document.querySelectorAll('.fin-tab').forEach((b) => b.addEventListener('click', () => { financeTab = b.dataset.tab; draw(); }));
-  const reload = () => loadFinanceReport({ from: document.getElementById('fin-from').value, to: document.getElementById('fin-to').value });
-  document.getElementById('fin-form').addEventListener('submit', (e) => { e.preventDefault(); reload(); });
-  document.getElementById('fin-month').addEventListener('click', () => { const n = new Date(); const m = String(n.getMonth() + 1).padStart(2, '0'); const last = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate(); loadFinanceReport({ from: `${n.getFullYear()}-${m}-01`, to: `${n.getFullYear()}-${m}-${last}` }); });
-  document.getElementById('fin-year').addEventListener('click', () => loadFinanceReport());
+  const cur = () => ({ from: document.getElementById('fin-from').value, to: document.getElementById('fin-to').value, programme: document.getElementById('fin-prog').value });
+  document.getElementById('fin-form').addEventListener('submit', (e) => { e.preventDefault(); loadFinanceReport(cur()); });
+  document.getElementById('fin-prog').addEventListener('change', () => loadFinanceReport(cur()));
+  document.getElementById('fin-month').addEventListener('click', () => { const n = new Date(); const mm = String(n.getMonth() + 1).padStart(2, '0'); const last = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate(); loadFinanceReport({ from: `${n.getFullYear()}-${mm}-01`, to: `${n.getFullYear()}-${mm}-${last}`, programme: cur().programme }); });
+  document.getElementById('fin-year').addEventListener('click', () => loadFinanceReport({ programme: cur().programme }));
   document.getElementById('fin-print').addEventListener('click', () => window.print());
   document.getElementById('fin-xlsx').addEventListener('click', async (e) => {
     const btn = e.currentTarget; btn.disabled = true;
     try {
-      const url = (await Api.printUrl('/api/reports/finance.xlsx')) + `&from=${document.getElementById('fin-from').value}&to=${document.getElementById('fin-to').value}`;
+      const c = cur();
+      const url = (await Api.printUrl('/api/reports/finance.xlsx')) + `&from=${c.from}&to=${c.to}${c.programme ? `&programme=${encodeURIComponent(c.programme)}` : ''}`;
       const a = document.createElement('a'); a.href = url; a.download = ''; document.body.appendChild(a); a.click(); a.remove();
     } catch (ex) { alert(ex.message || 'Could not start the download.'); }
     setTimeout(() => { btn.disabled = false; }, 2000);
@@ -1263,7 +1298,7 @@ function renderApplicationsList(applicants) {
             <div class="app-card-meta">
               ${programmeChip(a.programme)} <span class="cell-sub-inline">${escapeHtml(a.programme?.name || 'Unknown programme')}</span><br>${a.priorInstitution ? 'Previous programme completed at: <strong>' + escapeHtml(a.priorInstitution) + '</strong><br>' : ''}
               ${escapeHtml(a.email)}${a.phone ? ' · ' + escapeHtml(a.phone) : ''}${a.whatsapp && a.whatsapp !== a.phone ? ' · WhatsApp ' + escapeHtml(a.whatsapp) : ''}<br>
-              ${a.nextOfKinName ? 'Emergency contact: ' + escapeHtml(a.nextOfKinName) + (a.nextOfKinRelationship ? ' (' + escapeHtml(a.nextOfKinRelationship) + ')' : '') + (a.nextOfKinPhone ? ' ' + escapeHtml(a.nextOfKinPhone) : '') + '<br>' : ''}${a.healthNote ? '<span class="status-pill">Health note</span> ' + escapeHtml(a.healthNote) + '<br>' : ''}Applied ${a.appliedAt ? new Date(a.appliedAt).toLocaleDateString() : '—'}
+              ${a.nextOfKinName ? 'Emergency contact: ' + escapeHtml(a.nextOfKinName) + (a.nextOfKinRelationship ? ' (' + escapeHtml(a.nextOfKinRelationship) + ')' : '') + (a.nextOfKinPhone ? ' ' + escapeHtml(a.nextOfKinPhone) : '') + '<br>' : ''}${a.healthNote ? '<span class="status-pill">Health note</span> ' + escapeHtml(a.healthNote) + '<br>' : ''}Applied ${a.appliedAt ? new Date(a.appliedAt).toLocaleDateString('en-GB') : '—'}
             </div>
           </div>
           ${a.stage === 'FEE_PENDING' ? `<div class="app-card-meta"><span class="status-pill">Step 1: application fee to verify</span>${a.feeRef ? ' Bank ref: <strong>' + escapeHtml(a.feeRef) + '</strong>' : ''}${a.feeBank ? ' (' + escapeHtml(a.feeBank) + ')' : ''}${(a.documents || []).includes('FEE_RECEIPT') ? ' <button type="button" class="row-btn" data-doc="FEE_RECEIPT">View fee slip</button>' : ' <em>no slip uploaded</em>'}</div>` : ''}

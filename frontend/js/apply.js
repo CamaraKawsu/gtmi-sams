@@ -293,7 +293,7 @@ applyForm.addEventListener('submit', async (e) => {
       ${data.feeRequired
         ? `<p><strong>What happens next:</strong> GTMI checks your application fee (D${data.fee}) against its bank record. When it is verified you receive your <strong>application code</strong> by email and WhatsApp. Then open <a href="#continue">Continue my application</a> to finish Step 2.</p>`
         : `<p>No application fee applies to you. Your <strong>application code</strong>:</p><div class="refbig">${escapeHtml(data.code || '')}</div><p>Write it down. <a href="#continue" id="goto-continue">Continue to Step 2</a>.</p>`}
-      ${payload.priorStudy === 'ELSEWHERE' ? '<p class="warn-note"><strong>Because you studied the previous programme elsewhere</strong>, you will upload your transcript and certificate in Step 2, then GTMI invites you to an Admissions Interview with the Head of Academic Affairs.</p>' : ''}
+      ${payload.priorStudy === 'ELSEWHERE' ? '<p class="warn-note"><strong>Because you studied the previous programme elsewhere</strong>, GTMI will review your transcript and certificate and invite you to an Admissions Interview with the Head of Academic Affairs. You will see the date on this page.</p>' : ''}
       <p><a href="#track" id="goto-track">Track my application</a></p>`;
     document.getElementById('track-ref').value = data.reference || '';
     document.getElementById('track-email').value = payload.email;

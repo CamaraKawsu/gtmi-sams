@@ -15,7 +15,9 @@
   panel.id = 'recovery-panel'; panel.hidden = true;
   card.appendChild(panel);
 
+  const newApplicant = [...card.querySelectorAll('.login-apply-link')].find((p) => p !== link && !panel.contains(p));
   function showLogin(notice) {
+    if (newApplicant) newApplicant.hidden = false;
     panel.hidden = true; panel.innerHTML = '';
     form.hidden = false; link.hidden = false;
     card.querySelector('h1').textContent = 'Sign in to GTMI SAMS';
@@ -31,6 +33,7 @@
   }
 
   function showForgot() {
+    if (newApplicant) newApplicant.hidden = true;
     form.hidden = true; link.hidden = true; panel.hidden = false;
     card.querySelector('h1').textContent = 'Reset your password';
     card.querySelector('.login-sub').textContent = 'Enter the email you sign in with. We will send you a link that works once and expires in 30 minutes.';
@@ -57,6 +60,7 @@
   }
 
   function showReset(token) {
+    if (newApplicant) newApplicant.hidden = true;
     form.hidden = true; link.hidden = true; panel.hidden = false;
     card.querySelector('h1').textContent = 'Choose a new password';
     card.querySelector('.login-sub').textContent = 'Use at least 10 characters, with a letter and a number.';

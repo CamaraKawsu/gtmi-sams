@@ -1,4 +1,4 @@
-const { fullName } = require('../lib/names');
+const { fullName, properName } = require('../lib/names');
 const { newAccessCode, codesMatch } = require('../lib/accessCode');
 const express = require('express');
 const { z } = require('zod');
@@ -77,9 +77,9 @@ router.get('/programmes', async (req, res, next) => {
 
 // Step 1: just enough to open an application. The fee slip (if a fee applies) is attached next.
 const startSchema = z.object({
-  firstName: z.string().trim().min(1).max(80),
-  middleName: z.string().trim().max(80).optional(),
-  lastName: z.string().trim().min(1).max(80),
+  firstName: z.string().trim().min(1).max(80).transform(properName),
+  middleName: z.string().trim().max(80).transform(properName).optional(),
+  lastName: z.string().trim().min(1).max(80).transform(properName),
   email: z.string().trim().email(),
   phone: z.string().trim().min(7, 'Enter a phone number we can reach you on.').max(40),
   whatsapp: z.string().trim().min(7, 'Enter a valid WhatsApp number.').max(40).optional(),

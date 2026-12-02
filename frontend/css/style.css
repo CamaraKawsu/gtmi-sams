@@ -1010,3 +1010,27 @@ html, body { max-width: 100%; overflow-x: hidden; }
 #recovery-panel input { width: 100%; box-sizing: border-box; }
 #recovery-panel button[type=submit] { margin-top: 16px; width: 100%; }
 #recovery-panel .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; cursor: pointer; font-size: 1.1rem; min-width: 40px; min-height: 40px; }
+
+#recovery-panel input[type=email], #recovery-panel input[type=password], #recovery-panel input[type=text] { width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); background: var(--white); font-size: 14px; color: var(--text); box-sizing: border-box; }
+#recovery-panel input:focus { outline: 2px solid var(--teal); outline-offset: 1px; border-color: var(--teal); }
+#recovery-panel button[type=submit] { display: block; width: 100%; margin-top: 24px; padding: 11px; background: var(--teal); color: var(--white); border: none; font-size: 14px; font-weight: 600; cursor: pointer; }
+#recovery-panel button[type=submit]:hover { background: var(--teal-dark); }
+#recovery-panel button[type=submit]:disabled { opacity: .6; cursor: default; }
+#recovery-panel .pw-wrap { position: relative; }
+#recovery-panel .pw-hint { font-size: 12.5px; margin: 6px 0 0; color: #566070; }
+#recovery-panel .pw-good { color: #1B6B47; } #recovery-panel .pw-bad { color: #8A3D0C; }
+#recovery-panel .info-note { color: #1B5E4C; background: #E3F1EC; padding: 10px 12px; margin-top: 14px; }
+
+.fin-h { margin: 14px 0 6px; font-size: 1rem; color: #12203A; }
+.fin-controls select { padding: 8px 10px; border: 1px solid #c9c3b2; border-radius: 8px; font: inherit; min-height: 40px; background: #fff; }
+.fin-bar { display: inline-block; width: 70px; height: 8px; background: #e6e1d3; border-radius: 4px; vertical-align: middle; overflow: hidden; }
+.fin-bar > span { display: block; height: 100%; background: #1F7A63; }
+.fin-steps { display: flex; flex-wrap: wrap; gap: 8px 22px; list-style: none; padding: 0; margin: 0 0 6px; }
+.fin-steps b { font-size: 1.2rem; margin-right: 4px; }
+
+.not-started { background: #fff; border: 1px solid #d8d4c8; border-left: 4px solid #1F7A63; border-radius: 10px; padding: 16px 18px; }
+.not-started h2 { margin: 0 0 6px; font-size: 1.25rem; }
+.not-started h3 { margin: 14px 0 6px; font-size: 1rem; }
+.planned-modules { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.planned-modules li { padding: 8px 10px; background: #F1EEE4; border-radius: 8px; }
+.mod-n { display: inline-block; min-width: 2.2em; font-weight: 700; color: #12203A; }

@@ -1,4 +1,4 @@
-const { fullName } = require('../lib/names');
+const { fullName, properName } = require('../lib/names');
 const express = require('express');
 const argon2 = require('argon2');
 const { z } = require('zod');
@@ -19,9 +19,9 @@ router.use(requireAuth);
 
 const studentSchema = z.object({
   matricNumber: z.string().min(3),
-  firstName: z.string().min(1),
-  middleName: z.string().trim().max(80).optional().nullable(),
-  lastName: z.string().min(1),
+  firstName: z.string().min(1).transform(properName),
+  middleName: z.string().trim().max(80).transform(properName).optional().nullable(),
+  lastName: z.string().min(1).transform(properName),
   programmeId: z.string().uuid(),
   entryYear: z.number().int().min(2000).max(2100),
   dateOfBirth: dateOfBirthSchema,
@@ -190,7 +190,20 @@ router.get('/:id/transcript', async (req, res, next) => {
     const data = await buildTranscriptData(req.params.id, { includeUnpublished: true });
     if (!data) return res.status(404).json({ error: 'That student was not found.' });
 
+    // For a student whose class has not started: what they will study and where the class stands.
+    let plannedModules = [];
+    let cohort = null;
+    if (!data.modules.length) {
+      const courses = await prisma.course.findMany({ where: { programmeId: data.student.programmeId, deletedAt: null }, orderBy: { code: 'asc' }, select: { code: true, title: true } });
+      plannedModules = courses.sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })).map((c) => c.title);
+      if (data.student.cohortId) {
+        const c = await prisma.cohort.findFirst({ where: { id: data.student.cohortId } });
+        if (c) cohort = { code: c.code, status: c.status, startDate: c.startDate || null };
+      }
+    }
+
     res.json({
+      plannedModules, cohort,
       programme: { code: data.student.programme.code, name: data.student.programme.name },
       modules: data.modules.map((m) => ({
         title: m.moduleName,
