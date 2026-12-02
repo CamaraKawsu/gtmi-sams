@@ -6,7 +6,7 @@
  *
  * Safe to run again (it only adds what is missing). Everything is labelled: matric "DEMO/CTE/001",
  * class "CTE-DEMO". Demo students are left out of the finance report. Delete them when the demo is over.
- * Accounts: demo.student@gtmi.demo and demo.lecturer@gtmi.demo (password from DEMO_PASSWORD).
+ * Accounts: demo.student@gtmi.demo, demo.lecturer@gtmi.demo and demo.admin@gtmi.demo (password from DEMO_PASSWORD).
  */
 require('dotenv').config();
 const argon2 = require('argon2');
@@ -30,6 +30,7 @@ async function seedDemo(db, password) {
   };
   const lecUser = await upsertUser('demo.lecturer@gtmi.demo', 'Demo Lecturer', 'LECTURER');
   const stuUser = await upsertUser('demo.student@gtmi.demo', 'Demo Student', 'STUDENT');
+  const admUser = await upsertUser('demo.admin@gtmi.demo', 'Demo Administrator', 'ADMIN');
 
   let lecturer = await db.lecturer.findFirst({ where: { staffNumber: 'DEMO-L01' } });
   if (!lecturer) lecturer = await db.lecturer.create({ data: { staffNumber: 'DEMO-L01', title: 'Mr.', firstName: 'Demo', lastName: 'Lecturer', userId: lecUser.id, email: lecUser.email } });
@@ -77,7 +78,7 @@ async function seedDemo(db, password) {
       }
     }
   }
-  return { student: stuUser.email, lecturer: lecUser.email, cohort: cohort.code };
+  return { student: stuUser.email, lecturer: lecUser.email, admin: admUser.email, cohort: cohort.code };
 }
 
 module.exports = { seedDemo };
