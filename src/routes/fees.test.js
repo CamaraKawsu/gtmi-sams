@@ -5,7 +5,7 @@ const made=[];
 const fake={
   student:{
     findFirst:async()=>({programmeId:'P1'}),
-    findMany:async()=>[{id:SID,matricNumber:'CTE/01/26/001',firstName:'ebrima',lastName:'JALLOW',payments:[{amount:1750}],scholarships:[],cohort:{code:'CTE-2026-01'}}],
+    findMany:async({where})=>where.deletedAt!==null?[{id:'dead',matricNumber:'X',firstName:'Deleted',lastName:'Person',payments:[],scholarships:[],cohort:null},{id:SID,matricNumber:'CTE/01/26/001',firstName:'ebrima',lastName:'JALLOW',payments:[],scholarships:[],cohort:null}]:[{id:SID,matricNumber:'CTE/01/26/001',firstName:'ebrima',lastName:'JALLOW',payments:[{amount:1750}],scholarships:[],cohort:{code:'CTE-2026-01'}}],
   },
   feeStructure:{
     findFirst:async({where})=>('deletedAt' in where ? (()=>{throw new Error('FeeStructure has no deletedAt column');})() : where.id===OTHER?{programmeId:'P2'}:where.id===FID?{id:FID,programmeId:'P1',amount:3500}:{id:FID,amount:3500}),
@@ -31,5 +31,5 @@ test('a fee from another programme is refused, and lecturers cannot record payme
 });
 test('fees screen data: names in proper case, fee id for the form, balance computed',async()=>{
   const r=await call('GET','/api/fees/dashboard?programmeId=P1'); assert.equal(r.status,200); const d=await r.json();
-  assert.equal(d.feeStructureId,FID); assert.equal(d.students[0].name,'Ebrima Jallow'); assert.equal(d.students[0].balance,1750); assert.equal(d.students[0].cohort,'CTE-2026-01');
+  assert.equal(d.students.length,1,'deleted students never appear'); assert.equal(d.feeStructureId,FID); assert.equal(d.students[0].name,'Ebrima Jallow'); assert.equal(d.students[0].balance,1750); assert.equal(d.students[0].cohort,'CTE-2026-01');
 });

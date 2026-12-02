@@ -93,7 +93,7 @@ router.get('/dashboard', requireRole('ADMIN'), async (req, res, next) => {
     if (!programmeId) return res.status(400).json({ error: 'A programme must be specified.' });
 
     const students = await prisma.student.findMany({
-      where: { programmeId },
+      where: { programmeId, deletedAt: null },
       include: {
         payments: { where: { deletedAt: null } },
         scholarships: { where: { deletedAt: null, status: 'ACTIVE' } },
