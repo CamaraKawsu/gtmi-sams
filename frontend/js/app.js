@@ -82,6 +82,7 @@ const SECTIONS = {
   audit: { title: 'Audit log', endpoint: '/api/audit', query: 'x=1' },
   finance: { title: 'Finance reports', custom: true },
   fees: { title: 'Fees and payments', custom: true },
+  access: { title: 'Access history', custom: true },
   scores:     { title: 'Scores', endpoint: '/api/scores', query: 'pageSize=100', custom: true },
   programmes: {
     title: 'Programmes', endpoint: '/api/programmes', query: 'pageSize=100',
@@ -504,6 +505,10 @@ async function loadSection(key) {
   if (section.custom === true && key === 'attendance') {
     el('search-box').hidden = true;
     return loadAttendanceSection();
+  }
+  if (section.custom === true && key === 'access') {
+    el('search-box').hidden = true;
+    return loadAccessSection();
   }
   if (section.custom === true && key === 'fees') {
     el('search-box').hidden = true;
@@ -2681,4 +2686,37 @@ function openPaymentModal(student, d) {
       const box = document.getElementById('pay-error'); box.textContent = ex.message || 'Could not save the payment.'; box.hidden = false; btn.disabled = false;
     }
   });
+}
+
+
+// ---------- Access history: who signed in, from where, and when ----------
+async function loadAccessSection() {
+  const wrap = el('table-wrap');
+  wrap.innerHTML = '<div class="state-msg">Loading…</div>';
+  let d;
+  try { d = await Api.request('/api/audit/access'); }
+  catch (err) { wrap.innerHTML = `<div class="state-msg error">Could not load access history: ${escapeHtml(err.message)}</div>`; return; }
+  const when = (t) => (t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+  const kpi = (n, l, cls) => `<div class="att-kpi ${cls || ''}"><div class="att-kpi-n">${escapeHtml(String(n))}</div><div class="att-kpi-l">${escapeHtml(l)}</div></div>`;
+  const people = d.users.map((u) => `<tr>
+      <td data-label="Person"><strong>${escapeHtml(niceName(u.who))}</strong><span class="person-sub">${escapeHtml(u.email)} · ${escapeHtml(u.role)}</span></td>
+      <td data-label="Last sign-in">${escapeHtml(when(u.lastSignIn))}</td><td class="num" data-label="Sign-ins">${u.signIns}</td>
+      <td class="num" data-label="Failed">${u.failed}</td><td data-label="Last device">${escapeHtml(u.lastDevice || '—')}</td><td data-label="Last IP">${escapeHtml(u.lastIp || '—')}</td></tr>`).join('');
+  const events = d.events.map((e) => `<tr>
+      <td data-label="When">${escapeHtml(when(e.when))}</td><td data-label="Who">${escapeHtml(niceName(e.who))}${e.role ? `<span class="person-sub">${escapeHtml(e.role)}</span>` : ''}</td>
+      <td data-label="Result"><span class="status-badge">${e.ok ? 'SIGNED IN' : 'FAILED'}</span></td><td data-label="Device">${escapeHtml(e.device || '—')}</td><td data-label="IP address">${escapeHtml(e.ip || '—')}</td></tr>`).join('');
+  wrap.innerHTML = `
+    <div class="att-kpis">
+      ${kpi(d.summary.signInsLast24h, 'Sign-ins in the last 24 hours')}
+      ${kpi(d.summary.failedLast24h, 'Failed sign-ins in the last 24 hours', d.summary.failedLast24h > 3 ? 'kpi-warn' : '')}
+      ${kpi(d.summary.people, 'People who have signed in')}
+    </div>
+    <h3 class="fin-h">By person</h3>
+    <table class="fin-table"><thead><tr><th>Person</th><th>Last sign-in</th><th class="num">Sign-ins</th><th class="num">Failed</th><th>Last device</th><th>Last IP</th></tr></thead>
+      <tbody>${people || '<tr><td colspan="6">No sign-ins recorded yet.</td></tr>'}</tbody></table>
+    <h3 class="fin-h">Latest sign-in attempts</h3>
+    <table class="fin-table"><thead><tr><th>When</th><th>Who</th><th>Result</th><th>Device</th><th>IP address</th></tr></thead>
+      <tbody>${events || '<tr><td colspan="5">Nothing recorded yet.</td></tr>'}</tbody></table>
+    <p class="person-sub">Only people who sign in are listed. Times are in your browser's time zone. The device is a short label taken from the browser (it is not stored in full). Devices are recorded from sign-ins after this feature was added; older entries show a dash.</p>`;
+  el('record-count').textContent = '';
 }

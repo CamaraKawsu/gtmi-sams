@@ -36,4 +36,33 @@ router.get('/', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+/** GET /api/audit/access: who has signed in, from where, and when. Built from the sign-in entries only. */
+router.get('/access', async (req, res, next) => {
+  try {
+    const rows = await prisma.auditLog.findMany({
+      where: { action: { in: ['LOGIN', 'LOGIN_FAILED'] } }, orderBy: { createdAt: 'desc' }, take: 500,
+      include: { actor: { select: { id: true, fullName: true, email: true, role: true } } },
+    });
+    const dev = (r) => (r.afterJson && typeof r.afterJson === 'object' && r.afterJson.device) || null;
+    const events = rows.slice(0, 200).map((r) => ({
+      when: r.createdAt, ok: r.action === 'LOGIN',
+      who: r.actor ? r.actor.fullName || r.actor.email : (r.afterJson && r.afterJson.email) || 'Unknown account',
+      role: r.actor ? r.actor.role : null, ip: r.ipAddress, device: dev(r),
+    }));
+    const byUser = new Map();
+    for (const r of rows) {
+      if (!r.actor) continue;
+      const u = byUser.get(r.actor.id) || { who: r.actor.fullName || r.actor.email, email: r.actor.email, role: r.actor.role, lastSignIn: null, signIns: 0, failed: 0, lastIp: null, lastDevice: null };
+      if (r.action === 'LOGIN') { u.signIns += 1; if (!u.lastSignIn) { u.lastSignIn = r.createdAt; u.lastIp = r.ipAddress; u.lastDevice = dev(r); } } else u.failed += 1;
+      byUser.set(r.actor.id, u);
+    }
+    const users = [...byUser.values()].sort((a, b) => new Date(b.lastSignIn || 0) - new Date(a.lastSignIn || 0));
+    const dayAgo = Date.now() - 86400000;
+    res.json({
+      summary: { signInsLast24h: rows.filter((r) => r.action === 'LOGIN' && r.createdAt.getTime() > dayAgo).length, failedLast24h: rows.filter((r) => r.action === 'LOGIN_FAILED' && r.createdAt.getTime() > dayAgo).length, people: users.length },
+      users, events,
+    });
+  } catch (err) { next(err); }
+});
+
 module.exports = router;

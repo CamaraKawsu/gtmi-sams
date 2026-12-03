@@ -11,6 +11,7 @@ const crypto = require('crypto');
 const mailer = require('../lib/mailer');
 const { CONTACT } = require('../lib/policies');
 
+const { deviceLabel } = require('../lib/device');
 const router = express.Router();
 
 // How long one sign-in lasts before the person must sign in again (a working day by default).
@@ -62,7 +63,7 @@ router.post('/login', loginLimiter, async (req, res, next) => {
       try {
         await writeAudit(null, {
           actorId: user ? user.id : null, entityType: 'User', entityId: user ? user.id : 'unknown',
-          action: 'LOGIN_FAILED', after: { email: parsed.data.email.toLowerCase().slice(0, 120) }, ip: req.ip,
+          action: 'LOGIN_FAILED', after: { email: parsed.data.email.toLowerCase().slice(0, 120), device: deviceLabel(req.get('user-agent')) }, ip: req.ip,
         });
       } catch { /* a logging problem must not change the answer */ }
       return res.status(401).json({ error: 'Email or password is incorrect.' });
@@ -71,7 +72,7 @@ router.post('/login', loginLimiter, async (req, res, next) => {
     await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     await writeAudit(null, {
       actorId: user.id, entityType: 'User', entityId: user.id,
-      action: 'LOGIN', ip: req.ip,
+      action: 'LOGIN', after: { device: deviceLabel(req.get('user-agent')) }, ip: req.ip,
     });
 
     const { accessToken, refreshToken } = issueTokens(user);

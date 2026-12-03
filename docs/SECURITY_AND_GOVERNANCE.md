@@ -36,3 +36,7 @@ Administrators: Finance reports screen → date range → on-screen ledger, Prin
 
 ## Accessibility (v77)
 Checked with axe-core against WCAG 2.1 A and AA on the public page (desktop and phone width): 0 violations. Includes: colour contrast of at least 4.5:1 for text, 17px base text size, labelled form fields, correct heading order, skip-to-content link, visible keyboard focus (3px blue ring), 44px touch targets on expandable sections, reduced-motion and forced-colours support. Long sections (about GTMI, documents, payment steps, sample transcript) are collapsible `<details>` elements, which work with keyboard and screen readers.
+
+## Access history
+
+Administrators can see who has signed in (Access history in the sidebar): person, time, result (signed in or failed), IP address and a short device label such as "Chrome on Windows". It is built from the audit log's sign-in entries. The full browser string is not stored. Only people who sign in are recorded; visitors to the public pages are not tracked by the application. IP addresses are kept to detect misuse and are visible to administrators only.

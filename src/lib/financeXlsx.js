@@ -17,6 +17,8 @@ const DATE = 'dd/mm/yyyy';
 const PCT = '0.0"%"';
 
 const fmtDay = (d) => { const x = new Date(d); return `${String(x.getUTCDate()).padStart(2, '0')}/${String(x.getUTCMonth() + 1).padStart(2, '0')}/${x.getUTCFullYear()}`; };
+/** A calendar day with no time of day, so Excel sorts and filters it as a plain date. */
+const dayOnly = (d) => { if (!d) return ''; const x = new Date(d); return new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate())); };
 const safeName = (s) => String(s).replace(/[\\/?*[\]:]/g, '-').slice(0, 31);
 const fill = (argb) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
 const thin = { style: 'thin', color: { argb: 'FFBBBBBB' } };
@@ -66,14 +68,14 @@ function ledgerRow(ws, rowNo, n, s) {
   const row = ws.getRow(rowNo);
   const put = (col, v, fmt) => { const c = row.getCell(col); if (v !== undefined && v !== null && v !== '') c.value = v; if (fmt) c.numFmt = fmt; return c; };
   put(1, n); put(2, s.surname); put(3, s.givenNames); put(4, s.sex);
-  if (s.dob) put(5, new Date(s.dob), DATE);
+  if (s.dob) put(5, dayOnly(s.dob), DATE);
   put(6, s.contact);
   // G: DEBIT NOTE stays empty: the system does not issue debit notes; the office can type them in.
-  if (first) { put(8, first.amount, MONEY0); put(9, first.receiptNo); put(10, first.date ? new Date(first.date) : '', DATE); put(11, first.bank); put(12, first.bankRef); }
+  if (first) { put(8, first.amount, MONEY0); put(9, first.receiptNo); put(10, dayOnly(first.date), DATE); put(11, first.bank); put(12, first.bankRef); }
   else put(8, 0, MONEY0);
   if (rest.length) {
     put(13, joinU(rest.map((x) => x.receiptNo))); put(14, joinU(rest.map((x) => x.bank)));
-    if (rest.length === 1) put(15, rest[0].date ? new Date(rest[0].date) : '', DATE); else put(15, rest.map((x) => (x.date ? fmtDay(x.date) : '')).join(' / '));
+    if (rest.length === 1) put(15, dayOnly(rest[0].date), DATE); else put(15, rest.map((x) => (x.date ? fmtDay(x.date) : '')).join(' / '));
     put(16, rest.length === 1 ? rest[0].amount : { formula: rest.map((x) => x.amount).join('+'), result: rest.reduce((t, x) => t + x.amount, 0) }, MONEY0);
     put(24, joinU(rest.map((x) => x.bankRef)));
   } else put(16, 0, MONEY0);
@@ -139,7 +141,7 @@ function table(ws, startRow, columns, rows, { totals = [], title } = {}) {
       const cell = xr.getCell(i + 1);
       let v = row[c.key];
       if (c.formula) v = { formula: c.formula(r), result: c.result ? c.result(row) : 0 };
-      else if (c.type === 'date') v = v ? new Date(v) : '';
+      else if (c.type === 'date') v = dayOnly(v);
       else if (v == null) v = '';
       cell.value = v; cell.border = box; cell.font = { size: 10 };
       if (c.type === 'money') { cell.numFmt = MONEY; cell.alignment = { horizontal: 'right' }; }
@@ -327,6 +329,8 @@ async function buildFinanceWorkbook(data, { generatedBy = '', generatedAt = new 
     { header: 'Balance (GMD)', key: 'balance', type: 'money', formula: (rr) => `G${rr}-H${rr}`, result: (x) => x.balance },
     { header: 'Paid %', key: 'percent', type: 'pct' }, { header: 'Last payment', key: 'last', type: 'date' },
   ], owing, { totals: ['fee', 'paid', 'balance'] });
+
+  if (!owing.length) { os.getCell(7, 1).value = 'No outstanding balances: every student owing a fee is settled or sponsored.'; os.getCell(7, 1).font = { italic: true, color: { argb: GREY } }; }
 
   /* ---- Milestones */
   const ms = wb.addWorksheet('Milestones', { views: [{ showGridLines: false }] });
