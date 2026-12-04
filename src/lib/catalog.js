@@ -68,6 +68,26 @@ const CATALOG = {
     ],
     next: null,
   },
+  FSW: {
+    track: 'ICT', level: null, levelLabel: 'Technical skills',
+    tagline: 'Build complete web applications, from the page a visitor sees to the database behind it.',
+    outcomes: [
+      'Build responsive websites with HTML, CSS and JavaScript',
+      'Create web servers and APIs with Node.js and Express',
+      'Deliver a full web application as a portfolio project',
+    ],
+    next: null,
+  },
+  CHM: {
+    track: 'ICT', level: null, levelLabel: 'Technical skills',
+    tagline: 'Learn to assemble, upgrade, diagnose and repair computers and set up small office equipment.',
+    outcomes: [
+      'Identify, assemble and upgrade computer hardware',
+      'Install operating systems and diagnose common faults',
+      'Maintain computers, printers and small office networks',
+    ],
+    next: null,
+  },
   DIT: {
     track: 'ICT', level: 3, levelLabel: 'Level 3',
     tagline: 'Advanced skills, including building websites.',
@@ -247,6 +267,24 @@ const GTMI_PROGRAMMES = [
       'Introduction to Multimedia and Digital Media', 'Graphic Design Essentials', 'Video Production and Editing',
       'Audio Production and Sound Design', '2D Animation and Motion Graphics', 'Web and Interactive Media Basics',
       'Photography and Visual Storytelling', 'Final Project and Portfolio',
+    ] },
+  // Added Dec 2026 from the 2026 brochure (6 months 15,000 GMD; 3 months 10,000 GMD).
+  // Module lists are first drafts for the instructors to confirm.
+  { code: 'FSW', name: 'Full-Stack Web Development', level: 1, durationMonths: 6, fee: 15000,
+    modules: [
+      'Web Foundations: HTML and CSS',
+      'JavaScript Programming',
+      'Responsive Design and Front-End Frameworks',
+      'Server-Side Development with Node.js and Express',
+      'Databases and APIs',
+      'Final Project and Deployment',
+    ] },
+  { code: 'CHM', name: 'Computer Hardware and Maintenance', level: 1, durationMonths: 3, fee: 10000,
+    modules: [
+      'Computer Components and Assembly',
+      'Operating System Installation and Configuration',
+      'Troubleshooting, Repair and Preventive Maintenance',
+      'Peripherals, Printers and Small Office Networks',
     ] },
   // Draft module list for the instructors to confirm.
   { code: 'CYS', name: 'Cyber Security', level: 1, durationMonths: 6, fee: 15000,

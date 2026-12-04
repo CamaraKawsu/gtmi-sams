@@ -7,7 +7,7 @@ const prisma = require('../lib/prisma');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { writeAudit } = require('../lib/audit');
 const { buildAttendanceRows, summarise } = require('../lib/attendanceReport');
-const { buildTranscriptData } = require('../lib/transcript');
+const { buildTranscriptData, remedialSummary } = require('../lib/transcript');
 const { deriveLoginEmail, generateTempPassword } = require('../lib/accounts');
 const { findOrCreateOpenCohort, registerForCohortOfferings } = require('../lib/cohorts');
 
@@ -202,6 +202,10 @@ router.get('/:id/transcript', async (req, res, next) => {
       }
     }
 
+    const paidRemedial = data.modules.some((m) => m.remedial)
+      ? await prisma.remedialFee.findMany({ where: { studentId: req.params.id, deletedAt: null }, select: { kind: true, registrationId: true } })
+      : [];
+
     res.json({
       plannedModules, cohort,
       programme: { code: data.student.programme.code, name: data.student.programme.name },
@@ -213,7 +217,9 @@ router.get('/:id/transcript', async (req, res, next) => {
         grade: m.letterGrade,
         status: m.status,
         published: m.published,
+        remedial: m.remedial || null,
       })),
+      remedialSummary: remedialSummary(data.modules, paidRemedial),
       aggregate: data.aggregate,
       aggregateGrade: data.aggregateLetter,
       overallAward: data.overallAward,

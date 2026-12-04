@@ -328,7 +328,7 @@ function renderStudentTranscript(container, t) {
         <td>${m.exam ?? '—'}</td>
         <td><strong>${m.total ?? '—'}</strong></td>
         <td>${escapeHtml(m.grade || '—')}</td>
-        <td><span class="status-badge status-${(m.status || '').toLowerCase()}">${escapeHtml(m.status || '—')}</span></td>
+        <td><span class="status-badge status-${(m.status || '').toLowerCase()}">${escapeHtml(m.status || '—')}</span>${m.remedial ? ` <span class="remedial-tag remedial-${m.remedial.kind.toLowerCase()}">${escapeHtml(m.remedial.label)} · D ${Number(m.remedial.fee).toLocaleString('en-GB')}</span>` : ''}</td>
         <td>${m.published ? '' : '<span class="provisional-tag">provisional</span>'}</td>
       </tr>`
     )
@@ -351,7 +351,14 @@ function renderStudentTranscript(container, t) {
       <div><span class="agg-label">Overall Award</span><span class="agg-value">${escapeHtml(t.overallAward || '—')}</span></div>
     </div>
     ${!t.allPublished ? '<p class="provisional-note">Some results are not yet officially published — marks shown as "provisional" may still change.</p>' : ''}
-  `;
+  
+    ${t.remedialSummary ? `<div class="remedial-box" role="note">
+      <h3>${t.remedialSummary.allPaid ? 'Your resit or repeat fee is paid' : t.remedialSummary.wholeCourse ? 'You need to repeat the course' : 'What you need to do next'}</h3>
+      <ul>${t.remedialSummary.items.map((r) => `<li><strong>${escapeHtml(r.module)}</strong>: ${escapeHtml(r.action)}${t.remedialSummary.wholeCourse ? '' : ` (D ${Number(r.fee).toLocaleString('en-GB')})`} <span class="remedial-tag ${r.paid ? 'remedial-paid' : 'remedial-resit'}">${r.paid ? 'Fee paid' : 'Fee not paid yet'}</span></li>`).join('')}</ul>
+      ${t.remedialSummary.allPaid
+        ? '<p>The office has recorded your payment. Ask the office or the Head of Academic Affairs for the date of your resit or when to re-register.</p>'
+        : `<p><strong>Fee to pay: D ${Number(t.remedialSummary.dueFee).toLocaleString('en-GB')}.</strong> Pay it at the bank in full <em>before</em> the resit or before you re-register, then show your bank slip at the office. Questions? Speak to the office or the Head of Academic Affairs.</p>`}
+    </div>` : ''}`;
 }
 
 // ---------- Nav ----------
@@ -1207,22 +1214,24 @@ async function loadFinanceReport(range) {
     programmes: ['Programme', 'Students', 'Expected', 'Collected', 'Outstanding', 'Collected %', 'Settled', 'Not settled', 'Received in period'],
     classes: ['Programme', 'Class', 'Students', 'Expected', 'Collected', 'Outstanding', 'Collected %'],
     ledger: ['Matric no.', 'Student', 'Class', 'Fee', 'Paid', 'Balance', 'Paid %', 'Status'],
-    months: ['Month', 'D200 fees', 'Tuition', 'Total'],
-    banks: ['Bank', 'Payments', 'D200 fees', 'Tuition', 'Total'],
+    months: ['Month', 'D200 fees', 'Tuition', 'Resit/repeat', 'Total'],
+    banks: ['Bank', 'Payments', 'D200 fees', 'Tuition', 'Resit/repeat', 'Total'],
     fees: ['Date verified', 'Reference', 'Applicant', 'Programme', 'Bank', 'Bank slip / ref.', 'Amount', 'Outcome', 'Verified by'],
     tuition: ['Date paid', 'Matric no.', 'Student', 'Programme', 'Class', 'Receipt / slip', 'Bank', 'Amount', 'Recorded by'],
+    remedial: ['Date paid', 'Matric no.', 'Student', 'Fee type', 'Module', 'Receipt / slip', 'Bank', 'Amount'],
   };
   const rowsFor = {
     programmes: (d.byProgramme || []).map((r) => [r.code, r.students, gmd(r.expected), gmd(r.collected), gmd(r.outstanding), { html: bar(r.collectionRate) }, r.settled, r.notSettled, gmd(r.income)]),
     classes: (d.byClass || []).map((r) => [r.programme, r.class, r.students, gmd(r.expected), gmd(r.collected), gmd(r.outstanding), { html: bar(r.collectionRate) }]),
     ledger: (d.ledger || []).map((r) => [r.matric, r.name, r.class, gmd(r.fee), gmd(r.paid), gmd(r.balance), `${r.percent}%`, r.status]),
-    months: (d.byMonth || []).map((r) => [r.month, gmd(r.applicationFees), gmd(r.tuition), gmd(r.total)]),
-    banks: (d.byBank || []).map((r) => [r.bank, r.count, gmd(r.applicationFees), gmd(r.tuition), gmd(r.total)]),
+    months: (d.byMonth || []).map((r) => [r.month, gmd(r.applicationFees), gmd(r.tuition), gmd(r.remedial), gmd(r.total)]),
+    banks: (d.byBank || []).map((r) => [r.bank, r.count, gmd(r.applicationFees), gmd(r.tuition), gmd(r.remedial), gmd(r.total)]),
     fees: d.applicationFees.map((r) => [fmtDate(r.date), r.reference, r.name, r.programme, r.bank, r.bankRef, gmd(r.amount), r.outcome, r.verifiedBy]),
     tuition: d.tuition.map((r) => [fmtDate(r.date), r.matric, r.name, r.programme, r.class, r.receiptNo, r.bank, gmd(r.amount), r.recordedBy]),
+    remedial: (d.remedial || []).map((r) => [fmtDate(r.date), r.matric, r.name, r.kind, r.module, r.receiptNo || r.bankRef, r.bank, gmd(r.amount)]),
   };
-  const money = { programmes: [2, 3, 4, 8], classes: [3, 4, 5], ledger: [3, 4, 5], months: [1, 2, 3], banks: [2, 3, 4], fees: [6], tuition: [7] };
-  const labels = { programmes: 'By programme', classes: 'By class', ledger: 'Student fee sheet', months: 'By month', banks: 'By bank', fees: 'Application fees (D200)', tuition: 'Tuition journal' };
+  const money = { programmes: [2, 3, 4, 8], classes: [3, 4, 5], ledger: [3, 4, 5], months: [1, 2, 3, 4], banks: [2, 3, 4, 5], fees: [6], tuition: [7], remedial: [7] };
+  const labels = { programmes: 'By programme', classes: 'By class', ledger: 'Student fee sheet', months: 'By month', banks: 'By bank', fees: 'Application fees (D200)', tuition: 'Tuition journal', remedial: 'Resit and repeat fees' };
   if (!tables[financeTab] || financeTab === 'balances') financeTab = 'programmes';
   const draw = () => {
     const head = tables[financeTab], mon = money[financeTab];
@@ -1251,6 +1260,7 @@ async function loadFinanceReport(range) {
       ${kpi(`D ${gmd(k.totalIncome)}`, 'Total received')}
       ${kpi(`D ${gmd(k.tuitionTotal)}`, `Tuition (${k.tuitionCount} payments)`)}
       ${kpi(`D ${gmd(k.applicationFeeTotal)}`, `Application fees (${k.applicationFeeCount} × D200)`)}
+      ${kpi(`D ${gmd(k.remedialTotal || 0)}`, `Resit and repeat fees (${k.remedialCount || 0})`)}
       ${kpi(`D ${gmd(k.averagePayment)}`, 'Average tuition payment')}
     </div>
     <h3 class="fin-h">Position to date (all payments)</h3>
@@ -2035,7 +2045,7 @@ function renderResultsTable() {
               <td>${m.assessmentMark ?? '—'}</td><td>${m.examMark ?? '—'}</td>
               <td class="score-total">${m.totalMark ?? '—'}</td>
               <td>${gradeCells(m.letterGrade, m.status)}</td>
-              <td>${resultModuleStatus(m)}</td>
+              <td>${resultModuleStatus(m)}${m.remedial ? ` <span class="remedial-tag remedial-${m.remedial.kind.toLowerCase()}">${escapeHtml(m.remedial.label)} · D ${Number(m.remedial.fee).toLocaleString('en-GB')}</span>` : ''}</td>
             </tr>`).join('')}</tbody>
           </table></div></td>
         </tr>`).join('')}
@@ -2623,6 +2633,7 @@ function renderCertificates(all, ciscoClasses) {
 
 // ---------- Fees and payments: record tuition paid at the bank ----------
 let feesProgramme = '';
+let feesTab = 'tuition';
 async function loadFeesSection(programmeId) {
   const wrap = el('table-wrap');
   wrap.innerHTML = '<div class="state-msg">Loading…</div>';
@@ -2646,14 +2657,20 @@ async function loadFeesSection(programmeId) {
       <td data-label="Status"><span class="status-badge">${escapeHtml(r.status)}</span></td>
       <td data-label=""><button type="button" class="btn-secondary" data-pay="${i}">Record payment</button></td></tr>`).join('');
   wrap.innerHTML = `
+    <div class="fin-tabs" role="tablist" aria-label="Fee type">
+      <button type="button" class="fin-tab ${feesTab === 'tuition' ? 'active' : ''}" data-ftab="tuition">Tuition</button>
+      <button type="button" class="fin-tab ${feesTab === 'remedial' ? 'active' : ''}" data-ftab="remedial">Resit and repeat fees</button>
+    </div>
     <form class="fin-controls" id="fees-form">
       <label>Programme <select id="fees-prog">${progs.map((p) => `<option value="${escapeHtml(p.id)}"${p.id === feesProgramme ? ' selected' : ''}>${escapeHtml(p.code)}</option>`).join('')}</select></label>
-      ${d ? `<span class="person-sub">Full fee: <strong>D ${gmd(d.feeAmount)}</strong>. Payments are made at the bank only; enter the bank slip details here.</span>` : ''}
+      ${d && feesTab !== 'remedial' ? `<span class="person-sub">Full fee: <strong>D ${gmd(d.feeAmount)}</strong>. Payments are made at the bank only; enter the bank slip details here.</span>` : ''}
     </form>
-    ${err ? `<div class="state-msg error">${escapeHtml(err)}</div>` : `<table class="fin-table"><thead><tr><th>Student</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th><th></th></tr></thead>
+    ${feesTab === 'remedial' ? '<div id="rem-wrap"><div class="state-msg">Loading…</div></div>' : err ? `<div class="state-msg error">${escapeHtml(err)}</div>` : `<table class="fin-table"><thead><tr><th>Student</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th><th></th></tr></thead>
       <tbody>${body || '<tr><td colspan="5">No students in this programme yet.</td></tr>'}</tbody></table>`}`;
   el('record-count').textContent = d ? `${rows.length} students` : '';
   document.getElementById('fees-prog').addEventListener('change', (e) => loadFeesSection(e.target.value));
+  wrap.querySelectorAll('[data-ftab]').forEach((b) => b.addEventListener('click', () => { feesTab = b.dataset.ftab; loadFeesSection(); }));
+  if (feesTab === 'remedial') { await renderRemedialTab(wrap, gmd); }
   wrap.querySelectorAll('[data-pay]').forEach((b) => b.addEventListener('click', () => openPaymentModal(rows[Number(b.dataset.pay)], d)));
 }
 
@@ -2701,10 +2718,10 @@ async function loadAccessSection() {
   const people = d.users.map((u) => `<tr>
       <td data-label="Person"><strong>${escapeHtml(niceName(u.who))}</strong><span class="person-sub">${escapeHtml(u.email)} · ${escapeHtml(u.role)}</span></td>
       <td data-label="Last sign-in">${escapeHtml(when(u.lastSignIn))}</td><td class="num" data-label="Sign-ins">${u.signIns}</td>
-      <td class="num" data-label="Failed">${u.failed}</td><td data-label="Last device">${escapeHtml(u.lastDevice || '—')}</td><td data-label="Last IP">${escapeHtml(u.lastIp || '—')}</td></tr>`).join('');
+      <td class="num" data-label="Failed">${u.failed}</td><td data-label="Last device">${escapeHtml(u.lastDevice || '—')}</td><td data-label="Approx. place">${escapeHtml(u.lastPlace || '—')}</td><td data-label="Last IP">${escapeHtml(u.lastIp || '—')}</td></tr>`).join('');
   const events = d.events.map((e) => `<tr>
       <td data-label="When">${escapeHtml(when(e.when))}</td><td data-label="Who">${escapeHtml(niceName(e.who))}${e.role ? `<span class="person-sub">${escapeHtml(e.role)}</span>` : ''}</td>
-      <td data-label="Result"><span class="status-badge">${e.ok ? 'SIGNED IN' : 'FAILED'}</span></td><td data-label="Device">${escapeHtml(e.device || '—')}</td><td data-label="IP address">${escapeHtml(e.ip || '—')}</td></tr>`).join('');
+      <td data-label="Result"><span class="status-badge">${e.ok ? 'SIGNED IN' : 'FAILED'}</span></td><td data-label="Device">${escapeHtml(e.device || '—')}</td><td data-label="Approx. place">${escapeHtml(e.place || '—')}</td><td data-label="IP address">${escapeHtml(e.ip || '—')}</td></tr>`).join('');
   wrap.innerHTML = `
     <div class="att-kpis">
       ${kpi(d.summary.signInsLast24h, 'Sign-ins in the last 24 hours')}
@@ -2712,11 +2729,63 @@ async function loadAccessSection() {
       ${kpi(d.summary.people, 'People who have signed in')}
     </div>
     <h3 class="fin-h">By person</h3>
-    <table class="fin-table"><thead><tr><th>Person</th><th>Last sign-in</th><th class="num">Sign-ins</th><th class="num">Failed</th><th>Last device</th><th>Last IP</th></tr></thead>
-      <tbody>${people || '<tr><td colspan="6">No sign-ins recorded yet.</td></tr>'}</tbody></table>
+    <table class="fin-table"><thead><tr><th>Person</th><th>Last sign-in</th><th class="num">Sign-ins</th><th class="num">Failed</th><th>Last device</th><th>Approx. place</th><th>Last IP</th></tr></thead>
+      <tbody>${people || '<tr><td colspan="7">No sign-ins recorded yet.</td></tr>'}</tbody></table>
     <h3 class="fin-h">Latest sign-in attempts</h3>
-    <table class="fin-table"><thead><tr><th>When</th><th>Who</th><th>Result</th><th>Device</th><th>IP address</th></tr></thead>
-      <tbody>${events || '<tr><td colspan="5">Nothing recorded yet.</td></tr>'}</tbody></table>
-    <p class="person-sub">Only people who sign in are listed. Times are in your browser's time zone. The device is a short label taken from the browser (it is not stored in full). Devices are recorded from sign-ins after this feature was added; older entries show a dash.</p>`;
+    <table class="fin-table"><thead><tr><th>When</th><th>Who</th><th>Result</th><th>Device</th><th>Approx. place</th><th>IP address</th></tr></thead>
+      <tbody>${events || '<tr><td colspan="6">Nothing recorded yet.</td></tr>'}</tbody></table>
+    <p class="person-sub">Only people who sign in are listed. Times are in your browser's time zone. The device is a short label taken from the browser (it is not stored in full). Devices are recorded from sign-ins after this feature was added; older entries show a dash. The place is an approximate guess from the IP address (usually the town or city of the internet provider). A VPN or a mobile network can show another town or country, so use it as a hint, not proof.</p>`;
   el('record-count').textContent = '';
+}
+
+
+async function renderRemedialTab(wrap, gmd) {
+  const box = document.getElementById('rem-wrap');
+  let d;
+  try { d = await Api.request(`/api/fees/remedial?programmeId=${encodeURIComponent(feesProgramme)}`); }
+  catch (e) { box.innerHTML = `<div class="state-msg error">${escapeHtml(e.message || 'Could not load resit and repeat fees.')}</div>`; return; }
+  const flat = [];
+  d.students.forEach((st) => st.items.forEach((it, i) => flat.push({ st, it, first: i === 0 })));
+  const body = flat.map((r, i) => `<tr>
+      <td data-label="Student">${r.first ? `<strong>${escapeHtml(r.st.name)}</strong><span class="person-sub">${escapeHtml(r.st.matricNumber)}</span>` : ''}</td>
+      <td data-label="Module">${escapeHtml(r.it.module)}</td>
+      <td data-label="Decision"><span class="remedial-tag remedial-${r.it.kind.toLowerCase()}">${escapeHtml(r.it.label)}</span></td>
+      <td class="num" data-label="Fee">${gmd(r.it.fee)}</td>
+      <td data-label="Status">${r.it.paid ? `<span class="status-badge status-active">Paid${r.it.receiptNo ? ' · ' + escapeHtml(r.it.receiptNo) : ''}</span>` : '<span class="status-badge">Not paid</span>'}</td>
+      <td data-label="">${r.it.paid ? '' : `<button type="button" class="btn-secondary" data-rem="${i}">Record payment</button>`}</td></tr>`).join('');
+  box.innerHTML = `<p class="person-sub">Students with a published fail. Resit D500 (scores 66 to 79). Repeat (0 to 65): CIT and DIT D1,000 per module; every other programme repeats the whole course by readmission at the full fee. Paid at the bank, in full, before the resit or re-registration. A whole-course repeat is one fee.</p>
+    <table class="fin-table"><thead><tr><th>Student</th><th>Module</th><th>Decision</th><th class="num">Fee</th><th>Status</th><th></th></tr></thead>
+    <tbody>${body || '<tr><td colspan="6">No published fails need a resit or repeat in this programme.</td></tr>'}</tbody></table>`;
+  el('record-count').textContent = `${d.students.length} students`;
+  box.querySelectorAll('[data-rem]').forEach((b) => b.addEventListener('click', () => openRemedialModal(flat[Number(b.dataset.rem)])));
+}
+
+function openRemedialModal({ st, it }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const banks = ['Guarantee Trust Bank (GTB)', 'Trust Bank Ltd (TBL)', 'Ecobank', 'Access Bank'];
+  openInfoModal(`${it.label === 'RESIT' ? 'Resit' : 'Repeat'} fee: ${st.name}`, `
+    <p class="person-sub">${escapeHtml(st.matricNumber)}. ${escapeHtml(it.module)}. ${escapeHtml(it.action)}.</p>
+    <form id="rem-form" class="pay-form">
+      <label>Amount (GMD), paid in full <input type="number" id="rem-amount" value="${it.fee}" readonly></label>
+      <label>Bank <select id="rem-bank" required>${banks.map((b) => `<option>${escapeHtml(b)}</option>`).join('')}</select></label>
+      <label>Date paid <input type="date" id="rem-date" required max="${today}" value="${today}"></label>
+      <label>GTMI receipt no. <input type="text" id="rem-receipt" maxlength="60"></label>
+      <label>Bank slip / reference <input type="text" id="rem-ref" maxlength="80"></label>
+      <p class="form-error" id="rem-error" role="alert" hidden></p>
+      <button class="btn-primary" type="submit">Save payment</button>
+    </form>`);
+  document.getElementById('rem-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.submitter || e.target.querySelector('button[type=submit]'); btn.disabled = true;
+    try {
+      await Api.request('/api/fees/remedial-payments', { method: 'POST', body: JSON.stringify({
+        studentId: st.studentId, kind: it.kind, registrationId: it.kind === 'REPEAT_COURSE' ? null : it.registrationId, amount: it.fee,
+        branch: document.getElementById('rem-bank').value, paidAt: new Date(`${document.getElementById('rem-date').value}T12:00:00Z`).toISOString(),
+        receiptNo: document.getElementById('rem-receipt').value.trim() || undefined, bankRec: document.getElementById('rem-ref').value.trim() || undefined,
+      }) });
+      el('info-modal').hidden = true; loadFeesSection();
+    } catch (ex) {
+      const box = document.getElementById('rem-error'); box.textContent = ex.message || 'Could not save the payment.'; box.hidden = false; btn.disabled = false;
+    }
+  });
 }

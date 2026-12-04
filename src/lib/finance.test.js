@@ -14,6 +14,9 @@ const prisma = {
     { paidAt: new Date('2026-03-05T00:00:00Z'), amount: 1750, receiptNo: 'R1', branch: 'GTB', bankRec: 'B1', recordedBy: 'u1', student: { matricNumber: 'CTE/03/26/001/P', firstName: 'Awa', lastName: 'Jallow', programme: { code: 'CTE' }, cohort: { code: 'CTE Group 1' } } },
     { paidAt: new Date('2026-04-05T00:00:00Z'), amount: 1750, receiptNo: 'R2', branch: 'GTB', bankRec: null, recordedBy: 'u1', student: { matricNumber: 'CTE/03/26/001/P', firstName: 'Awa', lastName: 'Jallow', programme: { code: 'CTE' }, cohort: { code: 'CTE Group 1' } } },
   ] },
+  remedialFee: { findMany: async () => [
+    { paidAt: new Date('2026-05-05T00:00:00Z'), amount: 500, kind: 'RESIT', receiptNo: 'RR1', branch: 'Ecobank', bankRec: 'S9', recordedBy: 'u1', student: { matricNumber: 'DIT/03/26/001/P', firstName: 'Lamin', lastName: 'Sanneh', programme: { code: 'DIT' }, cohort: null }, registration: { offering: { course: { title: 'Web Development' } } } },
+  ] },
   user: { findMany: async () => [{ id: 'u1', fullName: 'Office Admin', email: 'o@x.com' }] },
   student: { findMany: async () => {
     const prog = (code, fee) => ({ code, name: code, feeStructures: [{ amount: fee }] });
@@ -38,7 +41,9 @@ test('ledger counts D200 only where the fee applies, and totals add up', async (
   assert.equal(d.applicationFees[0].verifiedBy, 'Office Admin');
   assert.equal(d.kpis.applicationFeeTotal, 200);
   assert.equal(d.kpis.tuitionTotal, 3500);
-  assert.equal(d.kpis.totalIncome, 3700);
+  assert.equal(d.kpis.remedialTotal, 500); assert.equal(d.kpis.remedialCount, 1);
+  assert.equal(d.remedial[0].kind, 'Resit'); assert.equal(d.remedial[0].module, 'Web Development');
+  assert.equal(d.kpis.totalIncome, 4200, 'D200 + tuition + resit fee');
   assert.equal(d.ledger.length, 3);
   assert.equal(d.ledger[0].surname, 'Jallow'); // JALLOW is capitalised properly
   const awa = d.ledger.find((x) => x.matric.endsWith('001/P') && x.programme === 'CTE');
@@ -55,7 +60,7 @@ test('the workbook: dashboard, ledger layout, per-programme sheets, live formula
   const buf = await wb.xlsx.writeBuffer();
   const back = new ExcelJS.Workbook(); await back.xlsx.load(buf);
   const names = back.worksheets.map((w) => w.name);
-  for (const n of ['Dashboard', 'All programmes', 'CTE', 'DIT', 'D200 application fees', 'Tuition journal', 'Outstanding', 'Milestones', 'About this report']) assert.ok(names.includes(n), n);
+  for (const n of ['Dashboard', 'All programmes', 'CTE', 'DIT', 'D200 application fees', 'Tuition journal', 'Resit and repeat fees', 'Outstanding', 'Milestones', 'About this report']) assert.ok(names.includes(n), n);
   const all = back.getWorksheet('All programmes');
   assert.equal(all.getCell('B5').value, 'SURNAME'); assert.equal(all.getCell('Q5').value, 'BALANCE'); assert.equal(all.getCell('R5').value, 'STATUS');
   assert.match(String(all.getCell('Q6').value.formula), /^S6-\(H6\+P6\)$/);

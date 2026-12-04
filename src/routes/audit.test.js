@@ -1,3 +1,4 @@
+process.env.GEO_LOOKUP='off';
 process.env.JWT_ACCESS_SECRET='x'; process.env.JWT_REFRESH_SECRET='y';
 const root=require('path').resolve(__dirname,'../..');
 const now=Date.now();

@@ -1,13 +1,14 @@
 const { fullName } = require('./names');
 const prisma = require('./prisma');
 const { computeAggregateAward, computeModuleTotal, assignGrade } = require('./grading');
+const { remedialFor } = require('./policies');
 
 /**
  * One registration -> one module row. Published modules come from the frozen
  * Result and are never recomputed; an unpublished module with both marks gets
  * a live preview, flagged `published: false`.
  */
-function buildModuleRow(reg) {
+function buildModuleRow(reg, programme) {
   const assessmentComp = reg.offering.components.find((c) => !c.isExam);
   const examComp = reg.offering.components.find((c) => c.isExam);
   const assessmentScore = reg.scores.find((s) => s.componentId === assessmentComp?.id);
@@ -34,10 +35,13 @@ function buildModuleRow(reg) {
     status = band?.award || (band?.isPass ? 'PASS' : 'FAIL');
   }
 
+  // A resit or repeat is only decided on official (published) marks, never on a draft preview.
+  const remedial = published && status === 'FAIL' && programme ? remedialFor(totalMark, programme.code, programme.fee) : null;
+
   return {
     courseCode: reg.offering.course.code,
     moduleName: reg.offering.course.title,
-    assessmentMark, examMark, totalMark, letterGrade, status, published,
+    assessmentMark, examMark, totalMark, letterGrade, status, published, remedial, registrationId: reg.id,
   };
 }
 
@@ -60,7 +64,7 @@ async function buildResultsByStudent({ programmeCode, q } = {}) {
     orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
     take: 500,
     include: {
-      programme: { select: { id: true, code: true, name: true } },
+      programme: { select: { id: true, code: true, name: true, feeStructures: { orderBy: { effectiveFrom: 'desc' }, take: 1, select: { amount: true } } } },
       registrations: {
         where: { deletedAt: null },
         include: {
@@ -81,7 +85,9 @@ async function buildResultsByStudent({ programmeCode, q } = {}) {
 
   return students.map((st) => {
     const programmeCourses = courses.filter((c) => c.programmeId === st.programme.id).sort(byCode);
-    const rowsByCode = new Map(st.registrations.map((r) => [r.offering.course.code, buildModuleRow(r)]));
+    const feeRow = (st.programme.feeStructures || [])[0];
+    const prog = { code: st.programme.code, fee: feeRow ? Number(feeRow.amount) : null };
+    const rowsByCode = new Map(st.registrations.map((r) => [r.offering.course.code, buildModuleRow(r, prog)]));
 
     const modules = programmeCourses.map((c) => {
       const row = rowsByCode.get(c.code);
@@ -140,9 +146,11 @@ async function buildTranscriptData(studentId, opts = {}) {
 
   const student = await prisma.student.findFirst({
     where: { id: studentId, deletedAt: null },
-    include: { programme: true },
+    include: { programme: { include: { feeStructures: { orderBy: { effectiveFrom: 'desc' }, take: 1 } } } },
   });
   if (!student) return null;
+  const feeRow = (student.programme.feeStructures || [])[0];
+  const prog = { code: student.programme.code, fee: feeRow ? Number(feeRow.amount) : null };
 
   const registrations = await prisma.registration.findMany({
     where: {
@@ -164,7 +172,7 @@ async function buildTranscriptData(studentId, opts = {}) {
     orderBy: { offering: { course: { code: 'asc' } } },
   });
 
-  const modules = registrations.map(buildModuleRow);
+  const modules = registrations.map((r) => buildModuleRow(r, prog));
 
   const gradedTotals = modules.filter((m) => m.totalMark !== null).map((m) => m.totalMark);
   const aggregateResult = computeAggregateAward(gradedTotals);
@@ -182,4 +190,28 @@ async function buildTranscriptData(studentId, opts = {}) {
   };
 }
 
-module.exports = { buildTranscriptData, buildResultsByStudent };
+/**
+ * What the student has to do and pay after their published fails, and what has been paid already.
+ * Repeating the whole course (CTE) is one fee and covers every module; otherwise the module fees add up.
+ * @param {Array} modules rows from buildModuleRow
+ * @param {Array<{kind:string, registrationId?:string|null}>} paid resit/repeat fees already recorded for the student
+ */
+function remedialSummary(modules, paid = []) {
+  const isPaid = (kind, regId) => paid.some((p) => p.kind === kind && (kind === 'REPEAT_COURSE' || p.registrationId === regId));
+  let items = modules.filter((m) => m.remedial).map((m) => ({
+    module: m.moduleName, registrationId: m.registrationId || null, ...m.remedial, paid: isPaid(m.remedial.kind, m.registrationId),
+  }));
+  if (!items.length) return null;
+  const course = items.find((i) => i.kind === 'REPEAT_COURSE');
+  if (course) {
+    // One fee for the whole course; the module list is kept so the student sees which modules led to it.
+    const coursePaid = isPaid('REPEAT_COURSE', null);
+    items = items.map((i) => ({ ...i, paid: coursePaid }));
+    return { items, wholeCourse: true, totalFee: course.fee, dueFee: coursePaid ? 0 : course.fee, allPaid: coursePaid };
+  }
+  const total = items.reduce((t, i) => t + i.fee, 0);
+  const due = items.filter((i) => !i.paid).reduce((t, i) => t + i.fee, 0);
+  return { items, wholeCourse: false, totalFee: total, dueFee: due, allPaid: due === 0 };
+}
+
+module.exports = { buildTranscriptData, buildResultsByStudent, remedialSummary };

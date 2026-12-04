@@ -184,6 +184,24 @@ details.mods .prog-modules { margin: 8px 0 0; }
 .resit-table th, .resit-table td { border: 1px solid var(--line); padding: 8px 14px; text-align: left; }
 .check-field .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; font-size: 13.5px; line-height: 1.5; cursor: pointer; }
 .check-field input[type=checkbox] { width: auto; margin-top: 3px; flex: none; }
+
+.mv { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.mv > div { background: #F3F6F4; border-left: 4px solid var(--teal-dark); border-radius: 12px; padding: 16px 18px; }
+.mv h3 { margin: 0 0 6px; font-family: var(--font-serif); font-size: 17px; color: var(--ink); }
+.mv p { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--text); }
+.assess-intro { font-size: 15px; line-height: 1.6; margin: 0 0 14px; }
+.grade-bands { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.gb { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; }
+.gb b { display: block; font-size: 15px; color: var(--ink); }
+.gb span { font-size: 14px; color: #3d4756; }
+.gb-fail { border-left: 4px solid #B4440A; } .gb-pass { border-left: 4px solid #2F7D5B; } .gb-credit { border-left: 4px solid #1F5FA8; } .gb-dist { border-left: 4px solid #6B3FA0; }
+.assess-h { font-family: var(--font-serif); font-size: 17px; color: var(--ink); margin: 20px 0 0; }
+.fold-assess .resit-table { width: 100%; margin: 10px 0 0; }
+.fold-assess .resit-table th { background: #F3F6F4; color: var(--ink); }
+.table-scroll { overflow-x: auto; }
+@media (max-width: 560px) { .fold-assess .resit-table { font-size: 13px; } .fold-assess .resit-table th, .fold-assess .resit-table td { padding: 8px 6px; } .fold-assess .resit-table td:last-child, .fold-assess .resit-table th:last-child { white-space: nowrap; } .fold > :not(summary) { margin-left: 14px; margin-right: 14px; } }
+.assess-note { font-size: 14px; line-height: 1.6; margin: 12px 0 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .prog-minpay { font-size: 12.5px; color: #566070; margin: -6px 0 12px; }
 .mod-topics li { border: 0 !important; padding: 2px 0 !important; display: list-item !important; }
 .mod-topics { margin: 6px 0 0; padding-left: 20px; font-size: 13px; color: var(--text); line-height: 1.5; }
@@ -579,6 +597,23 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .cc-left b { font-size: 15px; }
 .cc-left.full { color: #7A4A0C; background: #FCEBDD; }
 @media (max-width: 560px) { .class-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; } .strip a.class-card { padding: 16px 14px 14px; } .cc-name { min-height: 54px; font-size: 13.5px; } }
+/* Finding us (public page map) */
+.find-us { margin: 28px 0 0; }
+.fu-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.fu-tab { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 16px; font: inherit; cursor: pointer; min-height: 40px; }
+.fu-tab.on { background: var(--teal); color: #fff; border-color: transparent; }
+.fu-body { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; align-items: start; }
+.fu-map { min-height: 300px; border-radius: 14px; overflow: hidden; background: #eef2f7; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+.fu-map iframe { width: 100%; height: 340px; border: 0; display: block; }
+.fu-load { border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; padding: 24px; display: flex; flex-direction: column; gap: 4px; align-items: center; color: inherit; }
+.fu-load small { font-weight: 400; opacity: .7; }
+.fu-addr { font-weight: 600; margin: 0 0 12px; }
+.fu-dir { display: inline-block; text-decoration: none; }
+@media (max-width: 720px) { .fu-body { grid-template-columns: 1fr; } .fu-map iframe { height: 280px; } }
+
+
+.fu-dir { background: var(--teal); color: #fff; padding: 11px 20px; border-radius: 10px; font-weight: 600; }
+.fu-dir:hover { background: var(--teal-dark); }
 </style>
 </head>
 <body>
@@ -634,7 +669,11 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
       </div>
     </div>
     <ul class="stats" id="stats" hidden></ul>
-    <details class="fold"><summary><span>More about GTMI and our promise to applicants</span></summary>
+    <details class="fold"><summary><span>More about GTMI, our mission and our promise to applicants</span></summary>
+    <div class="mv">
+      <div><h3>Our mission</h3><p>GTMI is committed to provide relevant, high quality, affordable and cost-effective education and training to The Gambia and the sub-region for an efficient and effective human resource base critical to meaningful development.</p></div>
+      <div><h3>Our vision</h3><p>To be a Centre of Excellence, in the provision of quality education and training in Engineering, Technology and Business Studies.</p></div>
+    </div>
     <div class="about">
       <div><h3><span id="years-since">35</span> years</h3><p>Established in 1991 and still training the next generation of professionals.</p></div>
       <div><h3>A clear ICT pathway</h3><p>CTE, CIT and DIT take you from computer basics to a diploma, one step at a time.</p></div>
@@ -762,6 +801,26 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
       <div id="rules-more" class="rules-grid"></div>
     </details>
     <p class="rules-note" id="rules-note"></p>
+    <details class="fold fold-assess" id="assessment"><summary><span>How you are assessed, resits and repeats</span></summary>
+    <p class="assess-intro">Every module is marked out of 100: <strong>Assessment 60</strong> and <strong>Exam 40</strong>. The pass mark is <strong>80</strong>. You must also keep to the <strong>85% attendance</strong> standard.</p>
+    <div class="grade-bands" role="list" aria-label="Grade bands">
+      <div role="listitem" class="gb gb-fail"><b>Fail</b><span>0 to 79</span></div>
+      <div role="listitem" class="gb gb-pass"><b>Pass</b><span>80 to 89</span></div>
+      <div role="listitem" class="gb gb-credit"><b>Credit</b><span>90 to 95</span></div>
+      <div role="listitem" class="gb gb-dist"><b>Distinction</b><span>96 to 100</span></div>
+    </div>
+    <h3 class="assess-h">If you do not pass a module</h3>
+    <div class="table-scroll"><table class="resit-table">
+      <caption class="sr-only">What happens when a module is not passed, and the fee</caption>
+      <thead><tr><th scope="col">Module score</th><th scope="col">Decision</th><th scope="col">What you do</th><th scope="col">Fee</th></tr></thead>
+      <tbody>
+        <tr><td>66 to 79</td><td><strong>Resit eligible</strong></td><td>Sit a resit examination</td><td>D 500</td></tr>
+        <tr><td>0 to 65</td><td><strong>Repeat required</strong></td><td>CIT and DIT: re-register and repeat the module</td><td>D 1,000 per module</td></tr>
+        <tr><td>0 to 65</td><td><strong>Repeat required</strong></td><td>CTE, Video Editing &amp; Photography, Graphic Design, Multimedia Design and Cyber Security: repeat the whole course by readmission</td><td>The full course fee again. No application fee is charged for a repeat.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="assess-note"><strong>Paying the fee:</strong> the resit or repeat fee must be paid in full, at the bank like all GTMI fees, <em>before</em> the resit assessment or re-registration. Without payment you cannot go ahead. A student who keeps failing may be referred to the Academic Committee. These rules come from GTMI's Rules and Regulations (Sections 12 and 13).</p>
+    </details>
   </section>
 
   <section class="section" id="transcripts" aria-labelledby="tx-title">
@@ -1055,6 +1114,6 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
   <div class="warn"><strong>Notice:</strong> GTMI accepts payment only at the bank, into its official accounts. GTMI does not accept cash. Do not pay money to any person.</div>
 </footer>
 
-<script src="js/apply.js?v=51"></script>
+<script src="js/apply.js?v=54"></script>
 </body>
 </html>

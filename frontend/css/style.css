@@ -1039,3 +1039,14 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .pay-form label { display: grid; gap: 4px; font-weight: 600; font-size: .9rem; }
 .pay-form input, .pay-form select { padding: 9px 10px; border: 1px solid #c9c3b2; border-radius: 8px; font: inherit; min-height: 42px; }
 .form-error { color: #9A3B0A; margin: 0; }
+
+.remedial-tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+.remedial-resit { color: #7A4A00; background: #FFF4DB; border-color: #E0B24A; }
+.remedial-repeat_module, .remedial-repeat_course { color: #8A2A0A; background: #FDE9E1; border-color: #D98B6E; }
+.remedial-box { margin-top: 16px; padding: 14px 18px; border: 1px solid #E0B24A; border-left: 5px solid #B4440A; border-radius: 10px; background: #FFFAF0; }
+.remedial-box h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.remedial-box ul { margin: 0 0 8px; padding-left: 20px; }
+.remedial-box p { margin: 0; }
+
+.remedial-paid { color: #14573A; background: #E4F4EA; border-color: #7DBE9A; }
+.pay-form input[readonly] { background: #F1EEE4; }

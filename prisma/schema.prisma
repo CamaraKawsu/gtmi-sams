@@ -116,6 +116,7 @@ model Student {
   registrations    Registration[]
   transcriptIssues TranscriptIssue[]
   payments         Payment[]
+  remedialFees     RemedialFee[]
   scholarships     Scholarship[]
   emisProfile      EmisProfile?
   graduationRecord GraduationRecord?
@@ -351,6 +352,7 @@ model Registration {
   scores            Score[]
   attendanceRecords AttendanceRecord[]
   result            Result?
+  remedialFees      RemedialFee[]
 
   @@unique([studentId, offeringId])
   @@index([offeringId])
@@ -567,6 +569,30 @@ model Payment {
   feeStructure   FeeStructure @relation(fields: [feeStructureId], references: [id])
 
   @@index([studentId])
+}
+
+// A resit or repeat fee paid at the bank after a published fail (Rules and Regulations sections 12 and 13).
+// Kept apart from tuition so it never counts toward a student's course fee balance.
+model RemedialFee {
+  id         String    @id @default(uuid())
+  kind       String // RESIT | REPEAT_MODULE | REPEAT_COURSE
+  amount     Decimal   @db.Decimal(10, 2)
+  receiptNo  String?
+  branch     String?
+  paidAt     DateTime
+  bankRec    String?
+  recordedBy String
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
+
+  studentId      String
+  student        Student       @relation(fields: [studentId], references: [id])
+  // The failed module's registration; empty when the whole course is repeated.
+  registrationId String?
+  registration   Registration? @relation(fields: [registrationId], references: [id])
+
+  @@index([studentId])
+  @@index([registrationId])
 }
 
 // A sponsored student ("C/o GTMI", "C/o MOBSE" on the real fee sheet) has

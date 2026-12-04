@@ -200,6 +200,7 @@ async function buildFinanceWorkbook(data, { generatedBy = '', generatedAt = new 
     ['Total income received', k.totalIncome || 0, MONEY, 'application fees + tuition'],
     ['Application fees (D200)', k.applicationFeeTotal || 0, MONEY, `${k.applicationFeeCount || 0} verified`],
     ['Tuition received', k.tuitionTotal || 0, MONEY, `${k.tuitionCount || 0} payments`],
+    ['Resit and repeat fees', k.remedialTotal || 0, MONEY, `${k.remedialCount || 0} payments`],
     ['Average tuition payment', k.averagePayment || 0, MONEY],
     ['Largest single payment', k.largestPayment || 0, MONEY],
     ['First / last payment in period', k.firstPayment ? `${k.firstPayment}  to  ${k.lastPayment}` : '-', null],
@@ -232,23 +233,26 @@ async function buildFinanceWorkbook(data, { generatedBy = '', generatedAt = new 
     { header: 'Collection %', key: 'collectionRate', type: 'pct', formula: (rr) => `IF(C${rr}>0,ROUND(D${rr}/C${rr}*100,1),0)`, result: (x) => x.collectionRate },
     { header: 'Settled', key: 'settled', type: 'int' }, { header: 'Not settled', key: 'notSettled', type: 'int' },
     { header: 'Tuition in period', key: 'tuitionIncome', type: 'money' }, { header: 'D200 in period', key: 'applicationFeeIncome', type: 'money' },
-    { header: 'Total in period', key: 'income', type: 'money', formula: (rr) => `I${rr}+J${rr}`, result: (x) => x.income },
+    { header: 'Resit/repeat in period', key: 'remedialIncome', type: 'money' },
+    { header: 'Total in period', key: 'income', type: 'money', formula: (rr) => `I${rr}+J${rr}+K${rr}`, result: (x) => x.income },
   ];
-  const pt = table(d, r, progCols, data.byProgramme || [], { title: 'BY PROGRAMME', totals: ['students', 'expected', 'collected', 'outstanding', 'settled', 'notSettled', 'tuitionIncome', 'applicationFeeIncome', 'income'] });
+  const pt = table(d, r, progCols, data.byProgramme || [], { title: 'BY PROGRAMME', totals: ['students', 'expected', 'collected', 'outstanding', 'settled', 'notSettled', 'tuitionIncome', 'applicationFeeIncome', 'remedialIncome', 'income'] });
   if ((data.byProgramme || []).length) d.addConditionalFormatting({ ref: `F${pt.first}:F${pt.last}`, rules: [{ type: 'dataBar', cfvo: [{ type: 'num', value: 0 }, { type: 'num', value: 100 }], color: { argb: 'FF2FA37F' }, gradient: false }] });
   r = pt.next;
 
   const mt = table(d, r, [
     { header: 'Month', key: 'month' }, { header: 'D200 fees', key: 'applicationFees', type: 'money' }, { header: 'Tuition', key: 'tuition', type: 'money' },
-    { header: 'Total', key: 'total', type: 'money', formula: (rr) => `B${rr}+C${rr}`, result: (x) => x.total },
-  ], data.byMonth || [], { title: 'BY MONTH (income received)', totals: ['applicationFees', 'tuition', 'total'] });
-  if ((data.byMonth || []).length) d.addConditionalFormatting({ ref: `D${mt.first}:D${mt.last}`, rules: [{ type: 'dataBar', cfvo: [{ type: 'min' }, { type: 'max' }], color: { argb: 'FF1F7A63' }, gradient: false }] });
+    { header: 'Resit/repeat', key: 'remedial', type: 'money' },
+    { header: 'Total', key: 'total', type: 'money', formula: (rr) => `B${rr}+C${rr}+D${rr}`, result: (x) => x.total },
+  ], data.byMonth || [], { title: 'BY MONTH (income received)', totals: ['applicationFees', 'tuition', 'remedial', 'total'] });
+  if ((data.byMonth || []).length) d.addConditionalFormatting({ ref: `E${mt.first}:E${mt.last}`, rules: [{ type: 'dataBar', cfvo: [{ type: 'min' }, { type: 'max' }], color: { argb: 'FF1F7A63' }, gradient: false }] });
   r = mt.next;
 
   const bt = table(d, r, [
     { header: 'Bank', key: 'bank' }, { header: 'Payments', key: 'count', type: 'int' }, { header: 'D200 fees', key: 'applicationFees', type: 'money' },
-    { header: 'Tuition', key: 'tuition', type: 'money' }, { header: 'Total', key: 'total', type: 'money', formula: (rr) => `C${rr}+D${rr}`, result: (x) => x.total },
-  ], data.byBank || [], { title: 'BY BANK (to reconcile with bank statements)', totals: ['count', 'applicationFees', 'tuition', 'total'] });
+    { header: 'Tuition', key: 'tuition', type: 'money' }, { header: 'Resit/repeat', key: 'remedial', type: 'money' },
+    { header: 'Total', key: 'total', type: 'money', formula: (rr) => `C${rr}+D${rr}+E${rr}`, result: (x) => x.total },
+  ], data.byBank || [], { title: 'BY BANK (to reconcile with bank statements)', totals: ['count', 'applicationFees', 'tuition', 'remedial', 'total'] });
   r = bt.next + 1;
   d.getCell(r, 1).value = 'Prepared by: ____________________     Checked by: ____________________     Date: ______________';
   d.getCell(r, 1).font = { size: 10, color: { argb: GREY } };
@@ -315,6 +319,17 @@ async function buildFinanceWorkbook(data, { generatedBy = '', generatedAt = new 
     { header: 'Running total', key: 'run', type: 'money', formula: (rr) => `SUM(J$6:J${rr})`, result: (x) => x.run }, { header: 'Recorded by', key: 'recordedBy' },
   ], (() => { let run = 0; return tjRows.map((x) => { run += x.amount; return { ...x, run: Math.round(run * 100) / 100 }; }); })(), { totals: ['amount'] });
 
+  /* ---- Resit and repeat fees */
+  const rf = wb.addWorksheet('Resit and repeat fees', { views: [{ state: 'frozen', ySplit: 5 }] });
+  page(rf, { repeat: '5:5' }); setWidths(rf, [6, 13, 18, 24, 11, 14, 15, 30, 16, 20, 20, 13, 18]);
+  banner(rf, 13, 'RESIT AND REPEAT FEES (Rules and Regulations sections 12 and 13, paid at the bank)', sub);
+  table(rf, 5, [
+    { header: 'No.', key: 'no', type: 'int' }, { header: 'Date paid', key: 'date', type: 'date' }, { header: 'Matric no.', key: 'matric' }, { header: 'Student', key: 'name' },
+    { header: 'Programme', key: 'programme' }, { header: 'Class', key: 'class' }, { header: 'Fee type', key: 'kind' }, { header: 'Module', key: 'module' },
+    { header: 'Receipt no.', key: 'receiptNo' }, { header: 'Bank', key: 'bank' }, { header: 'Bank slip / reference', key: 'bankRef' },
+    { header: 'Amount (GMD)', key: 'amount', type: 'money' }, { header: 'Recorded by', key: 'recordedBy' },
+  ], (data.remedial || []).map((x, i) => ({ ...x, no: i + 1 })), { totals: ['amount'] });
+
   /* ---- Outstanding */
   const os = wb.addWorksheet('Outstanding', { views: [{ state: 'frozen', ySplit: 5 }] });
   page(os, { repeat: '5:5' }); setWidths(os, [6, 18, 26, 11, 14, 22, 12, 12, 12, 10, 14]);
@@ -360,13 +375,14 @@ async function buildFinanceWorkbook(data, { generatedBy = '', generatedAt = new 
   const ab = wb.addWorksheet('About this report', { views: [{ showGridLines: false }] });
   page(ab, { landscape: false }); ab.getColumn(1).width = 110;
   ['About this report', '',
-    'Sheets: Dashboard (key figures), All programmes and one sheet per programme (GTMI class fee sheet layout), D200 application fees, Tuition journal, Outstanding, Milestones.',
+    'Sheets: Dashboard (key figures), All programmes and one sheet per programme (GTMI class fee sheet layout), D200 application fees, Tuition journal, Resit and repeat fees, Outstanding, Milestones.',
     'Class fee sheets: columns A to R are the same as GTMI\'s own CTE, CIT and DIT sheets, so rows can be compared or pasted across. Columns S to X are extra (fee, matric number, programme, class, sponsor, second bank slip).',
     'Balance = fee - (first payment + later payments). Status: SETTLED when the balance is 0 or less; SPONSORED when a sponsor covers the balance; otherwise NOT SETTLED. These are live formulas.',
     'First payment fills AM. PAID, REC.NO, DATE PAID, BANK PAID and BANK RECEIPT. Later payments are added together in the second AM. PAID (shown as a sum) with their receipt numbers and banks joined by "/".',
     'DEBIT NOTE is left empty: the system does not issue debit notes. Type them in if the office still keeps them.',
     'Income in the period counts money received between the two dates. Position to date (expected, collected, outstanding, balances) always uses every payment up to today, as a class fee sheet does.',
     'Application fees (D200) are income only where the fee applies. CIT and DIT applicants continuing from GTMI pay no application fee and are not counted as income.',
+    'Resit and repeat fees are separate income and never count toward a student\'s course fee balance.',
     'Withdrawn students are left out of expected and outstanding figures. Every download of this workbook is recorded in the audit log.',
   ].forEach((t, i) => { const c = ab.getCell(i + 1, 1); c.value = t; c.alignment = { wrapText: true, vertical: 'top' }; c.font = { size: i === 0 ? 14 : 10, bold: i === 0, color: { argb: i === 0 ? NAVY : 'FF222222' } }; });
 

@@ -12,6 +12,7 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 const { writeAudit } = require('../lib/audit');
 const { computeFeeRow, computeDashboardSummary } = require('../lib/fee');
 const { fullName } = require('../lib/names');
+const { buildResultsByStudent, buildTranscriptData, remedialSummary } = require('../lib/transcript');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -120,6 +121,81 @@ router.get('/dashboard', requireRole('ADMIN'), async (req, res, next) => {
       summary: computeDashboardSummary(rows, feeStructure.amount),
       students: rows,
     });
+  } catch (err) { next(err); }
+});
+
+/**
+ * GET /api/fees/remedial?programmeId=... : students with a published fail that leads to a resit or repeat,
+ * what each owes (Rules and Regulations sections 12 and 13) and whether it has been paid.
+ */
+router.get('/remedial', requireRole('ADMIN'), async (req, res, next) => {
+  try {
+    const { programmeId } = req.query;
+    if (!programmeId) return res.status(400).json({ error: 'A programme must be specified.' });
+    const programme = await prisma.programme.findFirst({ where: { id: String(programmeId) }, select: { code: true } });
+    if (!programme) return res.status(404).json({ error: 'That programme was not found.' });
+
+    const results = (await buildResultsByStudent({ programmeCode: programme.code })).filter((r) => r.modules.some((m) => m.remedial));
+    const paid = results.length
+      ? await prisma.remedialFee.findMany({ where: { studentId: { in: results.map((r) => r.id) }, deletedAt: null } })
+      : [];
+    const rows = results.map((r) => {
+      const mine = paid.filter((p) => p.studentId === r.id);
+      const summary = remedialSummary(r.modules, mine);
+      return {
+        studentId: r.id, matricNumber: r.matricNumber, name: r.student,
+        ...summary,
+        items: summary.items.map((i) => {
+          const hit = mine.find((p) => p.kind === i.kind && (i.kind === 'REPEAT_COURSE' || p.registrationId === i.registrationId));
+          return { ...i, receiptNo: hit ? hit.receiptNo : null, paidAt: hit ? hit.paidAt : null };
+        }),
+      };
+    });
+    res.json({ programme: programme.code, students: rows });
+  } catch (err) { next(err); }
+});
+
+const remedialPaymentSchema = z.object({
+  studentId: z.string().uuid(),
+  kind: z.enum(['RESIT', 'REPEAT_MODULE', 'REPEAT_COURSE']),
+  registrationId: z.string().uuid().nullable().optional(),
+  amount: z.number().positive(),
+  branch: z.string().min(1).max(100),
+  paidAt: z.string().datetime(),
+  receiptNo: z.string().max(60).optional(),
+  bankRec: z.string().max(80).optional(),
+});
+
+/** Record a resit or repeat fee paid at the bank. It must match a published fail, be the exact fee, and not be paid twice. */
+router.post('/remedial-payments', requireRole('ADMIN'), async (req, res, next) => {
+  try {
+    const parsed = remedialPaymentSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Check the payment details.', details: parsed.error.flatten() });
+    const d = parsed.data;
+    if (d.kind !== 'REPEAT_COURSE' && !d.registrationId) return res.status(400).json({ error: 'Choose the module this fee is for.' });
+
+    const data = await buildTranscriptData(d.studentId);
+    if (!data) return res.status(404).json({ error: 'That student was not found.' });
+    const existing = await prisma.remedialFee.findMany({ where: { studentId: d.studentId, deletedAt: null }, select: { kind: true, registrationId: true } });
+    const summary = remedialSummary(data.modules, existing);
+    const item = summary && summary.items.find((i) => i.kind === d.kind && (d.kind === 'REPEAT_COURSE' || i.registrationId === d.registrationId));
+    if (!item) return res.status(400).json({ error: 'That student has no published result that needs this resit or repeat fee.' });
+    if (item.paid) return res.status(409).json({ error: 'This fee has already been recorded as paid.' });
+    if (Math.round(d.amount * 100) !== Math.round(item.fee * 100)) {
+      return res.status(400).json({ error: `The fee is D ${item.fee.toLocaleString('en-GB')}. It must be paid in full.` });
+    }
+
+    const created = await prisma.$transaction(async (tx) => {
+      const row = await tx.remedialFee.create({
+        data: {
+          studentId: d.studentId, kind: d.kind, registrationId: d.kind === 'REPEAT_COURSE' ? null : d.registrationId,
+          amount: d.amount, branch: d.branch, paidAt: new Date(d.paidAt), receiptNo: d.receiptNo || null, bankRec: d.bankRec || null, recordedBy: req.user.id,
+        },
+      });
+      await writeAudit(tx, { actorId: req.user.id, entityType: 'RemedialFee', entityId: row.id, action: 'CREATE', after: { kind: d.kind, amount: d.amount, studentId: d.studentId }, ip: req.ip });
+      return row;
+    });
+    res.status(201).json(created);
   } catch (err) { next(err); }
 });
 

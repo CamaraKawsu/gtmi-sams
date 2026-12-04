@@ -33,7 +33,7 @@ const sexOf = (g) => { const c = String(g || '').trim().charAt(0).toUpperCase();
 async function loadFinance(prisma, { from, to, programme } = {}) {
   const range = parseRange(from, to);
   const want = programme ? String(programme).toUpperCase() : '';
-  const [applicants, payments, students] = await Promise.all([
+  const [applicants, payments, remedialRows, students] = await Promise.all([
     prisma.applicant.findMany({
       where: { feeVerifiedAt: { gte: range.start, lte: range.end } },
       include: { programme: { select: { code: true, name: true } } },
@@ -42,6 +42,14 @@ async function loadFinance(prisma, { from, to, programme } = {}) {
     prisma.payment.findMany({
       where: { deletedAt: null, paidAt: { gte: range.start, lte: range.end } },
       include: { student: { include: { programme: { select: { code: true } }, cohort: { select: { code: true } } } } },
+      orderBy: { paidAt: 'asc' },
+    }),
+    prisma.remedialFee.findMany({
+      where: { deletedAt: null, paidAt: { gte: range.start, lte: range.end }, student: { NOT: { matricNumber: { startsWith: 'DEMO/' } } } },
+      include: {
+        student: { include: { programme: { select: { code: true } }, cohort: { select: { code: true } } } },
+        registration: { include: { offering: { include: { course: { select: { title: true } } } } } },
+      },
       orderBy: { paidAt: 'asc' },
     }),
     prisma.student.findMany({
@@ -77,13 +85,22 @@ async function loadFinance(prisma, { from, to, programme } = {}) {
   }));
 
   // ---- Tuition journal (chronological, in the period).
-  const recorders = [...new Set(payments.map((p) => p.recordedBy).filter(Boolean))];
+  const recorders = [...new Set([...payments, ...remedialRows].map((p) => p.recordedBy).filter(Boolean))];
   const users = recorders.length ? await prisma.user.findMany({ where: { id: { in: recorders } }, select: { id: true, fullName: true, email: true } }) : [];
   const userName = Object.fromEntries(users.map((u) => [u.id, u.fullName || u.email]));
   const tuition = payments.filter((p) => inProg(p.student.programme.code)).map((p) => ({
     date: p.paidAt, matric: p.student.matricNumber, name: fullName(p.student), programme: p.student.programme.code,
     class: p.student.cohort ? p.student.cohort.code : '', receiptNo: p.receiptNo || '', bank: p.branch || '', bankRef: p.bankRec || '',
     amount: money(p.amount), recordedBy: userName[p.recordedBy] || '',
+  }));
+
+  // ---- Resit and repeat fees (Rules and Regulations sections 12 and 13), kept apart from tuition.
+  const KIND_LABEL = { RESIT: 'Resit', REPEAT_MODULE: 'Repeat module', REPEAT_COURSE: 'Repeat course' };
+  const remedial = remedialRows.filter((p) => inProg(p.student.programme.code)).map((p) => ({
+    date: p.paidAt, matric: p.student.matricNumber, name: fullName(p.student), programme: p.student.programme.code,
+    class: p.student.cohort ? p.student.cohort.code : '', kind: KIND_LABEL[p.kind] || p.kind,
+    module: p.registration && p.registration.offering && p.registration.offering.course ? p.registration.offering.course.title : 'Whole course',
+    receiptNo: p.receiptNo || '', bank: p.branch || '', bankRef: p.bankRec || '', amount: money(p.amount), recordedBy: userName[p.recordedBy] || '',
   }));
 
   // ---- Student ledger: GTMI's class fee sheet, one row per student, cumulative over all payments to date.
@@ -123,15 +140,16 @@ async function loadFinance(prisma, { from, to, programme } = {}) {
   };
   const incomeIn = (code) => {
     const t = tuition.filter((r) => r.programme === code), a = applicationFees.filter((r) => r.programme === code);
-    return { tuition: sumBy(t, (r) => r.amount), applicationFees: sumBy(a, (r) => r.amount), payments: t.length, applications: a.length };
+    const rem = remedial.filter((r) => r.programme === code);
+    return { tuition: sumBy(t, (r) => r.amount), applicationFees: sumBy(a, (r) => r.amount), remedial: sumBy(rem, (r) => r.amount), payments: t.length, applications: a.length };
   };
-  const codes = [...new Set([...feed.map((r) => r.programme), ...tuition.map((r) => r.programme), ...applicationFees.map((r) => r.programme), ...ledger.map((r) => r.programme)])].sort();
+  const codes = [...new Set([...feed.map((r) => r.programme), ...tuition.map((r) => r.programme), ...remedial.map((r) => r.programme), ...applicationFees.map((r) => r.programme), ...ledger.map((r) => r.programme)])].sort();
   const names = {}; for (const r of ledger) names[r.programme] = r.programmeName;
   for (const a of applicants) names[a.programme.code] = names[a.programme.code] || a.programme.name || a.programme.code;
 
   const byProgramme = codes.map((code) => {
     const rows = feed.filter((r) => r.programme === code), inc = incomeIn(code), pos = position(rows);
-    return { code, name: names[code] || code, ...pos, tuitionIncome: inc.tuition, applicationFeeIncome: inc.applicationFees, income: money(inc.tuition + inc.applicationFees), payments: inc.payments, applications: inc.applications };
+    return { code, name: names[code] || code, ...pos, tuitionIncome: inc.tuition, applicationFeeIncome: inc.applicationFees, remedialIncome: inc.remedial, income: money(inc.tuition + inc.applicationFees + inc.remedial), payments: inc.payments, applications: inc.applications };
   });
   const classKeys = [...new Set(feed.map((r) => `${r.programme}|${r.class}`))].sort();
   const byClass = classKeys.map((k) => {
@@ -140,30 +158,32 @@ async function loadFinance(prisma, { from, to, programme } = {}) {
   });
 
   const byMonthMap = {};
-  const bump = (m, key, amt) => { byMonthMap[m] = byMonthMap[m] || { month: m, applicationFees: 0, tuition: 0 }; byMonthMap[m][key] = money(byMonthMap[m][key] + amt); };
+  const bump = (m, key, amt) => { byMonthMap[m] = byMonthMap[m] || { month: m, applicationFees: 0, tuition: 0, remedial: 0 }; byMonthMap[m][key] = money(byMonthMap[m][key] + amt); };
   for (const r of tuition) bump(new Date(r.date).toISOString().slice(0, 7), 'tuition', r.amount);
   for (const r of applicationFees) bump(new Date(r.date).toISOString().slice(0, 7), 'applicationFees', r.amount);
-  const byMonth = Object.values(byMonthMap).sort((a, b) => a.month.localeCompare(b.month)).map((m) => ({ ...m, total: money(m.applicationFees + m.tuition) }));
+  for (const r of remedial) bump(new Date(r.date).toISOString().slice(0, 7), 'remedial', r.amount);
+  const byMonth = Object.values(byMonthMap).sort((a, b) => a.month.localeCompare(b.month)).map((m) => ({ ...m, total: money(m.applicationFees + m.tuition + m.remedial) }));
 
   const bankMap = {};
   const bank = (raw, key, amt) => {
     const label = String(raw || '').trim() || 'Not recorded'; const k = label.toUpperCase();
-    bankMap[k] = bankMap[k] || { bank: label, applicationFees: 0, tuition: 0, count: 0 };
+    bankMap[k] = bankMap[k] || { bank: label, applicationFees: 0, tuition: 0, remedial: 0, count: 0 };
     bankMap[k][key] = money(bankMap[k][key] + amt); bankMap[k].count += 1;
   };
   for (const r of tuition) bank(r.bank, 'tuition', r.amount);
   for (const r of applicationFees) bank(r.bank, 'applicationFees', r.amount);
-  const byBank = Object.values(bankMap).map((b) => ({ ...b, total: money(b.applicationFees + b.tuition) })).sort((a, b) => b.total - a.total);
+  for (const r of remedial) bank(r.bank, 'remedial', r.amount);
+  const byBank = Object.values(bankMap).map((b) => ({ ...b, total: money(b.applicationFees + b.tuition + b.remedial) })).sort((a, b) => b.total - a.total);
 
   // ---- KPIs and milestones.
   const all = position(feed);
-  const appTotal = sumBy(applicationFees, (r) => r.amount), tuiTotal = sumBy(tuition, (r) => r.amount);
+  const appTotal = sumBy(applicationFees, (r) => r.amount), tuiTotal = sumBy(tuition, (r) => r.amount), remTotal = sumBy(remedial, (r) => r.amount);
   const admitted = applicationFees.filter((r) => r.outcome === 'Admitted').length;
   const debtors = feed.filter((r) => r.status === 'NOT SETTLED').sort((a, b) => b.balance - a.balance);
   const top = [...byProgramme].sort((a, b) => b.income - a.income)[0];
   const dates = tuition.map((r) => new Date(r.date).getTime()).filter(Boolean);
   const kpis = {
-    totalIncome: money(appTotal + tuiTotal), applicationFeeTotal: appTotal, applicationFeeCount: applicationFees.length, tuitionTotal: tuiTotal, tuitionCount: tuition.length,
+    totalIncome: money(appTotal + tuiTotal + remTotal), remedialTotal: remTotal, remedialCount: remedial.length, applicationFeeTotal: appTotal, applicationFeeCount: applicationFees.length, tuitionTotal: tuiTotal, tuitionCount: tuition.length,
     averagePayment: tuition.length ? money(tuiTotal / tuition.length) : 0, largestPayment: tuition.length ? Math.max(...tuition.map((r) => r.amount)) : 0,
     ...all,
     averagePaidPerStudent: all.students ? money(all.collected / all.students) : 0,
@@ -171,7 +191,7 @@ async function loadFinance(prisma, { from, to, programme } = {}) {
     largestBalance: debtors[0] ? { name: debtors[0].name, matric: debtors[0].matric, balance: debtors[0].balance } : null,
     paidInTwoOrMoreInstalments: feed.filter((r) => r.payments.length >= 2).length,
     feeVerified: applicationFees.length, admitted, admissionRate: pct(admitted, applicationFees.length), noFeeAdmissions: noFeeApplicants.length,
-    topProgramme: top && top.income > 0 ? { code: top.code, income: top.income, share: pct(top.income, money(appTotal + tuiTotal)) } : null,
+    topProgramme: top && top.income > 0 ? { code: top.code, income: top.income, share: pct(top.income, money(appTotal + tuiTotal + remTotal)) } : null,
     firstPayment: dates.length ? day(Math.min(...dates)) : '', lastPayment: dates.length ? day(Math.max(...dates)) : '',
   };
   const levels = [25, 50, 75, 100];
@@ -196,7 +216,7 @@ async function loadFinance(prisma, { from, to, programme } = {}) {
   return {
     range: { from: range.from, to: range.to }, programme: want, programmes: codes.map((c) => ({ code: c, name: names[c] || c })),
     summary, kpis, byProgramme, byClass, byMonth, byBank, milestones,
-    applicationFees, tuition, ledger, balances: ledger,
+    applicationFees, tuition, remedial, ledger, balances: ledger,
   };
 }
 

@@ -54,7 +54,7 @@ const entryFor = (code) => ENTRY[code] || null;
 
 /** Who pays the application (admission) fee: new students to these programmes, and anyone who studied
  *  the previous programme at another school. CIT and DIT students continuing from GTMI do not pay it. */
-const ADMISSION_FEE_PROGRAMMES = ['CTE', 'ITE', 'CCNA', 'GRD', 'CYS', 'VED', 'MMD'];
+const ADMISSION_FEE_PROGRAMMES = ['CTE', 'ITE', 'CCNA', 'GRD', 'CYS', 'VED', 'MMD', 'FSW', 'CHM'];
 const admissionFeeRequired = (code, priorStudy) => ADMISSION_FEE_PROGRAMMES.includes(code) || priorStudy === 'ELSEWHERE';
 
 /** Application fee: D200, non-refundable, paid first when the application is started (see admissionFeeRequired). */
@@ -105,7 +105,44 @@ const PUBLIC_RULES = {
   communicatedAtOrientation: 'The rest, including your timetable, instructors, lab procedures and contacts, will be explained at the orientation session.',
 };
 
+/**
+ * Rules and Regulations sections 12 and 13, as GTMI applies them:
+ *  - 66 to 79: resit examination, D500.
+ *  - 0 to 65 (whole marks): repeat. CIT and DIT repeat the module (D1,000);
+ *    CTE, VED, GRD, MMD and CYS repeat the whole course by readmission and pay the full course fee again.
+ * Cisco programmes (ITE, CCNA) are marked inside Cisco's own system, so they are not flagged here.
+ */
+const RESIT_FEE = 500;
+const REPEAT_MODULE_FEE = 1000;
+const REPEAT_WHOLE_COURSE = ['CTE', 'VED', 'GRD', 'MMD', 'CYS']; // repeat the whole course by readmission
+const NO_REMEDIAL = ['ITE', 'CCNA'];
+const REMEDIAL = [
+  { from: 66, to: 79, decision: 'Resit eligible', action: 'Resit examination', fee: RESIT_FEE },
+  { from: 0, to: 65, decision: 'Repeat required', action: 'Re-register and repeat', fee: REPEAT_MODULE_FEE },
+];
+const MISSION = 'GTMI is committed to provide relevant, high quality, affordable and cost-effective education and training to The Gambia and the sub-region for an efficient and effective human resource base critical to meaningful development.';
+const VISION = 'To be a Centre of Excellence, in the provision of quality education and training in Engineering, Technology and Business Studies.';
+/**
+ * What a failed module leads to. Returns null when the module is passed (80+) or the programme is not marked at GTMI.
+ * { kind: 'RESIT'|'REPEAT_MODULE'|'REPEAT_COURSE', label, fee, action }
+ * @param {number} score module total (rounded to a whole mark)
+ * @param {string} programmeCode e.g. 'CTE'
+ * @param {number} [courseFee] the programme's full fee, used when the whole course must be repeated
+ */
+function remedialFor(score, programmeCode, courseFee) {
+  const n = Math.round(Number(score));
+  if (!Number.isFinite(n) || n >= 80) return null;
+  const code = String(programmeCode || '').toUpperCase();
+  if (NO_REMEDIAL.includes(code)) return null;
+  if (n >= 66) return { kind: 'RESIT', label: 'RESIT', fee: RESIT_FEE, action: 'Sit a resit examination' };
+  if (REPEAT_WHOLE_COURSE.includes(code)) {
+    return { kind: 'REPEAT_COURSE', label: 'REPEAT COURSE', fee: Number(courseFee) > 0 ? Number(courseFee) : 3500, action: 'Repeat the whole course by readmission and pay the full course fee again' };
+  }
+  return { kind: 'REPEAT_MODULE', label: 'REPEAT', fee: REPEAT_MODULE_FEE, action: 'Re-register and repeat this module' };
+}
+
 module.exports = {
+  REMEDIAL, RESIT_FEE, REPEAT_MODULE_FEE, MISSION, VISION, remedialFor,
   BANK_ACCOUNTS, APPLICATION_FEE, ENTRY, entryFor, admissionFeeRequired, CONTACT, SIGNATORIES, MIN_PAYMENT_PERCENT, FINAL_PAYMENT_MONTHS_BEFORE_END, DEFERRAL_TIERS, ORIENTATION_PROGRAMMES,
   orientationRequired, uniformRequired, UNIFORM_PROGRAMMES, finalPaymentDue, PUBLIC_RULES,
 };

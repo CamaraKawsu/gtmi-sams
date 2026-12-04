@@ -465,6 +465,38 @@ function renderVisitCards(c) {
       <article class="visit-card reach"><span class="vc-badge">Contact</span><h4>Call or write</h4><div class="vc-links">${reach}</div></article>
     </div>`;
   box.hidden = false;
+  renderFindUs(box, c);
+}
+
+// "How to find us": a map that loads only when tapped (no Google request until then) plus directions links.
+function renderFindUs(box, c) {
+  const list = (c.campuses || []).filter((k) => k.address);
+  if (!list.length) return;
+  const q = (k) => `${k.name.replace(/\s*\(main campus\)/i, '')}, ${k.address}`.replace(/\s+/g, ' ');
+  const old = box.querySelector('#find-us'); if (old) old.remove();
+  const sec = document.createElement('section');
+  sec.id = 'find-us'; sec.className = 'find-us';
+  sec.innerHTML = `<h3 class="visit-title">Finding us</h3>
+    <div class="fu-tabs" role="tablist">${list.map((k, i) => `<button type="button" role="tab" class="fu-tab${i ? '' : ' on'}" data-i="${i}">${escapeHtml(k.name.replace(/\s*\(main campus\)/i, ''))}</button>`).join('')}</div>
+    <div class="fu-body"><div class="fu-map" id="fu-map"></div>
+      <div class="fu-side"><p class="fu-addr" id="fu-addr"></p>
+        <a class="btn-primary fu-dir" id="fu-dir" target="_blank" rel="noopener">Get directions</a>
+        <p class="field-hint">Opens Google Maps with GTMI as the destination. If the pin is not exact, call the campus on the number shown and we will guide you.</p></div></div>`;
+  box.appendChild(sec);
+  let cur = 0;
+  const show = (i) => {
+    cur = i; const k = list[i];
+    sec.querySelectorAll('.fu-tab').forEach((b, j) => b.classList.toggle('on', j === i));
+    sec.querySelector('#fu-addr').textContent = k.address;
+    sec.querySelector('#fu-dir').href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q(k))}`;
+    const m = sec.querySelector('#fu-map');
+    m.innerHTML = `<button type="button" class="fu-load">Show map<small>Loads Google Maps</small></button>`;
+    m.querySelector('.fu-load').addEventListener('click', () => {
+      m.innerHTML = `<iframe title="Map of ${escapeHtml(k.name)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(q(k))}&output=embed"></iframe>`;
+    });
+  };
+  sec.querySelectorAll('.fu-tab').forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.i))));
+  show(0);
 }
 
 // ---- Live intake strip: classes opening now ----

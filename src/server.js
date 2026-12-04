@@ -41,7 +41,12 @@ const feeRoutes = require('./routes/fees');
 
 const app = express();
 
-app.use(helmet());
+// Same default policy as helmet, plus permission to show a Google Maps frame (loaded only when a visitor taps "Show map").
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: { ...helmet.contentSecurityPolicy.getDefaultDirectives(), 'frame-src': ["'self'", 'https://www.google.com', 'https://maps.google.com'] },
+  },
+}));
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173', credentials: true }));
 // Receipts are photos sent as base64, so that one route accepts a larger body.
 app.use(['/api/public/receipt', '/api/public/document'], express.json({ limit: '3mb' }));

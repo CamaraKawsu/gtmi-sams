@@ -2,6 +2,7 @@ const express = require('express');
 const prisma = require('../lib/prisma');
 const { requireAuth, requireRole } = require('../middleware/auth');
 
+const { placesFor } = require('../lib/geo');
 const router = express.Router();
 router.use(requireAuth, requireRole('ADMIN'));
 
@@ -57,6 +58,9 @@ router.get('/access', async (req, res, next) => {
       byUser.set(r.actor.id, u);
     }
     const users = [...byUser.values()].sort((a, b) => new Date(b.lastSignIn || 0) - new Date(a.lastSignIn || 0));
+    const places = await placesFor([...events.map((e) => e.ip), ...users.map((u) => u.lastIp)]);
+    for (const e of events) e.place = places[e.ip] || null;
+    for (const u of users) u.lastPlace = places[u.lastIp] || null;
     const dayAgo = Date.now() - 86400000;
     res.json({
       summary: { signInsLast24h: rows.filter((r) => r.action === 'LOGIN' && r.createdAt.getTime() > dayAgo).length, failedLast24h: rows.filter((r) => r.action === 'LOGIN_FAILED' && r.createdAt.getTime() > dayAgo).length, people: users.length },

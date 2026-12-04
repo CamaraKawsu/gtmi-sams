@@ -40,3 +40,6 @@ Checked with axe-core against WCAG 2.1 A and AA on the public page (desktop and 
 ## Access history
 
 Administrators can see who has signed in (Access history in the sidebar): person, time, result (signed in or failed), IP address and a short device label such as "Chrome on Windows". It is built from the audit log's sign-in entries. The full browser string is not stored. Only people who sign in are recorded; visitors to the public pages are not tracked by the application. IP addresses are kept to detect misuse and are visible to administrators only.
+
+## Sign-in location (Access history)
+When an admin opens Access history, the IP addresses shown are looked up (once each, cached) with the free ipwho.is service over HTTPS to show an approximate town and country. Only the IP address is sent, never a name or email. Nothing is looked up at sign-in. VPNs and mobile networks can give a wrong place, so it is a hint, not proof. Set `GEO_LOOKUP=off` in Render to disable it.
