@@ -595,3 +595,16 @@ document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () 
   const img = document.getElementById('tx-img'); img.src = t.dataset.img; img.alt = t.dataset.alt;
 }));
 document.getElementById('years-since').textContent = String(new Date().getFullYear() - 1991);
+
+
+// ---- Footer: year and social links ----
+// Put GTMI's verified account addresses here. A link shows only once its address is filled in,
+// so no visitor ever lands on a wrong or unclaimed page.
+const SOCIAL_LINKS = { Facebook: '', Instagram: '', WhatsApp: '', LinkedIn: '', YouTube: '', TikTok: '' };
+(function footerExtras() {
+  const y = document.getElementById('f-year'); if (y) y.textContent = new Date().getFullYear();
+  const box = document.getElementById('f-social'); if (!box) return;
+  const links = Object.entries(SOCIAL_LINKS).filter(([, u]) => /^https:\/\//.test(u));
+  box.innerHTML = links.map(([n, u]) => `<a href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer">${escapeHtml(n)}</a>`).join('');
+  box.hidden = !links.length;
+})();
