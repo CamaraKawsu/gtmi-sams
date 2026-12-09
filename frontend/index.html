@@ -8,29 +8,46 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <meta name="referrer" content="no-referrer" />
-<link rel="stylesheet" href="css/style.css?v=31" />
+<link rel="stylesheet" href="css/style.css?v=34" />
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <!-- ===== LOGIN SCREEN ===== -->
   <div id="login-screen" class="login-screen">
-    <main class="login-card" id="main-content">
-      <div class="login-mark">GTMI SAMS</div>
-      <h1>Sign in to GTMI SAMS</h1>
-      <p class="login-sub">Enter your credentials to continue.</p>
-      <form id="login-form">
-        <label for="email">Email</label>
-        <input type="email" id="email" name="email" autocomplete="username" required />
+    <div class="login-shell">
+      <aside class="login-hero" aria-label="About GTMI SAMS">
+        <div class="hero-brand"><img class="hero-logo" src="img/gtmi-logo.png" alt="GTMI logo" width="88" height="46"><span>Gambia Telecommunications &amp; Multimedia Institute<small>Centre of Excellence for Professional Skills Development</small></span></div>
+        <div class="hero-body">
+          <p class="hero-kicker">Smart Academic Management System</p>
+          <h2>Everything about your studies, in one secure place.</h2>
+          <ul class="hero-points">
+            <li><span aria-hidden="true">&#10003;</span> Results, attendance and transcripts the moment they are published</li>
+            <li><span aria-hidden="true">&#10003;</span> Clear fees and balances, paid safely at the bank</li>
+            <li><span aria-hidden="true">&#10003;</span> Classes, instructors and timetables at a glance</li>
+          </ul>
+        </div>
+        <div class="hero-foot"><span>Since 1991</span><span>NAQAA accredited</span><span>Kanifing &amp; Basse</span></div>
+        <p class="hero-contact">Kanifing North, The Gambia &middot; +220 439 5776 &middot; info@gtmi.edu.gm</p>
+      </aside>
+      <main class="login-card" id="main-content">
+        <div class="login-mark">GTMI SAMS</div>
+        <h1>Welcome back</h1>
+        <p class="login-sub">Sign in to continue to your account.</p>
+        <form id="login-form">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" autocomplete="username" placeholder="you@example.com" required />
 
-        <label for="password">Password</label>
-        <input type="password" id="password" name="password" autocomplete="current-password" required />
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" autocomplete="current-password" placeholder="Your password" required />
 
-        <button type="submit" id="login-btn">Sign in</button>
-        <p id="login-error" class="error-text" hidden></p>
-      </form>
-      <p class="login-apply-link">New applicant? <a href="apply.html">Browse programmes and apply here</a>.</p>
-    </main>
+          <button type="submit" id="login-btn">Sign in</button>
+          <p id="login-error" class="error-text" hidden></p>
+        </form>
+        <p class="login-apply-link">New applicant? <a href="apply.html">Browse programmes and apply here</a>.</p>
+        <p class="login-secure"><span aria-hidden="true">&#128274;</span> Secure sign-in. You are signed out automatically after 30 minutes of inactivity.</p>
+      </main>
+    </div>
   </div>
 
   <!-- ===== STAFF APP SHELL (Admin / Lecturer) ===== -->
