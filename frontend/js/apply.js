@@ -98,7 +98,7 @@ function programmeCard(p) {
   <article class="prog-card" data-code="${escapeHtml(p.code)}">
     ${progIcon(p.code, 'prog-watermark')}
     ${p.levelLabel ? `<div class="level-tag">${levelSteps(p.level)}${escapeHtml(p.levelLabel)}</div>` : ''}
-    <div class="prog-head">${progIcon(p.code, 'prog-badge')}<span class="prog-code">${escapeHtml(p.code)}</span></div>
+    <div class="prog-head">${/^(ITE|CCNA)$/.test(p.code) ? '<img class="prog-badge prog-badge-logo" src="img/cisco-networking-academy.png" alt="Cisco Networking Academy" width="54" height="54">' : progIcon(p.code, 'prog-badge')}<span class="prog-code">${escapeHtml(p.code)}</span></div>
     <h3 class="prog-name">${escapeHtml(p.name)}</h3>
     ${p.tagline ? `<p class="prog-tagline">${escapeHtml(p.tagline)}</p>` : ''}
     <div class="chips">${meta.map((m) => `<span class="chip">${escapeHtml(m)}</span>`).join('')}</div>
