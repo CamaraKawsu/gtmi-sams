@@ -65,7 +65,7 @@ function programmeCard(p) {
       : `${(p.modules || []).length} module${(p.modules || []).length === 1 ? '' : 's'}`,
   ];
   return `
-  <article class="prog-card">
+  <article class="prog-card" data-code="${escapeHtml(p.code)}">
     ${p.levelLabel ? `<div class="level-tag">${escapeHtml(p.levelLabel)}</div>` : ''}
     <div class="prog-head"><span class="prog-code">${escapeHtml(p.code)}</span></div>
     <h3 class="prog-name">${escapeHtml(p.name)}</h3>

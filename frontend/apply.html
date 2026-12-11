@@ -618,6 +618,37 @@ footer .social { max-width: 980px; margin: 18px auto 0; display: flex; gap: 8px;
 footer .social a { border: 1px solid #3A4B72; border-radius: 999px; padding: 6px 14px; font-size: 13px; text-decoration: none; color: #fff; }
 footer .social a:hover { background: #24345A; }
 footer .legal { max-width: 980px; margin: 18px auto 0; padding-top: 14px; border-top: 1px solid #2E3E62; display: flex; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; font-size: 12.5px; }
+
+/* ===== 2026 refresh: colourful, accessible ===== */
+:root { --indigo: #4338CA; --rose: #BE123C; --ink: #0F1B3D; }
+.prog-card { --acc: #0E7C6B; --acc-soft: #E3F5F0; border-radius: 16px; border: 1px solid #E3E7F0; border-top: 5px solid var(--acc); box-shadow: 0 1px 2px rgba(15,27,61,.06), 0 8px 22px rgba(15,27,61,.07); background: linear-gradient(180deg, var(--acc-soft) 0, #fff 120px); }
+.prog-card:hover { box-shadow: 0 2px 4px rgba(15,27,61,.08), 0 18px 38px rgba(15,27,61,.15); transform: translateY(-4px); }
+.prog-card .prog-code { background: var(--acc); border-radius: 999px; padding: 4px 12px; }
+.prog-card .prog-fee { color: var(--acc); font-weight: 700; font-size: 17px; }
+.prog-card[data-code="CTE"] { --acc: #0E7C6B; --acc-soft: #E3F5F0; }
+.prog-card[data-code="CIT"] { --acc: #1D4ED8; --acc-soft: #E7EEFD; }
+.prog-card[data-code="DIT"] { --acc: #6D28D9; --acc-soft: #F0E9FC; }
+.prog-card[data-code="ITE"] { --acc: #0369A1; --acc-soft: #E2F2FA; }
+.prog-card[data-code="CCNA"] { --acc: #075985; --acc-soft: #DFEEF6; }
+.prog-card[data-code="VED"] { --acc: #BE123C; --acc-soft: #FDE8EE; }
+.prog-card[data-code="GRD"] { --acc: #B45309; --acc-soft: #FDF0DC; }
+.prog-card[data-code="MMD"] { --acc: #A21CAF; --acc-soft: #F8E8FA; }
+.prog-card[data-code="CYS"] { --acc: #334155; --acc-soft: #E8ECF2; }
+.prog-card[data-code="FSW"] { --acc: #4338CA; --acc-soft: #ECEBFC; }
+.prog-card[data-code="CHM"] { --acc: #C2410C; --acc-soft: #FDEBDD; }
+.hero { background: radial-gradient(900px 460px at 12% -10%, rgba(14,124,107,.6), transparent 60%), radial-gradient(700px 420px at 92% 0%, rgba(67,56,202,.45), transparent 60%), radial-gradient(600px 400px at 70% 110%, rgba(190,18,60,.25), transparent 60%), linear-gradient(135deg, #0C1631 0%, #1A2B5E 100%); }
+.btn-hero { background: linear-gradient(135deg, #fff, #E3F5F0); color: #0F1B3D; border-radius: 12px; font-weight: 700; }
+.btn-hero-ghost { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.6); }
+.topbar { background: rgba(15,27,61,.94); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 50; }
+.topbar nav a.nav-cta { background: linear-gradient(135deg, #0E7C6B, #0B5E51); border-radius: 999px; padding: 8px 18px; }
+.stats li { border-radius: 16px; border-top: 4px solid #0E7C6B; }
+.stats li:nth-child(4n+2) { border-top-color: #4338CA; }
+.stats li:nth-child(4n+3) { border-top-color: #B45309; }
+.stats li:nth-child(4n+4) { border-top-color: #BE123C; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid #4338CA; outline-offset: 3px; border-radius: 6px; }
+.topbar a:focus-visible, .hero a:focus-visible, footer a:focus-visible { outline-color: #A5F3DC; }
+details.fold { border-radius: 14px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } .prog-card:hover { transform: none; } }
 </style>
 </head>
 <body>
@@ -1122,6 +1153,6 @@ footer .legal { max-width: 980px; margin: 18px auto 0; padding-top: 14px; border
   <div class="legal"><span>&copy; <span id="f-year">2026</span> Gambia Telecommunications and Multimedia Institute. All rights reserved.</span><span class="credit">Built by Kawsu Camara, UTG BSc Computer Science</span></div>
 </footer>
 
-<script src="js/apply.js?v=56"></script>
+<script src="js/apply.js?v=57"></script>
 </body>
 </html>
