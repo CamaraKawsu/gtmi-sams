@@ -606,7 +606,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .fu-map { min-height: 300px; border-radius: 14px; overflow: hidden; background: #eef2f7; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
 .fu-map iframe { width: 100%; height: 340px; border: 0; display: block; }
 .fu-load { border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; padding: 24px; display: flex; flex-direction: column; gap: 4px; align-items: center; color: inherit; }
-.fu-load small { font-weight: 400; opacity: .7; }
+.fu-load small { font-weight: 400; color: #3B4660; }
 .fu-addr { font-weight: 600; margin: 0 0 12px; }
 .fu-dir { display: inline-block; text-decoration: none; }
 @media (max-width: 720px) { .fu-body { grid-template-columns: 1fr; } .fu-map iframe { height: 280px; } }
@@ -655,6 +655,32 @@ footer .foot-motto { font-family: var(--font-serif); font-size: clamp(17px, 2.6v
 footer .foot-centre { text-transform: uppercase; letter-spacing: .16em; font-size: 12px; font-weight: 600; color: #9FD4C4; margin: 0; }
 footer .cols { max-width: 1100px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 24px 28px; }
 footer .foot-top, footer .warn, footer .legal, footer .social { max-width: 1100px; }
+.prog-card { overflow: hidden; }
+.prog-card > *:not(.prog-watermark) { position: relative; z-index: 1; }
+.prog-watermark { position: absolute !important; right: -22px; bottom: 30px; width: 190px; height: 190px; color: var(--acc); opacity: .09; stroke-width: 1.1; pointer-events: none; z-index: 0; }
+.prog-badge { flex: none; width: 44px; height: 44px; padding: 10px; border-radius: 14px; color: #fff; background: var(--acc); box-shadow: 0 6px 14px rgba(15,27,61,.22); }
+.prog-head { gap: 10px; }
+@media (forced-colors: active) { .prog-watermark { display: none; } }
+/* Bank cards: approximate brand colours (accent bar, tint, monogram). Add official logos in img/banks/ to show them. */
+.bank { --bc: #0F1B3D; --bt: #EEF1F8; position: relative; overflow: hidden; border-radius: 16px !important; border: 1px solid #E3E7F0; border-left: 6px solid var(--bc) !important; background: linear-gradient(135deg, var(--bt) 0%, #fff 70%) !important; box-shadow: 0 1px 2px rgba(15,27,61,.06), 0 8px 20px rgba(15,27,61,.06); }
+.bank[data-bank="gtb"] { --bc: #C2410C; --bt: #FDEBDD; }
+.bank[data-bank="tbl"] { --bc: #0F766E; --bt: #E0F4F1; }
+.bank[data-bank="ecobank"] { --bc: #0369A1; --bt: #E2F2FA; }
+.bank[data-bank="access"] { --bc: #B45309; --bt: #FDF0DC; }
+.bank > * { position: relative; z-index: 1; }
+.bank-mono { position: absolute !important; right: 12px; top: 10px; z-index: 0 !important; font-family: var(--font-serif); font-weight: 800; font-size: 54px; line-height: 1; color: var(--bc); opacity: .12; letter-spacing: -.02em; pointer-events: none; }
+.bank-logo { position: absolute !important; right: 14px; top: 12px; max-width: 96px; max-height: 40px; z-index: 1; }
+.bank small { color: #3B4660 !important; font-weight: 600; font-size: 13px !important; }
+.bank-branch { display: block; font-size: 12.5px; color: #586174; }
+.bank .num { color: var(--bc) !important; letter-spacing: .04em; }
+.bank .btn-copy { border-color: var(--bc); color: var(--bc); font-weight: 600; border-radius: 9px; min-height: 40px; background: #fff; }
+.bank .btn-copy:hover { background: var(--bc); color: #fff; }
+@media (min-width: 700px) { footer .legal span { white-space: nowrap; } }
+footer .cols a { display: inline-block; padding: 5px 0; min-height: 24px; }
+.banks { grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); }
+.bank .num { font-size: 18px !important; }
+.bank-logo { position: static !important; display: block; height: 54px; width: auto; max-width: 100%; object-fit: contain; background: #fff; border: 1px solid #E3E7F0; border-radius: 10px; padding: 4px 10px; margin-bottom: 12px; }
+.bank[data-bank="gtb"] .bank-logo { padding: 0; width: 54px; border: 0; border-radius: 8px; }
 </style>
 </head>
 <body>
@@ -1166,6 +1192,6 @@ footer .foot-top, footer .warn, footer .legal, footer .social { max-width: 1100p
   <div class="legal"><span>&copy; <span id="f-year">2026</span> Gambia Telecommunications and Multimedia Institute. All rights reserved.</span><span class="credit">Built by Kawsu Camara, UTG BSc Computer Science</span></div>
 </footer>
 
-<script src="js/apply.js?v=58"></script>
+<script src="js/apply.js?v=63"></script>
 </body>
 </html>

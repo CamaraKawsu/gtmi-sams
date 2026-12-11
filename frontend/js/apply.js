@@ -57,6 +57,25 @@ function curriculumBlock(p) {
       </ul></details>`;
 }
 
+// Simple line icons (original artwork) for each programme card: a badge next to the code and a faint watermark.
+const PROG_ICONS = {
+  CTE: '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>',
+  CIT: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  DIT: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
+  ITE: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  CCNA: '<circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/><path d="M12 7.2v4.3M12 11.5L5.8 17M12 11.5l6.2 5.5"/>',
+  VED: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>',
+  GRD: '<path d="M12 3l7 8-7 10-7-10z"/><circle cx="12" cy="11" r="1.6"/><path d="M12 12.6V21"/>',
+  MMD: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M10 9l5 3-5 3z"/>',
+  CYS: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
+  FSW: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5M3 16.5l9 5 9-5"/>',
+  CHM: '<path d="M14.7 6.3a4 4 0 0 0-5 5L3.5 17.5a2 2 0 0 0 3 3l6.2-6.2a4 4 0 0 0 5-5l-2.4 2.4-2.1-.6-.6-2.1z"/>',
+};
+const PROG_ICON_DEFAULT = '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>';
+function progIcon(code, cls) {
+  return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${PROG_ICONS[code] || PROG_ICON_DEFAULT}</svg>`;
+}
+
 function programmeCard(p) {
   const meta = [
     p.durationMonths ? `${p.durationMonths} months` : 'Duration on request',
@@ -66,8 +85,9 @@ function programmeCard(p) {
   ];
   return `
   <article class="prog-card" data-code="${escapeHtml(p.code)}">
+    ${progIcon(p.code, 'prog-watermark')}
     ${p.levelLabel ? `<div class="level-tag">${escapeHtml(p.levelLabel)}</div>` : ''}
-    <div class="prog-head"><span class="prog-code">${escapeHtml(p.code)}</span></div>
+    <div class="prog-head">${progIcon(p.code, 'prog-badge')}<span class="prog-code">${escapeHtml(p.code)}</span></div>
     <h3 class="prog-name">${escapeHtml(p.name)}</h3>
     ${p.tagline ? `<p class="prog-tagline">${escapeHtml(p.tagline)}</p>` : ''}
     <div class="chips">${meta.map((m) => `<span class="chip">${escapeHtml(m)}</span>`).join('')}</div>
@@ -407,9 +427,16 @@ async function loadRules() {
 
 
 // ---- Bank accounts, contact details ----
+const BANK_LOGOS = { gtb: 'img/banks/gtb.png', tbl: 'img/banks/tbl.png', ecobank: 'img/banks/ecobank.png', access: 'img/banks/access.png' };
+function bankKey(n) { const t = String(n).toLowerCase(); return /gtb|guarantee/.test(t) ? 'gtb' : /trust/.test(t) ? 'tbl' : /eco/.test(t) ? 'ecobank' : /access/.test(t) ? 'access' : 'bank'; }
+function bankMono(n) { const m = { gtb: 'GTB', tbl: 'TBL', ecobank: 'eco', access: 'A', bank: '$' }; return m[bankKey(n)]; }
 function fillContactAndBanks(d) {
   const banks = d.bankAccounts || [];
-  document.getElementById('banks').innerHTML = banks.map((b) => `<div class="bank"><small>${escapeHtml(b.bank)}</small><div class="num">${escapeHtml(b.number)}</div><button type="button" class="btn-copy" data-copy="${escapeHtml(b.number)}">Copy number</button></div>`).join('');
+  document.getElementById('banks').innerHTML = banks.map((b) => {
+    const k = bankKey(b.bank);
+    // Official logos: add the image files to frontend/img/banks/ and list them in BANK_LOGOS below.
+    return `<div class="bank" data-bank="${k}">${BANK_LOGOS[k] ? `<img class="bank-logo" src="${BANK_LOGOS[k]}" alt="${escapeHtml(b.bank)} logo" width="120" height="46">` : `<span class="bank-mono" aria-hidden="true">${escapeHtml(bankMono(b.bank))}</span>`}<small>${escapeHtml(b.bank)}</small>${b.branch ? `<span class="bank-branch">${escapeHtml(b.branch)}</span>` : ''}<div class="num">${escapeHtml(b.number)}</div><button type="button" class="btn-copy" data-copy="${escapeHtml(b.number)}" aria-label="Copy ${escapeHtml(b.bank)} account number">Copy number</button></div>`;
+  }).join('');
   ['apply-paymentBank', 'apply-feeBank'].forEach((id) => { document.getElementById(id).innerHTML = '<option value="">Select the bank</option>' + banks.map((b) => `<option value="${escapeHtml(b.bank)}">${escapeHtml(b.bank)}</option>`).join(''); });
   document.querySelectorAll('.btn-copy').forEach((btn) => btn.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = 'Copied'; } catch { btn.textContent = btn.dataset.copy; }
