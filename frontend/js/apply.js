@@ -73,7 +73,18 @@ const PROG_ICONS = {
 };
 const PROG_ICON_DEFAULT = '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>';
 function progIcon(code, cls) {
-  return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${PROG_ICONS[code] || PROG_ICON_DEFAULT}</svg>`;
+  const g = PROG_ICONS[code] || PROG_ICON_DEFAULT;
+  if (cls === 'prog-watermark') {
+    // Centre emblem: dotted ring, solid ring and the programme icon in the middle.
+    return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11.4" stroke-dasharray=".2 1.1"/><circle cx="12" cy="12" r="9.3"/><circle cx="12" cy="12" r="7.2" fill="currentColor" fill-opacity=".10" stroke="none"/><g transform="translate(6.6 6.6) scale(.45)" stroke-width="1.5">${g}</g></svg>`;
+  }
+  return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${g}</svg>`;
+}
+
+// Three rising bars showing where a programme sits on the CTE > CIT > DIT pathway.
+function levelSteps(level) {
+  if (!level) return '';
+  return `<span class="level-steps" role="img" aria-label="Level ${level} of 3">${[1, 2, 3].map((n) => `<i class="${n <= level ? 'on' : ''}" style="height:${6 + n * 4}px"></i>`).join('')}</span>`;
 }
 
 function programmeCard(p) {
@@ -86,7 +97,7 @@ function programmeCard(p) {
   return `
   <article class="prog-card" data-code="${escapeHtml(p.code)}">
     ${progIcon(p.code, 'prog-watermark')}
-    ${p.levelLabel ? `<div class="level-tag">${escapeHtml(p.levelLabel)}</div>` : ''}
+    ${p.levelLabel ? `<div class="level-tag">${levelSteps(p.level)}${escapeHtml(p.levelLabel)}</div>` : ''}
     <div class="prog-head">${progIcon(p.code, 'prog-badge')}<span class="prog-code">${escapeHtml(p.code)}</span></div>
     <h3 class="prog-name">${escapeHtml(p.name)}</h3>
     ${p.tagline ? `<p class="prog-tagline">${escapeHtml(p.tagline)}</p>` : ''}
