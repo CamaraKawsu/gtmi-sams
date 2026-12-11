@@ -154,6 +154,7 @@ function getProgrammeCode(row) {
 }
 
 // ---------- Login ----------
+{ const y = document.getElementById('login-year'); if (y) y.textContent = new Date().getFullYear(); }
 el('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = el('email').value.trim();

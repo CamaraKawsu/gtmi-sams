@@ -649,6 +649,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .topbar a:focus-visible, .hero a:focus-visible, footer a:focus-visible { outline-color: #A5F3DC; }
 details.fold { border-radius: 14px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } .prog-card:hover { transform: none; } }
+footer .foot-top { max-width: 980px; margin: 0 auto 26px; padding-bottom: 24px; border-bottom: 1px solid #2E3E62; text-align: center; }
+footer .foot-logo { display: block; margin: 0 auto 12px; height: auto; border-radius: 50%; }
+footer .foot-motto { font-family: var(--font-serif); font-size: clamp(17px, 2.6vw, 22px); line-height: 1.4; color: #fff; margin: 0 auto 8px; max-width: 720px; }
+footer .foot-centre { text-transform: uppercase; letter-spacing: .16em; font-size: 12px; font-weight: 600; color: #9FD4C4; margin: 0; }
+footer .cols { max-width: 1100px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 24px 28px; }
+footer .foot-top, footer .warn, footer .legal, footer .social { max-width: 1100px; }
 </style>
 </head>
 <body>
@@ -1143,9 +1149,16 @@ details.fold { border-radius: 14px; }
 </section>
 
 <footer>
+  <div class="foot-top">
+    <img src="img/gtmi-logo.png" alt="GTMI logo" width="96" height="50" class="foot-logo">
+    <p class="foot-motto">&ldquo;Excellence in Skills, Discipline, and Character &mdash; The Foundation of Your Future&rdquo;</p>
+    <p class="foot-centre">Centre of Excellence for Professional Skills Development</p>
+  </div>
   <div class="cols">
-    <div><p class="foot-h">GTMI</p>Gambia Telecommunications and Multimedia Institute<br>Centre of Excellence for Professional Skills Development<br><span id="f-address">Kanifing, The Gambia</span></div>
+    <div><p class="foot-h">GTMI</p>Gambia Telecommunications and Multimedia Institute<br>Since 1991 &middot; NAQAA accredited<br><span id="f-address">Kanifing, The Gambia</span></div>
+    <div><p class="foot-h">Our campuses</p><strong>Kanifing (HQ)</strong><br>Kanifing Institutional Area<br><strong>Basse</strong><br>Gambia College Annex, Basse Mansajang Kunda, URR</div>
     <div><p class="foot-h">Contact</p><span id="f-phone"></span><br><span id="f-hours"></span><br><a id="f-email" href="mailto:info@gtmi.edu.gm">info@gtmi.edu.gm</a><br><span id="f-web"></span></div>
+    <div><p class="foot-h">Quick links</p><a href="#ict">Programmes</a><br><a href="#ict">Apply now</a><br><a href="#pay">How to pay</a><br><a href="#track">Track my application</a></div>
     <div><p class="foot-h">Students</p><a href="index.html">Sign in to the student portal</a><br><a href="#continue">Continue my application</a><br><a href="#track">Track my application</a><br><a href="#verify">Verify a transcript</a><br><a href="guide.html">Programme guide (print or PDF)</a><br><a href="privacy.html">Privacy &amp; data protection</a></div>
   </div>
   <div class="social" id="f-social" hidden aria-label="GTMI on social media"></div>
@@ -1153,6 +1166,6 @@ details.fold { border-radius: 14px; }
   <div class="legal"><span>&copy; <span id="f-year">2026</span> Gambia Telecommunications and Multimedia Institute. All rights reserved.</span><span class="credit">Built by Kawsu Camara, UTG BSc Computer Science</span></div>
 </footer>
 
-<script src="js/apply.js?v=57"></script>
+<script src="js/apply.js?v=58"></script>
 </body>
 </html>
