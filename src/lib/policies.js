@@ -82,7 +82,7 @@ const SIGNATORIES = {
 const PUBLIC_RULES = {
   beforeYouPay: [
     { essential: true, title: 'Pay at least 50% to secure your place', ref: '6.1',
-      text: 'At least 50% of the tuition fee must be paid before classes begin. Pay by bank deposit or transfer into one of GTMI\'s official accounts, then send your bank slip to GTMI and enter its reference on your application. Your place is confirmed once GTMI verifies the payment on its bank record. A student who has not paid the 50% may not attend.' },
+      text: 'At least 50% of the tuition fee must be paid before classes begin. Pay by bank deposit, transfer or online banking into one of GTMI\'s official accounts, then upload your bank slip or a screenshot of the payment receipt and enter its reference on your application. Your place is confirmed once GTMI staff have checked the slip and an administrator accepts your application. The slip may be in anyone\'s name: a parent, sponsor or relative can pay on your behalf. A student who has not paid the 50% may not attend.' },
     { essential: true, title: 'Never pay cash', ref: 'Official Notice',
       text: 'GTMI does not accept cash. Do not give cash to any GTMI staff member or any individual. GTMI is not liable for cash payments made to individuals, or for payments made into accounts that are not on this page. Check the account details carefully before you pay.' },
     { essential: true, title: 'Uniform', ref: '5.1, 5.3', appliesTo: ['CTE', 'CIT', 'DIT'],

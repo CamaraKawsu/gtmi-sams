@@ -1483,7 +1483,7 @@ function openApproveDialog(btn) {
   const fmt = (n) => Number(n).toLocaleString('en-GB', { maximumFractionDigits: 2 });
   const today = new Date().toISOString().slice(0, 10);
   const declared = a.paymentRef
-    ? `<p class="ap-declared"><strong>The applicant says they paid:</strong> ${a.paymentAmount ? escapeHtml(fmt(a.paymentAmount)) + ' ' + escapeHtml(a.fee?.currency || 'GMD') : 'amount not given'}${a.paymentBank ? ' at ' + escapeHtml(a.paymentBank) : ''}, reference <strong>${escapeHtml(a.paymentRef)}</strong>. Check it on the bank record before approving.</p>`
+    ? `<p class="ap-declared"><strong>The applicant says they paid:</strong> ${a.paymentAmount ? escapeHtml(fmt(a.paymentAmount)) + ' ' + escapeHtml(a.fee?.currency || 'GMD') : 'amount not given'}${a.paymentBank ? ' at ' + escapeHtml(a.paymentBank) : ''}, reference <strong>${escapeHtml(a.paymentRef)}</strong>. Check it on the bank record before approving. The name on the slip does not need to match the applicant: a parent, sponsor or relative may pay on their behalf.</p>`
     : '<p class="ap-declared">The applicant has not entered payment details. Enter them from the bank slip they sent.</p>';
   openInfoModal(`Approve ${[a.firstName, a.middleName, a.lastName].filter(Boolean).join(' ')}`, a.fee ? `
     <p>A place in a class is confirmed only after at least <strong>${fmt(a.fee.minimum)} ${escapeHtml(a.fee.currency)}</strong> (${a.fee.percent}% of ${fmt(a.fee.amount)} ${escapeHtml(a.fee.currency)}) has been paid into an official GTMI bank account. GTMI takes no cash.</p>

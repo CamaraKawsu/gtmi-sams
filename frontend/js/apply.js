@@ -184,7 +184,7 @@ if (waSame) waSame.addEventListener('change', () => {
 function renderChecklist() {
   const box = document.getElementById('step1-checklist'); if (!box) return;
   const now = [], next = [];
-  if (feeApplies()) now.push(['Photo of your application fee slip', `D${window.GTMI_FEE || 200}, paid at the bank. Upload it on this page.`]);
+  if (feeApplies()) now.push(['Photo of your application fee slip or receipt screenshot', `D${window.GTMI_FEE || 200}, paid into a GTMI bank account. Upload the slip or a screenshot of the receipt on this page.`]);
   else now.push(['Your name, email and phone', 'No application fee applies to you. You will get your application code straight away.']);
   const awayCl = document.getElementById('apply-priorStudy').value === 'ELSEWHERE';
   if (awayCl) now.push(['Your transcript and certificate', `From the institution where you completed ${currentProgramme.requires}. You will then attend an Admissions Interview with the Head of Academic Affairs.`]);
@@ -246,8 +246,9 @@ async function packReceipt(file) {
     if (file.size > MAX) throw new Error('The PDF is larger than 1.4 MB. Please send a photo instead.');
     return { mimeType: 'application/pdf', data: await toB64(file) };
   }
-  if (!/^image\//.test(file.type)) throw new Error('Please choose a photo (JPG or PNG) or a PDF.');
-  const bmp = await createImageBitmap(file);
+  if (!/^image\//.test(file.type)) throw new Error('Please choose a picture (JPG, PNG, WEBP, GIF, BMP or similar) or a PDF.');
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch { throw new Error('This browser cannot open that picture format (for example HEIC). Please take a screenshot of it, or save it as JPG or PNG, and try again.'); }
   const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale);
@@ -276,7 +277,7 @@ applyForm.addEventListener('submit', async (e) => {
   const fee = feeApplies();
   if (fee && !feeFile && !document.getElementById('apply-feeRef').value.trim()) {
     applyMsg.hidden = false; applyMsg.className = 'form-msg error';
-    applyMsg.textContent = 'Upload a photo of the bank slip for the application fee, or enter its reference.';
+    applyMsg.textContent = 'Upload a photo of the bank slip or a screenshot of the payment receipt for the application fee, or enter its reference.';
     return;
   }
   const awayNow = document.getElementById('apply-priorStudy').value === 'ELSEWHERE' && !document.getElementById('prior-field').hidden;
@@ -322,7 +323,7 @@ applyForm.addEventListener('submit', async (e) => {
       <div class="refbig">${escapeHtml(data.reference || '')}</div>
       ${note}
       ${data.feeRequired
-        ? `<p><strong>What happens next:</strong> GTMI checks your application fee (D${data.fee}) against its bank record. When it is verified you receive your <strong>application code</strong> by email and WhatsApp. Then open <a href="#continue">Continue my application</a> to finish Step 2.</p>`
+        ? `<p><strong>What happens next:</strong> GTMI staff check your application fee slip (D${data.fee}). When it is accepted you receive your <strong>application code</strong> by email and WhatsApp. Then open <a href="#continue">Continue my application</a> to finish Step 2.</p>`
         : `<p>No application fee applies to you. Your <strong>application code</strong>:</p><div class="refbig">${escapeHtml(data.code || '')}</div><p>Write it down. <a href="#continue" id="goto-continue">Continue to Step 2</a>.</p>`}
       ${payload.priorStudy === 'ELSEWHERE' ? '<p class="warn-note"><strong>Because you studied the previous programme elsewhere</strong>, GTMI will review your transcript and certificate and invite you to an Admissions Interview with the Head of Academic Affairs. You will see the date on this page.</p>' : ''}
       <p><a href="#track" id="goto-track">Track my application</a></p>`;

@@ -5,7 +5,7 @@ Admission is 100% online. Nothing is filed on paper; every document is stored di
 ## Step 1: Start (public, no login)
 Name, email, phone and programme. CIT, DIT, ITE and CCNA applicants also say whether they completed the previous programme at GTMI or elsewhere (CTE -> CIT -> DIT -> ITE -> CCNA).
 
-**Application fee: D200, non-refundable, paid at the bank first.** Required for CTE, ITE, CCNA, GRD, CYS, VED and MMD, and for anyone who studied the previous programme elsewhere. CIT and DIT students continuing from GTMI do not pay it. The applicant uploads the slip or types the reference.
+**Application fee: D200, non-refundable, paid into a GTMI bank account first (at the bank or by online banking; upload the slip or a receipt screenshot).** Required for CTE, ITE, CCNA, GRD, CYS, VED and MMD, and for anyone who studied the previous programme elsewhere. CIT and DIT students continuing from GTMI do not pay it. The applicant uploads the slip or types the reference.
 
 ## Code
 Staff check the fee against the bank record and press "Verify fee and send code". The applicant receives an application code (`GTMI-XXXX-XXXX`) by email and a ready WhatsApp message, and sees it on the Track page. Where no fee applies, the code is issued at once.

@@ -84,8 +84,8 @@ async function build() {
       <p class="small">Fees are in Gambian Dalasi (GMD). Classes may run about 2 weeks past the official duration to make up public holidays.</p>
       <h2 class="sh">How to apply</h2>
       <ul><li>Apply online at the GTMI admissions page, or visit a campus.</li>
-        <li>Pay at least 50% of the tuition at the bank to secure your place. A student who has not paid may not attend.</li>
-        <li>GTMI accepts payment only at the bank, into its official accounts. GTMI does not accept cash. Do not pay money to any person.</li></ul>
+        <li>Pay at least 50% of the tuition into a GTMI bank account (at the bank or by online or mobile banking) to secure your place. A student who has not paid may not attend.</li>
+        <li>GTMI accepts payment only into its official bank accounts. Upload the bank slip or a screenshot of the payment receipt. The slip may be in anyone's name. GTMI does not accept cash. Do not pay money to any person.</li></ul>
       <h2 class="sh">Bank accounts</h2><table><tbody>${banks}</tbody></table>
       <h2 class="sh">Assessment, resits and repeats</h2>
       <p class="small">Assessment 60 + exam 40. The pass mark is 80. A score of 90 to 95 is a credit and 96 to 100 a distinction. Attendance of at least 85% is required. A score of 66 to 79 is a resit (D500). A score of 0 to 65 is a repeat: CIT and DIT repeat the module (D1,000 per module); CTE, Video Editing & Photography, Graphic Design, Multimedia Design and Cyber Security repeat the whole course by readmission and pay the course fee only (no application fee). Cisco courses follow Cisco Networking Academy assessment rules.</p>

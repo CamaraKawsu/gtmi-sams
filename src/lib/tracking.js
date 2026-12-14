@@ -44,8 +44,8 @@ function buildTracking({ applicant, programme, student, cohort, admitted, minimu
   } else if (status === 'PENDING' && applicant.stage === 'FEE_PENDING') {
     headline = 'GTMI is checking your application fee';
     detail = applicant.feeRef
-      ? `You gave the bank reference ${applicant.feeRef}. GTMI is checking it against its bank record. When it is verified you will receive your application code by email and WhatsApp, and you can then continue your application.`
-      : 'GTMI is checking your application fee slip against its bank record. When it is verified you will receive your application code by email and WhatsApp, and you can then continue your application. If you have not uploaded the slip yet, send it to info@gtmi.edu.gm quoting your reference.';
+      ? `You gave the bank reference ${applicant.feeRef}. GTMI staff are checking it. When it is accepted you will receive your application code by email and WhatsApp, and you can then continue your application.`
+      : 'GTMI staff are checking your application fee slip. When it is accepted you will receive your application code by email and WhatsApp, and you can then continue your application. If you have not uploaded the slip yet, send it to info@gtmi.edu.gm quoting your reference.';
   } else if (status === 'PENDING' && applicant.stage === 'CODE_ISSUED') {
     headline = 'Your application code is ready';
     detail = `Your application code is ${applicant.accessCode}. Enter it under "Continue my application" on this page, with your email, to add your details, upload your documents and your tuition payment slip.`;
