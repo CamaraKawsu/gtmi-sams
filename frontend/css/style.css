@@ -1251,3 +1251,7 @@ tbody tr:hover td { background: #EEF6F4; }
 th.th-actions { background: #F0F3FA !important; }
 .login-legal { white-space: nowrap; max-width: none; font-size: 13px; }
 @media (max-width: 380px) { .login-legal { white-space: normal; } }
+
+/* A hidden menu item stays hidden (display:flex on .nav-bonus must not override it) */
+.nav-item[hidden] { display: none !important; }
+.add-btn[hidden] { display: none !important; }

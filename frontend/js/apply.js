@@ -277,7 +277,7 @@ applyForm.addEventListener('submit', async (e) => {
   const fee = feeApplies();
   if (fee && !feeFile && !document.getElementById('apply-feeRef').value.trim()) {
     applyMsg.hidden = false; applyMsg.className = 'form-msg error';
-    applyMsg.textContent = 'Upload a photo of the bank slip or a screenshot of the payment receipt for the application fee, or enter its reference.';
+    applyMsg.textContent = 'Upload a photo of the bank slip for the application fee. You can also upload a screenshot of the receipt, or enter its reference.';
     return;
   }
   const awayNow = document.getElementById('apply-priorStudy').value === 'ELSEWHERE' && !document.getElementById('prior-field').hidden;
@@ -303,7 +303,7 @@ applyForm.addEventListener('submit', async (e) => {
     let note = '';
     if (data.feeRequired && feeFile) {
       try { await uploadDoc('/api/public/document', data.referenceId, payload.email, 'FEE_RECEIPT', feeFile); note = '<p class="ok-note">Your fee slip was attached.</p>'; }
-      catch (de) { note = `<p class="warn-note"><strong>Your application is open, but the slip was not attached:</strong> ${escapeHtml(de.message)} Please send a photo of it to <strong>info@gtmi.edu.gm</strong> quoting your reference.</p>`; }
+      catch (de) { note = `<p class="warn-note"><strong>Your application is open, but the slip was not attached:</strong> ${escapeHtml(de.message)} Please email a photo of it to <strong>info@gtmi.edu.gm</strong>. Quote your reference.</p>`; }
     }
     if (awayNow) {
       const sent = [];
@@ -325,7 +325,7 @@ applyForm.addEventListener('submit', async (e) => {
       ${data.feeRequired
         ? `<p><strong>What happens next:</strong> GTMI staff check your application fee slip (D${data.fee}). When it is accepted you receive your <strong>application code</strong> by email and WhatsApp. Then open <a href="#continue">Continue my application</a> to finish Step 2.</p>`
         : `<p>No application fee applies to you. Your <strong>application code</strong>:</p><div class="refbig">${escapeHtml(data.code || '')}</div><p>Write it down. <a href="#continue" id="goto-continue">Continue to Step 2</a>.</p>`}
-      ${payload.priorStudy === 'ELSEWHERE' ? '<p class="warn-note"><strong>Because you studied the previous programme elsewhere</strong>, GTMI will review your transcript and certificate and invite you to an Admissions Interview with the Head of Academic Affairs. You will see the date on this page.</p>' : ''}
+      ${payload.priorStudy === 'ELSEWHERE' ? '<p class="warn-note"><strong>You studied the previous programme elsewhere.</strong> GTMI will review your transcript and certificate. Then GTMI will invite you to an Admissions Interview with the Head of Academic Affairs. You will see the date on this page.</p>' : ''}
       <p><a href="#track" id="goto-track">Track my application</a></p>`;
     document.getElementById('track-ref').value = data.reference || '';
     document.getElementById('track-email').value = payload.email;
@@ -407,8 +407,8 @@ completeForm.addEventListener('submit', async (e) => {
     out.innerHTML = `
       <h3>Application submitted</h3>
       <p>Thank you, ${escapeHtml(session.firstName)}. Your application is complete. Reference: <strong>${escapeHtml(data.reference || session.reference)}</strong>.</p>
-      ${failures.length ? `<p class="warn-note"><strong>Some files were not attached</strong> (${escapeHtml(failures.join('; '))}). Please send them to <strong>info@gtmi.edu.gm</strong> quoting your reference.</p>` : '<p class="ok-note">All your files were attached.</p>'}
-      <p>${session.priorStudy === 'ELSEWHERE' ? 'GTMI will invite you to an Admissions Interview with the Head of Academic Affairs, and you will see the date on this page. ' : ''}GTMI verifies your tuition payment and places you in a class group. You can follow every step under <a href="#track">Track my application</a>.</p>`;
+      ${failures.length ? `<p class="warn-note"><strong>Some files were not attached</strong> (${escapeHtml(failures.join('; '))}). Please email them to <strong>info@gtmi.edu.gm</strong>. Quote your reference.</p>` : '<p class="ok-note">All your files were attached.</p>'}
+      <p>${session.priorStudy === 'ELSEWHERE' ? 'GTMI will invite you to an Admissions Interview with the Head of Academic Affairs. You will see the date on this page. ' : ''}GTMI verifies your tuition payment and places you in a class group. You can follow every step under <a href="#track">Track my application</a>.</p>`;
     document.getElementById('track-ref').value = data.reference || session.reference;
     document.getElementById('track-email').value = session.email;
   } catch (err) { msg.hidden = false; msg.className = 'form-msg error'; msg.textContent = err.message; }

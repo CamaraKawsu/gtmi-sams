@@ -357,8 +357,8 @@ function renderStudentTranscript(container, t) {
       <h3>${t.remedialSummary.allPaid ? 'Your resit or repeat fee is paid' : t.remedialSummary.wholeCourse ? 'You need to repeat the course' : 'What you need to do next'}</h3>
       <ul>${t.remedialSummary.items.map((r) => `<li><strong>${escapeHtml(r.module)}</strong>: ${escapeHtml(r.action)}${t.remedialSummary.wholeCourse ? '' : ` (D ${Number(r.fee).toLocaleString('en-GB')})`} <span class="remedial-tag ${r.paid ? 'remedial-paid' : 'remedial-resit'}">${r.paid ? 'Fee paid' : 'Fee not paid yet'}</span></li>`).join('')}</ul>
       ${t.remedialSummary.allPaid
-        ? '<p>The office has recorded your payment. Ask the office or the Head of Academic Affairs for the date of your resit or when to re-register.</p>'
-        : `<p><strong>Fee to pay: D ${Number(t.remedialSummary.dueFee).toLocaleString('en-GB')}.</strong> Pay it at the bank in full <em>before</em> the resit or before you re-register, then show your bank slip at the office. Questions? Speak to the office or the Head of Academic Affairs.</p>`}
+        ? '<p>The office has recorded your payment. Ask the office or the Head of Academic Affairs for your resit date. Ask them when to re-register.</p>'
+        : `<p><strong>Fee to pay: D ${Number(t.remedialSummary.dueFee).toLocaleString('en-GB')}.</strong> Pay it in full at the bank <em>before</em> the resit or before you re-register. Then show your bank slip at the office. Questions? Speak to the office or the Head of Academic Affairs.</p>`}
     </div>` : ''}`;
 }
 
@@ -773,7 +773,7 @@ el('info-close-btn').addEventListener('click', () => (el('info-modal').hidden = 
 el('info-modal').addEventListener('click', (e) => { if (e.target === el('info-modal')) el('info-modal').hidden = true; });
 
 async function startCohort(row, force = false) {
-  if (!force && !confirm(`Start class ${row.code}?\n\nThis sets today as the start date, creates the programme's modules for the class and registers all ${row.studentCount} admitted students in them.`)) return;
+  if (!force && !confirm(`Start class ${row.code}?\n\nThis sets today as the start date. It creates the programme's modules for the class. It registers all ${row.studentCount} admitted students in them.`)) return;
   try {
     const r = await Api.request(`/api/cohorts/${row.id}/start`, { method: 'POST', body: JSON.stringify({ force }) });
     await loadSection(currentSection);
@@ -1483,7 +1483,7 @@ function openApproveDialog(btn) {
   const fmt = (n) => Number(n).toLocaleString('en-GB', { maximumFractionDigits: 2 });
   const today = new Date().toISOString().slice(0, 10);
   const declared = a.paymentRef
-    ? `<p class="ap-declared"><strong>The applicant says they paid:</strong> ${a.paymentAmount ? escapeHtml(fmt(a.paymentAmount)) + ' ' + escapeHtml(a.fee?.currency || 'GMD') : 'amount not given'}${a.paymentBank ? ' at ' + escapeHtml(a.paymentBank) : ''}, reference <strong>${escapeHtml(a.paymentRef)}</strong>. Check it on the bank record before approving. The name on the slip does not need to match the applicant: a parent, sponsor or relative may pay on their behalf.</p>`
+    ? `<p class="ap-declared"><strong>The applicant says they paid:</strong> ${a.paymentAmount ? escapeHtml(fmt(a.paymentAmount)) + ' ' + escapeHtml(a.fee?.currency || 'GMD') : 'amount not given'}${a.paymentBank ? ' at ' + escapeHtml(a.paymentBank) : ''}, reference <strong>${escapeHtml(a.paymentRef)}</strong>. Check it on the bank record before approving. The name on the slip does not need to match the applicant. A parent, sponsor or relative may pay for them.</p>`
     : '<p class="ap-declared">The applicant has not entered payment details. Enter them from the bank slip they sent.</p>';
   openInfoModal(`Approve ${[a.firstName, a.middleName, a.lastName].filter(Boolean).join(' ')}`, a.fee ? `
     <p>A place in a class is confirmed only after at least <strong>${fmt(a.fee.minimum)} ${escapeHtml(a.fee.currency)}</strong> (${a.fee.percent}% of ${fmt(a.fee.amount)} ${escapeHtml(a.fee.currency)}) has been paid into an official GTMI bank account. GTMI takes no cash.</p>
@@ -1648,7 +1648,7 @@ function renderScoresShell() {
       </select>
       <div class="scores-toolbar-actions">
         <button id="scores-save-btn" class="btn-secondary" disabled>Save Scores</button>
-        <button id="scores-publish-btn" class="add-btn" disabled>Publish Results</button>
+        <button id="scores-publish-btn" class="add-btn" disabled ${currentUserRole === 'ADMIN' ? '' : 'hidden'}>Publish Results</button>
         <button id="scores-unpublish-btn" class="btn-secondary" hidden>Unpublish…</button>
       </div>
     </div>
